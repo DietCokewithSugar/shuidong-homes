@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "game-loop": {
+      "commit": "2edd54a2af7234030770e862b155057df79988be",
+      "computedHash": "531ba20223af67043fd1f603e1c0f529923b722581dce9484522c004a6f40340",
+      "installMode": "copy",
+      "skillPath": "skills/workflows/game-loop/SKILL.md",
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

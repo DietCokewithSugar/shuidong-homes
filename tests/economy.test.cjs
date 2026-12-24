@@ -77,3 +77,25 @@ test('Offline mock of TapTap calls, slot conflict, achievement de-duplication, c
  E.remove(a,a.deals[0].id);await P.board(a);assert.equal(scores.at(-1),0);
  let t=structuredClone(a);t.trial=true;assert(!Object.values(P.available(t)).some(Boolean));await assert.rejects(()=>P.upload(t,'2'));assert(!await P.video(t));assert(!await P.board(t));delete global.tap
 });
+
+test('Investment comparison is tenant-aware, tax-inclusive and uses marginal company fees without changing a lead',()=>{
+ const s=start(),p=E.listed(s)[0];
+ const original=structuredClone(p),empty=E.investment(s,p);
+ assert.equal(empty.cash,E.ask(s,p));assert.equal(empty.net,E.bill(p,E.best(p)).net);
+ assert.equal(empty.increment,empty.net);assert.equal(empty.refundable,Math.floor(empty.cash*.83));
+ assert.equal(empty.months,Math.ceil(empty.cash/empty.increment));
+ const tenant={id:99,n:-1,c:0,r:2,f:0,name:'新租客',job:'设计师',face:0};
+ const matched=E.investment(s,p,tenant),home={...p,client:tenant};
+ assert.equal(matched.net,E.bill(home,E.best(home)).net);
+ assert(matched.net>empty.net);assert.equal(matched.roi,12*matched.increment/matched.cash);
+ assert.deepEqual(p,original);
+ const own=E.gen(s,4,15,'own',4);
+ own.base=9000000;own.units=24;s.deals.push(own);
+ const before=E.totals(s),q=E.gen(s,4,4,'own',5);
+ assert(before.before>3000000);
+ const v=E.investment(s,q),raw=E.bill(q,E.best(q)).net;
+ assert.equal(v.increment,E.pooled(before.before+raw)-before.net);
+ assert(v.increment<raw);assert.equal(v.refundable,0);
+ assert.equal(v.roi,12*v.increment/v.cash);
+ assert.equal(E.totals(s).net,before.net);
+});

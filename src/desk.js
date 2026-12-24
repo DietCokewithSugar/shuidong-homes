@@ -110,12 +110,13 @@ function market(){
  const sorts=[['default','最新线索'],['gap','折价优先'],['rare','品质优先'],['low','总价最低'],['roi','回报最高']];
  const el=(a,v)=>a.map(([k,n])=>'<option value="'+k+'" '+(k===v?'selected':'')+'>'+n+'</option>').join('');
  let items=leads().filter(p=>marketFilter==='all'||p.kind===marketFilter||marketFilter==='can'&&s.money>=E.ask(s,p)||marketFilter==='special'&&p.tags.some(k=>k>=6)||marketFilter==='low'&&M.gap(s,p)>=.12||marketFilter==='new'&&s.types[p.t]==null||marketFilter==='saved'&&s.saved.includes(p));
- const weight=p=>sort==='gap'?M.gap(s,p):sort==='rare'?p.r*50+p.tags.length*4+p.tags.filter(x=>x>5).length:sort==='low'?-E.ask(s,p):sort==='roi'?E.quote(s,p).roi:p.id;
+ const weight=p=>sort==='gap'?M.gap(s,p):sort==='rare'?p.r*50+p.tags.length*4+p.tags.filter(x=>x>5).length:sort==='low'?-E.ask(s,p):sort==='roi'?E.investment(s,p,bestTenant(p)).roi:p.id;
  items.sort((a,b)=>weight(b)-weight(a));
  let n=lotsPerPage(),pages=Math.max(1,Math.ceil(items.length/n));sheetIndex=Math.min(sheetIndex,pages-1);
  panel('房源簿',`<div class="searchRibbon"><select id="filtering" aria-label="筛选">${el(groups,marketFilter)}</select><select id="sorting" aria-label="排序">${el(sorts,sort)}</select>${V.permit(s)?btn('trends','行情','chip'):btn('guide','路线','chip')}</div>
  <div class="lotGrid">${items.slice(n*sheetIndex,n*(sheetIndex+1)).map(p=>dealRow(p)).join('')||note(leads().length?'当前筛选没有结果。':'花游戏币找一套房，找到的线索会留在这里。')}</div>
  ${paging(sheetIndex,pages,'listPage')}
+ ${sort==='roi'?note('回报按新增税后月净租 ÷ 当前投入计算；转租以最佳空闲租客估算，无租客时仅供参考。'):''}
  ${s.offers[s.city].length>=12?note('房源簿已满。签约、收藏或移除一套后即可继续。'):''}`,CITY[s.city].name+' · '+items.length+' 套 · 线索长期保留',wallet()+btn('seek4:0',V.permit(s)?'找转租':'找房','primary')+(V.permit(s)?btn('seek4:2','找产权房','linebtn'):''),true);
  $('filtering').onchange=e=>{marketFilter=e.target.value;sheetIndex=0;refresh(false)};
  $('sorting').onchange=e=>{sort=e.target.value;sheetIndex=0;refresh(false)};hud()
@@ -128,7 +129,7 @@ function cashStrip(b){
 function view4(id){
  const p=leads().find(t=>t.id===id);if(!p)return back();
  const owned=E.own(p),x=owned?null:picked(p),v=x?V.assign({...p},x):p,b=E.bill(v,E.best(v)),cost=E.ask(s,p),keep=s.saved.includes(p),linked=p.signature!=null||p===s.town.hunt?.p,fee=p.channel!=null?V.fee(s,owned?2:0,p.channel):0;
- const canSign=owned||x,inc=netChange(b.net);
+ const canSign=owned||x,investment=E.investment(s,p,x),inc=investment.increment;
  const go=canSign?payBtn('closeDeal:'+id+':'+(x?.id||0),(owned?'买入 ':'签约 ')+cash(cost),cost):btn('seek4:1','下一步 · 找人','primary');
  const action=p.cut==null&&p.signature==null?btn('negotiate:'+id,'试试议价','chip'):badge(p.signature!=null?'独家价':p.cut?'已省 '+p.cut+'%':'原价');
  const personBlock=owned?'':x?humanRow(x,'pick4:'+p.id,(V.fit(p,x)?'契合 · ':'')+'换租客'):btn('seek4:1',iconPerson()+'还差一位租客 · 找人','quickLine');
@@ -137,9 +138,10 @@ function view4(id){
  <div class="price4"><div>${sticker} <b>${cash(cost)}</b></div>${action}</div>
  ${comparison(p,cost,M.fair(s,p))}${personBlock}
  ${cashStrip(b)}
- <div class="signNote">${canSign?(owned?'产权房自动招租。':'签约即入住，可退押金 '+cash(Math.floor(cost*.83))+'。')+(inc!==b.net?'计管理费后实增 '+cash(inc)+'/月。':''):'上面是预计租差。找到租客并签约后才开始收租。'}</div>
+ <div class="stats">${metric('月净增 · 含管理费',cash(inc))}${metric('年化租金回报',pc(investment.roi))}${metric('静态回收',investment.months==null?'暂无':investment.months+' 月')}</div>
+ <div class="signNote">${canSign?(owned?'产权房自动招租。':'签约即入住，退租可收回 '+cash(investment.refundable)+'。'):'尚无租客，以上回报仅按空房估算；签约后才开始收租。'}</div>
  <details><summary>收支明细</summary>
- ${note((fee?'本条探索费 '+cash(fee)+'。':'')+'租客实付按出租率折算，包含匹配和街区收益。'+(owned?'出售按行情计价，受持有期限约束。':'同城转租越多，下一份签约金越高。签约金的 83% 向下取整为可退押金。'))}<div class="ledger">${netRows(b)}</div></details>
+ ${note((fee?'本条探索费 '+cash(fee)+'。':'')+'回报仅计算当前合同的预计租金，不计未来行情、转售价格和探索费。租客实付按出租率折算，包含匹配和街区收益。'+(owned?'出售按行情计价，受持有期限约束。':'同城转租越多，下一份签约金越高。签约金的 83% 向下取整为可退押金。'))}<div class="ledger">${netRows(b)}</div></details>
  ${linked?'':'<div class="between">'+btn('save:'+id,keep?'取消收藏':'收藏保留','plain')+(keep?'':btn('leave4:0:'+id,'移除线索','plain accent'))+'</div>'}`,(owned?'产权房':'二房东 · 授权转租')+' · '+(p.urgent?'业主急售':p.channel!=null?V.channels[p.channel]:'独家线索'),wallet()+go);hud()
 }
 function pick4(id,occupied=false){

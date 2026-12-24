@@ -67,14 +67,15 @@ function paging(pageNumber,pages,cmd){
  if(pages<2)return '';
  return '<div class="pageTurns">'+btn(cmd+':-1',ico('back')+'上页','chip',!pageNumber)+'<b>'+(pageNumber+1)+' / '+pages+'</b>'+btn(cmd+':1','下页'+ico('next'),'chip',pageNumber===pages-1)+'</div>'
 }
+function bestTenant(p){return p.kind==='sub'?V.idle(s,p.c).sort((a,b)=>V.extra(p,b)-V.extra(p,a))[0]:null}
 function dealRow(p,owned=false){
- let q=owned?{cash:E.value(s,p),net:E.bill(p).net}:E.quote(s,p),mark=s.saved.includes(p),g=owned?0:M.gap(s,p);
+ let q=owned?{cash:E.value(s,p),net:E.bill(p).net}:E.investment(s,p,bestTenant(p)),mark=s.saved.includes(p),g=owned?0:M.gap(s,p);
  let tag=p.signature!=null?'独家':p.urgent&&!owned?'急售':owned&&p.client?esc(p.client.name):bidType(p);
  return `<button class="lot" data-do="${owned?'manage':'view'}:${p.id}">
  ${house(p,'lotThumb')}<span class="grow"><span class="lotName"><b>${esc(p.name)}</b> ${rarityStamp(p)}${mark?ico('mark'):''}</span>
  <small>${owned?CITY[p.c].name+' · ':''}${tag} · ${homeType(p)} · ${p.area}㎡</small>
  ${p.tags.length?'<span class="rareLine">'+p.tags.map(k=>(k>5?'✦ ':'')+M.tags[k]).join(' · ')+'</span>':''}</span>
- <span class="end"><b>${cash(q.cash)}</b><small class="green">+${cash(q.net)}/月</small>${owned?'<small>装修 '+p.lv+'/'+T.max(p)+'</small>':g>=.12?'<strong class="hot">低 '+pc(g)+'</strong>':g<-.02?'<small>高 '+pc(-g)+'</small>':''}</span></button>`
+ <span class="end"><b>${cash(q.cash)}</b><small class="green">+${cash(owned?q.net:q.increment)}/月</small>${owned?'<small>装修 '+p.lv+'/'+T.max(p)+'</small>':'<small>年化 '+pc(q.roi)+'</small>'}${owned?'':g>=.12?'<strong class="hot">低 '+pc(g)+'</strong>':g<-.02?'<small>高 '+pc(-g)+'</small>':''}</span></button>`
 }
 function detail(id){
  const p=s.deals.find(h=>h.id===id);

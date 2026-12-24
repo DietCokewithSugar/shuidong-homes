@@ -156,7 +156,7 @@ const Town=(()=>{
   for(let i=0;i<l;i++){
    const type=pool[(shadow.seed>>>1)%pool.length];
    let p=Engine.gen(shadow,c,type,k===0||type===1?'sub':'own',i%9);
-   const q=Engine.quote(s,p);bag.push({p,q,score:k===1?Market.gap(s,p):k===2?p.r*1000+q.roi:q.roi})
+   const q=Engine.investment(s,p);bag.push({p,q,score:k===1?Market.gap(s,p):k===2?p.r*1000+q.roi:q.roi})
   }
   let choices=bag.filter(x=>budget==null||x.q.cash<=budget);
   const hit=choices.length?choices.sort((a,b)=>b.score-a.score)[0]:bag.sort((a,b)=>a.q.cash-b.q.cash)[0];
@@ -298,6 +298,13 @@ const Engine=(()=>{
   const cash=ask(s,p),mode=best(p),net=bill(p,mode).net;
   return {cash,mode,net,roi:1200*net/cash}
  }
+ function investment(s,p,client=null){
+  const home=client&&p.kind==='sub'?Venture.assign({...p},client):p;
+  const cash=ask(s,p),mode=best(home),net=bill(home,mode).net;
+  const before=totals(s),increment=pooled(before.before+net)-before.net;
+  return {cash,mode,net,increment,roi:12*increment/cash,months:increment>0?Math.ceil(cash/increment):null,
+   refundable:p.kind==='sub'?Math.floor(cash*.83):0};
+ }
  function value(s,p){
   if(p.kind==='sub')return p.deposit;
   let fair=round(Market.fair(s,p)*.967);
@@ -430,7 +437,7 @@ const Engine=(()=>{
   else{let n=Math.floor(totals(s).net*.08);if(!n)return false;earn(s,n,'自选补给')}
   s.ads++;update(s);return true
  }
- return {Town,Market,adminFee,pooled,newGame,gen,draw,refresh,listed,reserve,bill,ask,best,quote,totals,value,idx,worth,goalStats,thresholds,update,claim,acquire,remove,improve,upgrade,plan,builder,begin,sellEstimate,deliver,elapse,sync,work,tickCost,stamp,daily,benefit,own,record,REST,log,earn}
+ return {Town,Market,adminFee,pooled,newGame,gen,draw,refresh,listed,reserve,bill,ask,best,quote,investment,totals,value,idx,worth,goalStats,thresholds,update,claim,acquire,remove,improve,upgrade,plan,builder,begin,sellEstimate,deliver,elapse,sync,work,tickCost,stamp,daily,benefit,own,record,REST,log,earn}
 })();
 // 0.6. A lead always costs money. Only the signed pair generates rental income.
 // Permanent, global career. Every reward has a monotonic source; no counter advances on reload.
