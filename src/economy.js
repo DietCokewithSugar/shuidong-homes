@@ -45,14 +45,17 @@ const Market=(()=>{
   return {rent:Math.min(.085,rent),price:Math.min(.06,price)}
  }
  const stack=(s,p)=>1+.31*Math.pow(s.deals.filter(q=>q.c===p.c&&q.kind==='sub').length,1.83);
+ function appraisal(s,p,shift=0){
+  return Math.round(p.units*p.app*index(s,p.c,shift,p.t)*(1+p.lv*.015+benefits(p).price))
+ }
  function fair(s,p,shift=0){
-  let x=index(s,p.c,shift,p.t);
   if(p.kind==='sub'){
+   const x=index(s,p.c,shift,p.t);
    // 17 months of comparable cash flow from a standard, unoccupied-by-player lease.
    const b=Engine.bill({...p,mode:1,guest:null,client:null,club:0});
    return Math.max(10,Math.round(b.net*17*(1+(x-1)*.35)*stack(s,p)/10)*10)
   }
-  return Math.round(p.units*p.app*x*(1+p.lv*.015+benefits(p).price))
+  return appraisal(s,p,shift)
  }
  const gap=(s,p)=>1-Engine.ask(s,p)/fair(s,p);
  function collect(s,p){
@@ -80,7 +83,7 @@ const Market=(()=>{
   const sheet=(a,max,check)=>a&&typeof a==='object'&&!Array.isArray(a)&&Object.entries(a).every(([k,x])=>String(+k)===k&&int(+k,max)&&int(x.id,s.id)&&int(x.c,4)&&int(x.t,15)&&int(x.r,4)&&(x.units==null||int(x.units,24)&&x.units>0)&&int(x.lv,4)&&(x.ren==null||Array.isArray(x.ren)&&x.ren.length===x.lv&&x.ren.every(n=>int(n,5)))&&int(x.month,Math.floor(s.month))&&typeof x.name==='string'&&x.name.length<=160&&!/[<>]/.test(x.name)&&int(x.room,99999)&&int(x.paid,Number.MAX_SAFE_INTEGER)&&x.paid>0&&int(x.ref,Number.MAX_SAFE_INTEGER)&&x.ref>0&&['sub','own','dev'].includes(x.kind)&&validTags(x.tags)&&check(x,+k));
   return f&&int(f.seed,4294967295)&&int(f.dry,4)&&int(f.wins,s.signed)&&sheet(f.stamps,11,(p,k)=>p.tags.includes(k))&&sheet(f.best,15,(p,k)=>p.t===k)
  }
- return {tags,works,sets,styles,theme,group,sectors,mix,make,event,index,roll,benefits,pairs,fair,gap,collect,attach,validate,validTags,stack}
+ return {tags,works,sets,styles,theme,group,sectors,mix,make,event,index,roll,benefits,pairs,appraisal,fair,gap,collect,attach,validate,validTags,stack}
 })();
 // Named households. One seat per deed, one address per household. Passive rental remains unlocked.
 const Town=(()=>{

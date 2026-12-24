@@ -90,7 +90,7 @@ function townAction(k,id,y){
 function celebrate(title,desc){
  if(!modal.open)return;
  const p=document.createElement('div');p.className='received';
- p.innerHTML=ico('key')+'<span><strong>'+esc(title)+'</strong><small>'+esc(desc)+'</small></span>';
+ Numbers8.html(p,ico('key')+'<span><strong>'+esc(title)+'</strong><small>'+esc(desc)+'</small></span>');
  $('panelBody').prepend(p)
 }
 

@@ -13,7 +13,7 @@
 #modal .profile5{margin:3px -6px 6px}
 #modal .profile5 .modelColumn5 small{font-size:12px}
 #modal .propHead5{gap:5px}
-#modal .propHead5 .playback5{min-height:37px}
+
 #modal .summary7,#modal .payoff7,.caption7,.log7,.kitLink7,.stamp7,.renter7,.income7,.rise7{display:flex;align-items:center;gap:8px}
 .income7,.rise7{background:var(--sage7);color:var(--pine7);border-radius:15px;padding:12px 16px;justify-content:space-between;line-height:1.2}
 .income7 span,.rise7 small,.caption7 small,.renter7 small,.stamp7 small,.kitLink7 small,.beltItem7 small,.noGear7 small{display:block;font-size:13px;font-weight:500;line-height:1.4}

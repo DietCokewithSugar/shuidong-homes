@@ -132,7 +132,7 @@ const District=(()=>{
   }).sort((a,b)=>b.z-a.z);
   const mark=$('pointer6'),t=targets.find(p=>p.id===focus);
   if(mark){mark.hidden=!t;if(t){mark.style.left=t.px+'px';mark.style.top=(t.py-t.rise-6)+'px'}}
-  if($('reset6'))$('reset6').textContent=round(zoom*100)+'%';
+  if($('reset6'))Numbers8.text($('reset6'),round(zoom*100)+'%');
   $('map6').classList.toggle('pan6',view.move)
  }
  function tap(x,y){
@@ -171,7 +171,7 @@ const District=(()=>{
   const shown=list.filter(h=>Math.floor(h.land6/cap)===block);
   const key=[city,block,...shown.map(h=>[h.land6,h.id,h.t,h.r,h.starter,...h.ren].join('.'))].join('/');
   $('map6').dataset.weather=s.weather;
-  $('page6').innerHTML=pages.length<2?'':btn('cam:prev','‹','pg6',page===0)+'片区 '+(block+1)+btn('cam:next','›','pg6',page===pages.length-1);
+  Numbers8.html($('page6'),pages.length<2?'':btn('cam:prev','‹','pg6',page===0)+'片区 '+(block+1)+btn('cam:next','›','pg6',page===pages.length-1));
   if($('pan6'))$('pan6').textContent=view.move?'平移':'旋转';
   if(signature===key)return;
   signature=key;state=town(city,shown);

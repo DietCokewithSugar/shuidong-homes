@@ -21,7 +21,7 @@ function seek4(k){
  <div class="pity4"><span>${guarantee}保底</span>${band(pity,8)}<strong>${8-pity} 次内</strong></div>
  ${k===2?flex('急售保底','再找 '+(5-b.dry)+' 次内','small'):''}
  <details><summary>本次概率与费用</summary>${chanceTable(k)}
- ${note('每次获得一条线索，签约另付。在租峰值达 2、4、8、15 套时，中间商费用分别降低 15%、30%、40%、45%。找转租、找人、找产权分别保底，换渠道不影响次数。在租套数按同时出租的最高纪录计算，退租不降档。') }
+ ${note('每次找到一套房或一位租客，签约另付。在租峰值达 2、4、8、15 套时，中间商费用分别降低 15%、30%、40%、45%。找转租、找人、找产权分别保底，换渠道不影响次数。在租套数按同时出租的最高纪录计算，退租不降档。') }
  ${k===2?note('本城在租满 3 套后，非急售时有 20% 机会发现尚未收集、当前可出的本地独家房。'):''}</details>`,CITY[s.city].name+' · '+['授权转租','租客人脉','产权房源'][k],wallet()+btn(human?'contacts':'market',human?'已认识 '+V.pool(s).length+' 人':'已找到 '+leads().length+' 套','linebtn'));
  $('panelBody').dataset.rank6=G.level(s);hud()
 }
@@ -47,13 +47,12 @@ const homeType=p=>p.starter?(p.t?'老公房':'旧开间'):TYPE[p.t][0];
 function preference5(p,x){
  if(!x||x.legacy)return '';
  const k=x.f,v=p.attrs[k],can=v>=53&&!p.ren.includes(k)&&p.lv<T.max(p);
- const text=V.fit(p,x)?'契合加租 +2.5%':can?'装「'+M.works[k]+'」可加租 2.5%':'未契合 · 仍有租客溢价';
+ const text=V.fit(p,x)?'契合加租 +2.5%':can?'装「'+M.works[k]+'」可加租 2.5%':'租客仍愿意多付租金';
  return '<div class="match5">'+esc(x.name)+'喜欢'+TRAITS[k]+' · '+v+' / 70　'+text+'</div>'
 }
 function profile5(p,x=null,hideHint=false){
  return `<div class="profile5"><div class="modelColumn5">${house(p,'house5')}<small>拖动旋转 · 双指缩放</small></div>${radar5(p,x?.f??-1)}</div>
- <div class="propHead5">${rarityStamp(p)}<strong>${homeType(p)} · ${p.area}㎡</strong>${p.units>1?badge(p.units+' 套'):''}
- ${btn('playback:'+p.id,ico('refresh')+'回放','playback5')}</div>
+ <div class="propHead5">${rarityStamp(p)}<strong>${homeType(p)} · ${p.area}㎡</strong>${p.units>1?badge(p.units+' 套'):''}</div>
  ${p.tags.length?'<div class="propTags5">'+sealTags(p)+'</div>':''}
  ${hideHint?"":preference5(p,x)}`
 }
@@ -85,24 +84,23 @@ function endOpening(){
 }
 function finish5(){
  if(!showing)return;
- const {k,q,preview,returnTo}=showing;
+ const {k,q,preview}=showing;
  endOpening();
- if(preview){go('theatre',k,q.r);return}
- if(returnTo){go(...returnTo);return}
+ if(preview){preview();return}
  go(k===1?'human':'view',q.id)
 }
-function perform5(q,k,preview=false,returnTo=null){
+function perform5(q,k,preview=null){
  endOpening();
  const who=k===1,r=q.r,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const title=who?esc(q.name):shortLabel(q),kind=who?esc(q.job):homeType(q)+' · '+q.area+'㎡';
  const tags=who?[[TRAITS[q.f]+'偏好',false],['租金 +'+pctRate(V.premium(q)),r>=2]]:q.tags.map(i=>[M.tags[i],i>=6]).sort((a,b)=>Number(a[1])-Number(b[1]));
  const open=[380,470,680,870,1090][r],step=who?340:r>=3?540:370;
  const pop=open+(r>=3?720:460),done=pop+(tags.length?step*(tags.length-1)+450:360);
- const run=showing={q,k,preview,returnTo,timers:[]};
+ const run=showing={q,k,preview,timers:[]};
  const later=(t,f)=>run.timers.push(setTimeout(()=>{if(showing===run)f()},reduce?0:t));
  screenName='opening';locationArgs=[];modal.dataset.page='opening';modal.classList.remove('wide');
  $('sheet').innerHTML=`<div class="pull5 ql${r} ${reduce?'calm5':''}" style="--cue:${open}ms">
- <div class="pullTop5"><span>${preview?'演出预览 · 不计入存档':returnTo?'回放 · 不扣费':CITY[q.c].name+'　·　'+V.channels[q.j??q.channel]}</span>${btn('skip5','跳过','skip5')}</div>
+ <div class="pullTop5"><span>${preview?'演出预览 · 不计入存档':CITY[q.c].name+'　·　'+V.channels[q.j??q.channel]}</span>${btn('skip5','跳过','skip5')}${!preview&&!who&&q.signature==null?star8(q):''}</div>
  <div class="pullTitle5"><div class="quality5">${r===4?'✦　✦　✦　':''}${RAR[r]}${who?'租客':k===0?'转租房':'房产'}${r===4?'　✦　✦　✦':''}</div>
  <h2 id="dialogTitle">${title}</h2><span>${kind}</span></div>
  <div class="stage5"><div class="world5"><div class="rays5"></div><div class="halo5"></div>
@@ -111,7 +109,7 @@ function perform5(q,k,preview=false,returnTo=null){
  <div class="shine5"></div>${keyBox5(who)}</div></div>
  <div class="pullFooter5"><div class="surprises5" aria-live="polite">${tags.map(()=>'<span class="token5" aria-hidden="true">✧</span>').join('')}</div>
  <div class="cue5" role="status">${who?'打开名片':'拆封房源'}</div>
- ${btn('skip5',preview?'其他品质':returnTo?'返回详情':who?'查看租客':'查看房子','enter5')}</div>
+ ${btn('skip5',preview?'其他品质':who?'查看租客':'查看房子','enter5')}</div>
  </div>`;
  if(!modal.open)modal.showModal();District.release();District.models();
  const stage=$('sheet').querySelector('.pull5'),cue=stage.querySelector('.cue5'),slots=stage.querySelectorAll('.token5');
@@ -127,19 +125,8 @@ function perform5(q,k,preview=false,returnTo=null){
  later(done,()=>{
   stage.classList.add('settled5');cue.textContent='';
   const b=stage.querySelector('.enter5');b.focus({preventScroll:true});
-  if(r<2&&!preview&&!returnTo)later(reduce?50:480,finish5)
+  if(r<2&&!preview)later(reduce?50:480,finish5)
  })
-}
-function theatre(k=2,r=4){
- const names=['常见','优选','稀有','典藏','传世'];
- panel('出场动画预览',`<div class="tryScene5">${k===1?face(1,'sampleActor5'):house({t:[0,3,9,10,15][r],starter:!r,lv:0},'sampleModel5')}</div>
- <div class="demoTabs5">${[2,1].map(i=>btn('theatre:'+i+':'+r,i===1?'租客':'房产','chip '+(k===i?'on':''))).join('')}</div>
- <div class="demoTabs5">${names.map((n,i)=>btn('theatre:'+k+':'+i,n,'chip '+(i===r?'on':''))).join('')}</div>
- ${note('这里展示样例。预览不消耗游戏币，也不会修改房源、租客或保底。')}`,'演示 · 与经营进度分开',btn('close','回到经营')+btn('sample5:'+k+':'+r,'播放'+names[r]+(k===1?'租客':'房产'),'primary'))
-}
-function sample5(k,r){
- const demo=k===1?{name:'许禾',job:'绘本画师',r,face:1,f:4}:{t:[0,3,9,10,15][r],lv:0,starter:!r,r,name:['下塘旧屋','沿街阁楼','栖霞里','枫庭别院','云端公馆'][r],room:[102,306,308,701,3601][r],area:[22,45,165,245,540][r],tags:[[],[1],[7],[5,10],[6,10,11]][r]};
- perform5(demo,k,true)
 }
 // Previewing a model keeps the running game in memory, even when the browser
 // limits storage. The preview never occupies the main, lesson or sandbox slot.
@@ -154,7 +141,7 @@ function restoreDemo7(){
 function enterDraw5(initial=false){
  if(showing)return;
  const demo=location.hash;
- if(['#gear','#renovate','#city'].includes(demo)){
+ if(['#gear','#renovate','#city','#assets'].includes(demo)){
   if(!s.demo6){
    beforeDemo7=s;
    if(initial!==true)P.save(s)
@@ -166,6 +153,7 @@ function enterDraw5(initial=false){
    swap(a);workCommand7('improve',p.id);openPage('improve',p.id)
   }else{
    preview6();
+   if(demo==='#assets')openPage('assets');
    if(demo==='#gear'){
     const best=s.growth.bag.map(id=>G.roll(s,id)).sort((a,b)=>b.r-a.r||a.kind-b.kind)[0];
     openPage('gear6',best.kind,best.id)
@@ -179,9 +167,4 @@ function enterDraw5(initial=false){
   try{history.replaceState(null,'',location.pathname+location.search)}catch{}
   return
  }
- if(location.hash!=='#reveal')return;
- if(modal.open)closePage();
- prev=[];go('theatre',2,4);
- try{history.replaceState(null,'',location.pathname+location.search)}catch{}
 }
-

@@ -12,7 +12,7 @@ for i in range(5):
 tpl=src('frame.html')
 services=P/'services.local.json'
 if not services.exists():services=P/'services.default.json'
-logic='\n'.join(src(x+'.js') for x in ['config','economy','model','miniatures','district','services','ink','neighborhood','showcase','desk','opening','estate','career','workshop','interface'])
+logic='\n'.join(src(x+'.js') for x in ['config','economy','model','numbers','miniatures','district','services','ink','neighborhood','showcase','desk','opening','estate','career','workshop','interface'])
 if '--web' in sys.argv:
  logic=logic.replace('const api=()=>globalThis.tap;', 'const api=()=>undefined;')
 elif services.exists():

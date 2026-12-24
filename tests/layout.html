@@ -18,7 +18,9 @@ async function run(){
  out.textContent='';for(const el of frames){
  let d=el.contentDocument;
  const btn=k=>Array.from((d.querySelector('dialog[open]')||d).querySelectorAll('button[data-do]')).find(b=>(k.endsWith(':')?b.dataset.do.startsWith(k):b.dataset.do===k)&&!b.disabled&&b.getClientRects().length);
- const go=async(k)=>{let b=btn(k);if(!b)throw Error('未找到 '+k+' @'+d.getElementById('dialogTitle')?.innerText);b.click();await wait();if(k.startsWith('roll4:')||k.startsWith('playback:')||k.startsWith('replayPerson:')){if(!btn('skip5'))throw Error('缺少跳过');btn('skip5').click();await wait()}const panel=d.querySelector('dialog[open] #panelBody')||d.querySelector('#showcase');if(panel.scrollWidth-panel.clientWidth>1)throw Error(k+' 横溢出'+(panel.scrollWidth-panel.clientWidth));let foot=d.querySelector('dialog[open] .sheetFoot');if(foot&&foot.scrollWidth-foot.clientWidth>1)throw Error(k+'底溢出 '+(foot.scrollWidth-foot.clientWidth));if(d.getElementById('toast').innerText.includes('操作没有完成'))throw Error('异常 '+k)};
+ const go=async(k)=>{let b=btn(k);if(!b)throw Error('未找到 '+k+' @'+d.getElementById('dialogTitle')?.innerText);b.click();await wait();if(k.startsWith('roll4:')){
+ if(k.startsWith('roll4:0:')&&!d.querySelector('.pullTop5 #star8'))throw Error('抽房缺少收藏');
+ if(!btn('skip5'))throw Error('缺少跳过');btn('skip5').click();await wait()}const panel=d.querySelector('dialog[open] #panelBody')||d.querySelector('#showcase');if(panel.scrollWidth-panel.clientWidth>1)throw Error(k+' 横溢出'+(panel.scrollWidth-panel.clientWidth));let foot=d.querySelector('dialog[open] .sheetFoot');if(foot&&foot.scrollWidth-foot.clientWidth>1)throw Error(k+'底溢出 '+(foot.scrollWidth-foot.clientWidth));if(d.getElementById('toast').innerText.includes('操作没有完成'))throw Error('异常 '+k)};
  try{
  let close=()=>d.querySelector('dialog[open]')&&go('close');await close();
  if(btn('assets')){await go('settings');await go('lesson')}
@@ -28,17 +30,30 @@ async function run(){
  await go('seek4:'+first);await go('roll4:'+first+':'+j);
  await go('seek4:'+(1-first));await go('roll4:'+(1-first)+':'+j);
  if(!first)await go('planPair:');
+ if(!d.querySelector('.sheetHead #star8'))throw Error('缺少星标');
+ await go('save:');if(!d.querySelector('#star8[aria-pressed=true]')||btn('leave4:'))throw Error('星标保护');
+ await go('save:');await go('leave4:');await go('back');
  if(!d.querySelector('.profile5 .radar5'))throw Error('找不到雷达图');await go('closeDeal:');
  if(!d.querySelector('[data-page=receipt4] .renter7')||!d.querySelector('.stamp7'))throw Error('缺少签约回执');
+ const banner=()=>{const m=d.querySelector('.sheetFoot .reward8'),b=btn('improve:');
+ if(!m||m.nextElementSibling!==b||m.getBoundingClientRect().bottom>b.getBoundingClientRect().top||b.getBoundingClientRect().bottom>+el.height)throw Error('奖励未贴近装修');
+ return m.textContent};
+ if(banner()!=='解锁稀有')throw Error('首签奖励');
  await go('improve:');await go('tryfit:4');await go('compare7:0');await go('compare7:1');
  const rent=d.querySelector('.rise7 strong').textContent;
  await go('up:');
  if(d.querySelector('[data-page=complete7] .rise7 strong')?.textContent!==rent)throw Error('租金与预览不一致');
  await go('done7:');if(!d.querySelector('.log7'))throw Error('没有装修记录');await close();
- await go('assets');await go('manage:');await go('playback:');await go('back');await go('assetList');await close();
+ await go('assets');
+ const row=d.querySelector('.homeRow8');
+ if(row?.children.length!==4||!row.querySelector('canvas.geo6')||!row.querySelector('.tenant8 .face')||!row.querySelector('.value8')||!row.querySelector('.rent8')||d.querySelector('#sheet .district5'))throw Error('房产列表不完整');
+ await go('order8:value');await go('manage:');await go('back');await close();
  await go('album');await go('typeview:');await go('back');await go('gallery:affixes');await close();
- await go('contacts');await go('human:');await go('replayPerson:');await close();
- await go('seek4:1');await go('roll4:1:0');await go('seek4:0');await go('roll4:0:0');await go('negotiate:');await go('bid:');await go('closeDeal:');await close();
+ await go('contacts');await go('human:');if(btn('leave4:'))throw Error('不能告别已入住的租客');await close();
+ await go('seek4:1');await go('roll4:1:0');
+ if(!d.querySelector('.sheetFoot .danger.goodbye8')||btn('leave4:').textContent!=='再见')throw Error('再见按钮');
+ await go('leave4:');await go('back');await go('seek4:0');await go('roll4:0:0');await go('negotiate:');await go('bid:');await go('closeDeal:');
+ if(banner()!=='稀有概率提升')throw Error('第二次签约奖励');await close();
  await go('career');await go('gear6:');if(!d.querySelector('.turn7')||d.querySelectorAll('.beltItem7').length!==3)throw Error('装备模型缺失');await go('wear6:');await go('wear6:');await close();await go('cam:up');await go('cam:home');await go('settings');await close();await go('other');await go('book');await close();await go('settings');if(btn('lesson'))await go('lesson');await go('return');if(!btn('assets'))throw Error('原档未恢复');
  const income=()=>d.getElementById('income6').getAttribute('aria-label'),main=income();
  if(!el.contentWindow.verifyPortfolio7())throw Error('未保存两份租约');
@@ -46,6 +61,17 @@ async function run(){
    const arrived=new Promise(resolve=>el.contentWindow.addEventListener('hashchange',resolve,{once:true}));
    el.contentWindow.location.hash=hash;await arrived;await wait()
  };
+ await demo('#assets');
+ if(d.querySelectorAll('.homeRow8').length!==10)throw Error('清单第一页');
+ if(!el.contentWindow.verifyPrices8())throw Error('价格动效或模型更新');
+ await go('page:1');if(d.querySelectorAll('.homeRow8').length!==8)throw Error('清单第二页');
+ await go('manage:');await go('back');if(d.querySelectorAll('.homeRow8').length!==8)throw Error('未保留页码');
+ if(!el.contentWindow.checkCities8())throw Error('跨城筛选');
+ await close();
+ await go('seek4:0');await go('roll4:0:0');await go('leave4:');await go('drop4:');await close();
+ await go('seek4:1');await go('roll4:1:0');await go('leave4:');await go('drop4:');await close();
+ await go('return');
+ if(income()!==main||!el.contentWindow.verifyPortfolio7())throw Error('房产预览影响存档');
  await demo('#gear');if(!d.querySelector('.turn7'))throw Error('缺少试玩装备');
  await go('loadouts7');await go('apply7:');await close();await go('return');
  if(income()!==main||!el.contentWindow.verifyPortfolio7())throw Error('试穿前后月租 '+main+' / '+income());

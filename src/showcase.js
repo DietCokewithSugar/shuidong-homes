@@ -71,7 +71,7 @@ function dealRow(p,owned=false){
  let q=owned?{cash:E.value(s,p),net:E.bill(p).net}:E.quote(s,p),mark=s.saved.includes(p),g=owned?0:M.gap(s,p);
  let tag=p.signature!=null?'独家':p.urgent&&!owned?'急售':owned&&p.client?esc(p.client.name):bidType(p);
  return `<button class="lot" data-do="${owned?'manage':'view'}:${p.id}">
- ${house(p,'lotThumb')}<span class="grow"><span class="lotName"><b>${esc(p.name)}</b> ${rarityStamp(p)}${mark?ico('mark'):''}</span>
+ ${house(p,'lotThumb')}<span class="grow"><span class="lotName"><b>${esc(p.name)}</b> ${rarityStamp(p)}${mark?'<span class="saved8">'+ico('star')+'</span>':''}</span>
  <small>${owned?CITY[p.c].name+' · ':''}${tag} · ${homeType(p)} · ${p.area}㎡</small>
  ${p.tags.length?'<span class="rareLine">'+p.tags.map(k=>(k>5?'✦ ':'')+M.tags[k]).join(' · ')+'</span>':''}</span>
  <span class="end"><b class="green">+${cash(q.net)}/月</b><small>${owned?(E.own(p)?"可售":"押金"):(E.own(p)?"购入":"签约")} ${cash(q.cash)}</small>${owned?'<small>装修 '+p.lv+'/'+T.max(p)+'</small>':g>=.12?'<strong class="hot">低 '+pc(g)+'</strong>':g<-.02?'<small>高 '+pc(-g)+'</small>':''}</span></button>`

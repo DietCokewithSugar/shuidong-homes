@@ -40,7 +40,7 @@ function nextLock(){
 }
 function guide(){
  const [title,line,act,cta]=aim(),p=!!currentLease(),x=freePeople().length>0;
- const steps=V.permit(s)?[[true,'转租赚差价','两份转租和累计租金目标已完成。'],[!!s.owned.length,'攒钱买房','找产权房，比较折扣与租金回报。'],...(s.owned.length?[[s.cities.length>1,'跨城经营','净资产峰值达标后，切换城市，在当地找房、找人。']]:[]),...(E.builder(s)?[[!!s.delivered.length,'开发楼盘','拿地施工，竣工时决定出售和留租数量。']]:[])]:!s.signed?[[p,'找到房子','支付探索费，拿到可转租的房源。签约前不用交租。'],[x,'找到租客','也可以先找人。每位租客有不同的溢价和偏好。'],[false,'签约收租','先核对租差和签约金。按下签约才扣款，之后自动收租。']]:[[true,'有了现金流','每月净租会逐秒到账，点顶部现金可看账本。'],[s.subbed>=2,'把租差投入下一单','付费探索，挑出好房和高溢价租客。装修可提高匹配收益。'],[V.permit(s),'解锁产权交易','累计签过 '+s.subbed+' 份转租，已收 '+cash(s.earned)+'。']];
+ const steps=V.permit(s)?[[true,'转租赚差价','两份转租和累计租金目标已完成。'],[!!s.owned.length,'攒钱买房','找产权房，比较折扣与租金回报。'],...(s.owned.length?[[s.cities.length>1,'跨城经营','净资产峰值达标后，切换城市，在当地找房、找人。']]:[]),...(E.builder(s)?[[!!s.delivered.length,'开发楼盘','拿地施工，竣工时决定出售和留租数量。']]:[])]:!s.signed?[[p,'找到房子','支付探索费，拿到可转租的房源。签约前不用交租。'],[x,'找到租客','也可以先找人。每位租客喜欢的房子、愿意付的钱都不同。'],[false,'签约收租','先核对租差和签约金。按下签约才扣款，之后自动收租。']]:[[true,'有了现金流','每月净租会逐秒到账，点顶部现金可看账本。'],[s.subbed>=2,'把租差投入下一单','付费探索，挑出好房和愿意多付的租客。装修可提高匹配收益。'],[V.permit(s),'解锁产权交易','累计签过 '+s.subbed+' 份转租，已收 '+cash(s.earned)+'。']];
  panel('我的经营路线',`<div class="wayTitle"><small>现在要做</small><h3>${title}</h3>${line}</div>${steps.map(([ok,t,d],i)=>'<div class="way"><b class="'+(ok?'done':'')+'">'+(ok?'✓':i+1)+'</b><span><strong>'+t+'</strong><small>'+d+'</small></span></div>').join('')}<div class="lockRow">${ico('lock')}${nextLock()}</div>${s.biz.legacy?btn('lesson','独立体验新版开局','quickLine'):''}`,levelTitle()+' · '+CITY[s.city].name,btn('close','回到首页')+btn(act,cta,'primary'))
 }
 function navigation(){
@@ -66,22 +66,23 @@ function other(){
 function signature4(){return [Math.floor(s.month),V.permit(s),s.signed,CITY.filter(c=>s.peak>=c.open).length,T.ready(s),aim()[0]].join('|')}
 function tourTick(){
 
- if($('earned4'))$('earned4').textContent=cash(s.earned);
+ if($('earned4'))Numbers8.text($('earned4'),cash(s.earned));
 
  const key=signature4();
  if(tourOn()&&key!==deskCode){
   const diff=deskCode.split('|')[0]!==key.split('|')[0];showDesk();
+  if(modal.open&&diff&&screenName==='assets')updateAppraisals8();
   if(modal.open&&diff&&['trends','book','market','deal4','guide'].includes(screenName)&&!['SELECT','INPUT'].includes(document.activeElement?.tagName))refresh()
  }
  if(modal.open&&screenName==='seek4'){
   if($('panelBody').dataset.rank6!==String(G.level(s)))refresh();
-  const k=locationArgs[0];document.querySelectorAll('[data-cost4]').forEach(b=>{const j=+b.dataset.cost4;let r=V.reason(s,k,j);b.disabled=!!r;b.querySelector('em').textContent=r||'支付 '+full(V.fee(s,k,j))})
+  const k=locationArgs[0];document.querySelectorAll('[data-cost4]').forEach(b=>{const j=+b.dataset.cost4;let r=V.reason(s,k,j);b.disabled=!!r;Numbers8.text(b.querySelector('em'),r||'支付 '+full(V.fee(s,k,j)))})
  }
 }
 
 function humanRow(x,cmd,extra=''){
  const h=V.host(s,x.id);
- return btn(cmd,face(x.face)+'<span class="grow"><b>'+esc(x.name)+' '+rarityStamp(x)+'</b><small>'+esc(x.job)+' · 偏好'+TRAITS[x.f]+'</small></span><span class="end"><b>'+(h?'已入住':x.legacy?'原租客':'+'+pctRate(V.premium(x)))+'</b><small>'+(extra||h?.name||'基础溢价')+'</small></span>','person4')
+ return btn(cmd,face(x.face)+'<span class="grow"><b>'+esc(x.name)+' '+rarityStamp(x)+'</b><small>'+esc(x.job)+' · 偏好'+TRAITS[x.f]+'</small></span><span class="end"><b>'+(h?'已入住':x.legacy?'原租客':'+'+pctRate(V.premium(x)))+'</b><small>'+(extra||h?.name||'愿意多付')+'</small></span>','person4')
 }
 function contacts(){
  const a=V.pool(s),free=V.idle(s),rows=contactList===1?free:contactList===2?a.filter(x=>V.host(s,x.id)):a;
@@ -96,35 +97,49 @@ function human(id){
  let x=person(id);if(!x)return back();
  const h=V.host(s,id),p=currentLease(),k=x.n,source=x.legacy?'旧租约':V.channels[x.j];
 
- const hints=x.legacy?'沿用旧租约的心愿和租金算法。':'每月多付基础租金的 '+pctRate(V.premium(x))+'，若'+TRAITS[x.f]+'达到 70，再加 2.5%。';
+ const hints=x.legacy?'租金按原合同计算。':TRAITS[x.f]+'达到 70，再多付 2.5%。';
  const homes=leads().filter(h=>!E.own(h));
- const foot=h?btn('manage:'+h.id,'查看住处','primary'):p?btn('planPair:'+p.id+':'+x.id,'配对算租差','primary'):btn('seek4:0','下一步 · 找房','primary');
+ const foot=h?btn('manage:'+h.id,'查看住处','primary'):p?btn('planPair:'+p.id+':'+x.id,'看看租金','primary'):btn('seek4:0','下一步 · 找房','primary');
  panel(esc(x.name),`<div class="portrait4 tier${x.r}">${face(x.face,'hero4')}<div>${rarityStamp(x)}<h3>${esc(x.job)}</h3><b>偏好${TRAITS[x.f]}</b></div></div>
- <div class="benefit4">${h?'每月为你增加 '+cash(E.bill(h).guest):'租客愿意多付多少？'}<small>${h?'住在 '+label(h)+' · ':''}${hints}</small></div>
- ${x.legacy?'':btn('replayPerson:'+x.id,ico('refresh')+'回放出场','playback5')}
- ${h?'':homes.length?'<h3>选房配对</h3>'+homes.slice(0,4).map(f=>btn('planPair:'+f.id+':'+x.id,house(f,'lotThumb')+'<span class="grow">'+label(f)+'<small>'+TRAITS[x.f]+' '+f.attrs[x.f]+' · '+(V.fit(f,x)?'契合':'基础溢价')+'</small></span><b>+'+cash(V.extra(f,x))+'/月</b>','person4')).join(''):note('已收入人脉簿，找到房源后可以签约。')}
- ${!h&&!x.legacy?btn('leave4:1:'+id,'移出人脉簿','plain accent'):''}`,source+' · '+CITY[x.c].name,btn('contacts','人脉簿')+foot)
+ <div class="benefit4">${h?'每月为你增加 '+cash(E.bill(h).guest):x.legacy?'原租客':'愿意多付 '+pctRate(V.premium(x))+' 月租'}<small>${h?'住在 '+label(h)+' · ':''}${hints}</small></div>
+ ${h?'':homes.length?'<h3>选房配对</h3>'+homes.slice(0,4).map(f=>btn('planPair:'+f.id+':'+x.id,house(f,'lotThumb')+'<span class="grow">'+label(f)+'<small>'+TRAITS[x.f]+' '+f.attrs[x.f]+' · '+(V.fit(f,x)?'正合心意':'还可以提升')+'</small></span><b>+'+cash(V.extra(f,x))+'/月</b>','person4')).join(''):note('已收入人脉簿，找到房源后可以签约。')}`,source+' · '+CITY[x.c].name,(!h&&!x.legacy?btn('leave4:1:'+id,'再见','danger goodbye8'):btn('contacts','人脉簿'))+foot)
 }
 
 function market(){
  const groups=[['all','全部'],['sub','转租'],...(V.permit(s)?[['own','产权']]:[]),['can','预算内'],['special','金色词条'],['low','折价 ≥12%'],['new','未收集'],['saved','已收藏']];
- const sorts=[['default','最新线索'],['gap','折价优先'],['rare','品质优先'],['low','总价最低'],['roi','回报最高']];
+ const sorts=[['default','最新房源'],['gap','折价优先'],['rare','品质优先'],['low','总价最低'],['roi','回报最高']];
  const el=(a,v)=>a.map(([k,n])=>'<option value="'+k+'" '+(k===v?'selected':'')+'>'+n+'</option>').join('');
  let items=leads().filter(p=>marketFilter==='all'||p.kind===marketFilter||marketFilter==='can'&&s.money>=E.ask(s,p)||marketFilter==='special'&&p.tags.some(k=>k>=6)||marketFilter==='low'&&M.gap(s,p)>=.12||marketFilter==='new'&&s.types[p.t]==null||marketFilter==='saved'&&s.saved.includes(p));
  const weight=p=>sort==='gap'?M.gap(s,p):sort==='rare'?p.r*50+p.tags.length*4+p.tags.filter(x=>x>5).length:sort==='low'?-E.ask(s,p):sort==='roi'?E.quote(s,p).roi:p.id;
  items.sort((a,b)=>weight(b)-weight(a));
  let n=lotsPerPage(),pages=Math.max(1,Math.ceil(items.length/n));sheetIndex=Math.min(sheetIndex,pages-1);
  panel('房源簿',`<div class="searchRibbon"><select id="filtering" aria-label="筛选">${el(groups,marketFilter)}</select><select id="sorting" aria-label="排序">${el(sorts,sort)}</select>${V.permit(s)?btn('trends','行情','chip'):btn('guide','路线','chip')}</div>
- <div class="lotGrid">${items.slice(n*sheetIndex,n*(sheetIndex+1)).map(p=>dealRow(p)).join('')||note(leads().length?'当前筛选没有结果。':'花游戏币找一套房，找到的线索会留在这里。')}</div>
+ <div class="lotGrid">${items.slice(n*sheetIndex,n*(sheetIndex+1)).map(p=>dealRow(p)).join('')||note(leads().length?'当前筛选没有结果。':'花游戏币找一套房，找到的房子会留在这里。')}</div>
  ${paging(sheetIndex,pages,'listPage')}
- ${s.offers[s.city].length>=12?note('房源簿已满。签约、收藏或移除一套后即可继续。'):''}`,CITY[s.city].name+' · '+items.length+' 套 · 线索长期保留',wallet()+btn('seek4:0',V.permit(s)?'找转租':'找房','primary')+(V.permit(s)?btn('seek4:2','找产权房','linebtn'):''),true);
+ ${s.offers[s.city].length>=12?note('房源簿已满。签约、收藏或放弃一套后可继续。'):''}`,CITY[s.city].name+' · '+items.length+' 套',wallet()+btn('seek4:0',V.permit(s)?'找转租':'找房','primary')+(V.permit(s)?btn('seek4:2','找产权房','linebtn'):''),true);
  $('filtering').onchange=e=>{marketFilter=e.target.value;sheetIndex=0;refresh(false)};
  $('sorting').onchange=e=>{sort=e.target.value;sheetIndex=0;refresh(false)};hud()
 }
-function odds(){panel('探索规则',rankNote()+chanceTable()+note('上表不含成长和保底加成。每类探索分别累计，8 次内至少获得一条'+RAR[V.floor(s)]+'线索。当前保底后的概率可在各渠道页查看。')+note('最高同时在租 1 套解锁稀有，4 套解锁典藏，8 套解锁传世。首次达到 2、15、30 套时还会提高概率。')+note('折价至少 12% 算捡漏。典藏至少 2 条词条、其中至少 1 条金色。传世 3 条，至少 2 条金色。'),'三种渠道 · 每次一条线索',btn('close','知道了','primary'))}
+function odds(){panel('探索规则',rankNote()+chanceTable()+note('上表不含成长和保底加成。每类探索分别累计，8 次内至少找到一个'+RAR[V.floor(s)]+'或更好的结果。当前保底后的概率可在各渠道页查看。')+note('最高同时在租 1 套解锁稀有，4 套解锁典藏，8 套解锁传世。首次达到 2、15、30 套时还会提高概率。')+note('折价至少 12% 算捡漏。典藏至少 2 条词条、其中至少 1 条金色。传世 3 条，至少 2 条金色。'),'三种渠道 · 每次获得一个结果',btn('close','知道了','primary'))}
 function cashStrip(b){
  const received=b.gross-b.vacancy+b.guest+b.club;
  return `<div class="rent4"><div><small>租客实付</small><b>${cash(received)}</b></div><span>−</span><div><small>${b.up?'交给房东':'房产税'}</small><b>${cash(b.up||b.tax)}</b></div><span>−</span><div><small>维护费</small><b>${cash(b.service)}</b></div><span>=</span><div><small>月净租</small><b class="green">${cash(b.net)}</b></div></div>`
+}
+function star8(p){
+ const kept=s.saved.includes(p),title=kept?'取消收藏':'收藏房源';
+ return `<button class="sq" id="star8" data-do="save:${p.id}" aria-label="${title}" title="${title}" aria-pressed="${kept}">${ico('star')}</button>`
+}
+function toggleStar8(id){
+ if(showing?(showing.preview||showing.k===1||showing.q.id!==id):(screenName!=='view'||locationArgs[0]!==id))return;
+ const kept=s.saved.some(h=>h.id===id);
+ if(kept&&s.offers[s.city].length>=12)return toast('房源簿满了，先签约或放弃一套');
+ if(!E.reserve(s,id))return toast('最多收藏 3 套，请先取消一套');
+ commit(kept?'已取消收藏':'已收藏','');
+ const star=$('star8');
+ star.setAttribute('aria-pressed',String(!kept));
+ star.title=kept?'收藏房源':'取消收藏';
+ star.setAttribute('aria-label',star.title);
+ if(!showing)$('sheet').querySelector('.abandon8').hidden=!kept
 }
 function view4(id){
  const p=leads().find(t=>t.id===id);if(!p)return back();
@@ -135,11 +150,13 @@ function view4(id){
  const renter=renter7(p,x,owned?'':x?'pick4:'+p.id:'seek4:1','待签约');
  const note7=canSign?(owned?'买入后自动招租':'签约即入住 · 可退押金 '+full(Math.floor(cost*.83)))+(inc!==b.net?' · 扣管理费后月增 '+full(inc):''):'找到租客后才能签约收租';
  const info=note((fee?'探索费 '+cash(fee)+'。':'')+'实收月租已扣空置损失，含租客加租。'+(owned?'出售时按行情计价，受持有期限制。':'签约金中 83% 为可退押金，向下取整。'));
- panel(label(p),income7(b,'预计月净租')+renter+profile5(p,x,true)+
-  '<div class="price4"><div>'+(owned?'购入价':'签约金')+' <b>'+full(cost)+'</b></div>'+action+'</div>'+
-  comparison(p,cost,M.fair(s,p))+'<div class="signNote">'+note7+'</div>'+accounting7(p,b,info)+
-  (linked?'':'<div class="between">'+btn('save:'+id,keep?'取消收藏':'收藏保留','plain')+(keep?'':btn('leave4:0:'+id,'移除线索','plain accent'))+'</div>'),
-  (owned?'产权房':'二房东 · 授权转租')+' · '+(p.urgent?'业主急售':p.channel!=null?V.channels[p.channel]:'独家线索'),wallet()+go);hud()
+ const discard=linked?wallet():'<button data-do="leave4:0:'+id+'" class="linebtn abandon8" '+(keep?'hidden':'')+'>放弃房源</button>';
+ const price='<div class="price4"><div>'+(owned?'购入价':'签约金')+' <b>'+full(cost)+'</b></div>'+action+'</div>';
+ const money=!linked?'<div class="funds8">可用资金 <b data-wallet>'+full(s.money)+'</b></div>':'';
+ panel(label(p),income7(b,'预计月净租')+renter+profile5(p,x,true)+price+money+
+  comparison(p,cost,M.fair(s,p))+'<div class="signNote">'+note7+'</div>'+accounting7(p,b,info),
+  (owned?'产权房':'二房东 · 授权转租')+' · '+(p.urgent?'业主急售':p.channel!=null?V.channels[p.channel]:'独家房源'),
+  discard+go,false,linked?'':star8(p));hud()
 }
 function pick4(id,occupied=false){
  const p=(occupied?s.deals:leads()).find(h=>h.id===id);if(!p)return back();
@@ -156,12 +173,18 @@ function receipt4(){
   income7(b,'本房月净租')+renter7(p,p.client)+
   (receipt.add!==b.net?'<div class="summary7">扣除公司管理费后每月净增 '+full(receipt.add)+'</div>':'')+
   room7(p,p.client)+first+
-  (rank||rare.length?'<div class="promotion5">'+[...rare,rank].filter(Boolean).join('　·　')+'</div>':'')+
-  '<div class="signNote">预览装修免费，点安装才扣款。</div>',label(p)+' · 第 '+s.signed+' 份合同',
-  btn('improve:'+p.id,'预览装修')+btn('close','继续经营','primary'))
+  (rare.length?'<div class="promotion5">'+rare.join('　·　')+'</div>':''),label(p)+' · 第 '+s.signed+' 份合同',
+  (rank?'<div class="reward8" role="status">'+ico('star')+rank+'</div>':'')+
+  btn('improve:'+p.id,'预览装修','primary')+btn('close','继续经营'))
 }
 function leave4(k,id){
- panel('放弃这条线索？',note('移除后无法找回，支付的探索费不会退回。'),'清理位置',btn('back','保留')+btn('drop4:'+k+':'+id,'确认移除','danger'))
+ const who=k===1,x=who?person(id):s.offers[s.city].find(p=>p.id===id);
+ if(!x)return back();
+ const name=who?esc(x.name):label(x);
+ panel(who?'和'+name+'说再见？':'放弃这套房？',
+  '<div class="leave8">'+(who?face(x.face):house(x,'homeModel8'))+'<strong>'+name+'</strong></div>'+
+  note(who?'这位租客会离开人脉簿。找人的钱不退。':'这套房会从房源簿消失。找房的钱不退。'),
+  '',btn('back','留下')+btn('drop4:'+k+':'+id,who?'再见':'放弃房源','danger'))
 }
 function swap4(id,cid){
  let p=s.deals.find(h=>h.id===id),x=person(cid);if(!p||!x)return back();
@@ -169,7 +192,7 @@ function swap4(id,cid){
  panel('确认换租',humanRow(x,'human:'+cid)+cashStrip(b)+note('组合月净租'+(diff<0?'减少 ':'增加 ')+cash(Math.abs(diff))+'。原租客会回到人脉簿。'),'免费调配 · '+esc(p.name),btn('back','取消')+btn('replace4:'+id+':'+cid,'确认入住','primary'))
 }
 function handle4(k,id,y){
- let j=Number(y);if(estateAction5(k,id,j))return true;
+ let j=Number(y);if(k==='skip5'){finish5();return true}
  if(k==='seek4'){if(!V.fee(s,id,0))return true;openPage('seek4',id);return true}
  if(k==='roll4'){
   if(screenName!=='seek4'||locationArgs[0]!==id)return true;
@@ -195,8 +218,17 @@ function handle4(k,id,y){
  }
  if(k==='leave4'||k==='switch4'){openPage(k==='leave4'?k:'swap4',id,j);return true}
  if(k==='drop4'){
-  if(V.drop(s,id,j)){closePage();commit('已移除');openPage(id===1?'contacts':'market')}
-  else toast('请保留第一套可以签约的房子');return true
+  if(screenName!=='leave4'||locationArgs[0]!==id||locationArgs[1]!==j)return true;
+  const msg=id===1?'已和'+(person(j)?.name||'租客')+'说再见':'已放弃房源';
+  if(V.drop(s,id,j)){
+   if(id===1&&candidate===j)candidate=0;
+   if(id!==1&&target===j)target=0;
+   closePage();commit(null,'');
+   if(id===1){contactList=contactPage=0;if(s.biz.people.some(t=>t.c===s.city))openPage('contacts')}
+   else if(leads().length){marketFilter='all';sheetIndex=0;openPage('market')}
+   toast(msg)
+  }else{back();toast(id===1?'这位租客还在租房':'先留一套能签约的房子吧')}
+  return true
  }
  if(k==='contacts'){contactList=contactPage=0;openPage('contacts');return true}
  if(k==='cmode'||k==='cpage'){if(k==='cmode'){contactList=id;contactPage=0}else contactPage+=id;refresh(false);return true}

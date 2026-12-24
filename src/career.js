@@ -5,7 +5,7 @@ function profile6(){
  const tt=[id,l,g.xp,g.drops,g.seen,levelTitle()].join('-'),el=$('player6');
  if(el.dataset.key===tt)return;
  el.dataset.key=tt;el.dataset.do=id;
- el.innerHTML=face(7,'avatar6')+'<span><b>'+levelTitle()+'</b><small>Lv.'+l+'</small>'+prog(g.xp-a,(n||a+1)-a)+'</span>'+(g.drops>g.seen?'<em></em>':'');
+ Numbers8.html(el,face(7,'avatar6')+'<span><b>'+levelTitle()+'</b><small>Lv.'+l+'</small>'+prog(g.xp-a,(n||a+1)-a)+'</span>'+(g.drops>g.seen?'<em></em>':''));
  el.setAttribute('aria-label',levelTitle()+' '+l+' 级 · '+(s.signed?'成长手册':'经营路线'))
 }
 function rollDigits(el,x){
@@ -137,17 +137,17 @@ function showDesk(){
  const actions=choices.map(([k,n,i])=>btn('seek4:'+k,'<span>'+i+'</span><b>'+(can&&k===0?'找转租':n)+'</b><small>'+cash(V.fee(s,k,0))+' 起</small>','find6 find6'+k+(act==='seek4:'+k&&!welcome?' next6':''))).join('');
  $('where6').innerHTML=ico('pin')+CITY[c].name+(s.owned.length?ico('switch'):'');
  $('where6').dataset.do=s.owned.length?'cities':'guide';
- $('place6').innerHTML='<span><b>'+FRONTAGES[c]+'</b>　'+(local.length?T.local(s,c)+' 套在租':'尚未签约')+'</span>'+(s.trial||s.biz.lesson?btn('return',s.demo6?'预览 · 回原档':'回原档','chip'):'')+(!P.storage()?badge('临时档'):'');
+ Numbers8.html($('place6'),'<span><b>'+FRONTAGES[c]+'</b>　'+(local.length?T.local(s,c)+' 套在租':'尚未签约')+'</span>'+(s.trial||s.biz.lesson?btn('return',s.demo6?'预览 · 回原档':'回原档','chip'):'')+(!P.storage()?badge('临时档'):''));
  const rescue=!s.deals.length&&s.money<8100&&s.signed?btn('rescue','临时接单 +¥580','quickLine'):'';
  const subtitle=welcome?'花钱找房、找人，配成一对就能签约。':line;
- $('actions6').innerHTML=`<div class="intro6">
+ Numbers8.html($('actions6'),`<div class="intro6">
   <div class="between"><span class="sub6">${first?'第一单 · 二房东':'第 '+num(s.month+1)+' 月　·　'+levelTitle()}</span>${btn('guide',ico('book')+'经营路线','how6')}</div>
   <h1>${title}</h1><p>${subtitle}</p>
   ${first?'<div class="steps6">'+[[p,'找房'],[x,'找人'],[false,'签约收租']].map(([ok,n],i)=>'<span class="'+(ok?'got6':'')+'"><b>'+(ok?'✓':i+1)+'</b>'+n+'</span>').join('')+'</div>':''}
   ${seek?'':btn(act,ico('key')+cta,'primary decide6')}
   ${rescue}
   </div><div class="pick6">${actions}</div>
-  <div class="tail6">${welcome?'租客月租 − 房东月租 − 开支 = 你的租差':first?nextLock():!can?'已转租 '+s.subbed+' / 2　·　累计净租 <b id="earned4">'+cash(s.earned)+'</b> / ¥1,000':can?newsStrip(c):''}</div>`;
+  <div class="tail6">${welcome?'租客月租 − 房东月租 − 开支 = 你的租差':first?nextLock():!can?'已转租 '+s.subbed+' / 2　·　累计净租 <b id="earned4">'+cash(s.earned)+'</b> / ¥1,000':can?newsStrip(c):''}</div>`);
  District.update(s);deskCode=signature4()
 }
 function preview6(){
