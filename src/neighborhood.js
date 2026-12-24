@@ -61,7 +61,7 @@ function negotiate(id){
  const a=E.ask(s,p);
  panel('跟房东谈一谈',`<div class="dealArt">${house(p,'hero')}<div><small>本次报价</small><h3>${full(a)}</h3>${badge(mood,'q3')}<p>“${line}”</p></div></div>
  <h3>你的还价${G.boost(s).total[2]?badge('议价 +'+G.boost(s).total[2]+' 点 · 已计入','q1'):''}</h3><div class="bids">${CUTS.map((k,n)=>btn('bid:'+id+':'+n,`<span class="grow"><b>${full(T.cost(s,p,k))}</b><small>少付 ${k}% · ${full(a-T.cost(s,p,k))}</small></span><span class="offerMeter"><strong>${chances[n]}% 接受</strong>${prog(chances[n],100)}</span>${ico('next')}`,'bid')).join('')}</div>
- ${note('每套只谈一次。谈妥后锁定折扣，拒绝后保留原报价。这里只谈价，不会直接扣款。转租的首笔投入会随在管套数变化。')}`,label(p),wallet()+btn('back','按原价再看看'));hud()
+ ${note('限一次，没谈成仍可原价签约。')}`,label(p),wallet()+btn('back','返回'));hud()
 }
 function deltaRows(b){return (b.guest?flex('住户加租','+'+full(b.guest),'green'):'')+(b.club?flex('街区共建增收','+'+full(b.club),'green'):'')}
 function typeview(i){

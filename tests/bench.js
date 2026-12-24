@@ -52,7 +52,7 @@ window.verifyPrices8=()=>{
  const updated=rows.some((row,i)=>{
   const price=row.querySelector('.value8'),p=s.deals.find(d=>d.id===Number(row.dataset.do.split(':')[1]));
   return price.textContent!==was[i]&&price.textContent===cash(M.appraisal(s,p))&&
-    (matchMedia('(prefers-reduced-motion: reduce)').matches||!!price.querySelector('game-num')?.getAnimations().length)
+    (matchMedia('(prefers-reduced-motion: reduce)').matches||!!price.querySelector('game-face')?.getAnimations().length)
  });
  updateAppraisals8();
  return updated&&canvases.every(c=>c.isConnected)
@@ -69,4 +69,20 @@ window.checkCities8=()=>{
  const row=$('sheet').querySelector('.homeRow8');
  return s.city===city&&row.dataset.do==='manage:'+p.id&&row.querySelector('.tenant8').textContent==='自动招租'&&
   $('sheet').querySelectorAll('.homeRow8').length===1
+};
+window.verifyRoll9=()=>{
+ const demo=document.createElement('strong');
+ document.body.append(demo);
+ try{
+  Numbers8.amount(demo,'¥10,000');
+  const old=Array.from(demo.children,n=>n.firstChild);
+  Numbers8.amount(demo,'¥10,100');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const onlyHundreds=()=>demo.textContent==='¥10,100'&&(reduced?!demo.querySelector('game-digit'):
+    demo.querySelectorAll('game-digit').length===1&&demo.querySelector('game-digit').dataset.place==='2'&&demo.querySelector('game-face').getAnimations().length===1&&
+    !!demo.querySelector('game-old[aria-hidden=true][data-from="0"]'));
+  if(!onlyHundreds()||old.some((node,i)=>i!==4&&node!==demo.children[i].firstChild))return false;
+  demo.textContent='¥10,000';Numbers8.text(demo,'¥10,100');
+  return onlyHundreds()
+ }finally{demo.remove()}
 };

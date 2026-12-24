@@ -32,10 +32,10 @@
 .replyChoice strong,.bid strong{white-space:nowrap}
 .visitor,.dealArt,.mailStory{display:flex;align-items:center;gap:19px;text-align:left}
 .mailStory,.visitor{border-bottom:1px dashed #c3b9a5;padding-bottom:16px;margin-bottom:12px}
-.mailStory p,.visitor p,.dealArt p{font:14px/1.75 var(--ser);color:#344836;margin:5px 0}
+.mailStory p,.visitor p,.dealArt p{font:14px/1.75 var(--ui);color:#344836;margin:5px 0}
 .dealArt{margin-bottom:12px}.dealArt h3,.visitor h3{margin:5px 0 0}.leadArt .chip{padding:4px 8px;font-size:12px;min-height:30px}
 .dealArt .row{flex-wrap:wrap}.received{animation:letterPop .4s ease-out}.received svg{width:32px;height:32px}
-.bid .offerMeter{width:45%;max-width:160px;font-size:13px}.bid .progress{margin:6px 0 0}.bid b{font-size:20px;font-family:var(--ser)}
+.bid .offerMeter{width:45%;max-width:160px;font-size:13px}.bid .progress{margin:6px 0 0}.bid b{font-size:20px;font-family:var(--ui)}
 .bids{border-top:1px solid var(--edge)}
 .clubFaces{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.localFace{flex-direction:column;font-size:13px;font-weight:600}.localFace .face{width:min(100%,104px)}
 .album button.collect{display:flex;min-width:0;white-space:normal;flex-direction:column}.collect .albumPic,.collect .room{width:min(85%,116px);margin-bottom:4px}
@@ -96,15 +96,15 @@
 .scanBox{margin-top:20px;padding:20px 17px;background:#244c42;color:#fff6dd;font-variant-numeric:tabular-nums;border-radius:10px}
 .scanBox i{margin-right:12px}.scanBox .progress{height:7px;margin:16px 0 10px;background:#527066}.scanBox #scanProgress{background:#d5c68c;transition:width .35s}
 .scanBox .between{font-size:12px}
-.deed{text-align:center;border:4px double #aa9263;background-color:#faf5e5;padding:15px 18px;font-family:var(--serif);background-image:repeating-linear-gradient(45deg,transparent 0 7px,#bd9e5210 7px 8px)}
+.deed{text-align:center;border:4px double #aa9263;background-color:#faf5e5;padding:15px 18px;font-family:var(--ui);background-image:repeating-linear-gradient(45deg,transparent 0 7px,#bd9e5210 7px 8px)}
 .engraving{position:relative;display:grid;place-items:center;margin:12px auto 6px;width:min(100%,340px)}
 .print{width:min(94%,28vh,260px)}.deed .face{width:38px}.deed p{font-size:14px;max-width:26em;margin:14px auto;line-height:1.7}
 .deed .between:last-child{border-top:1px dotted #ad8a62;padding-top:10px;font-size:13px}
-.deed h2{font-size:25px;color:#354d3d;margin:8px auto}.stampSeal{transform:rotate(-11deg);color:#a43023;border:3px double;border-radius:7px;padding:5px 4px 5px 6px;position:absolute;right:3%;bottom:3px;background:#fffae4b0;font:bold 19px/1 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:2px;box-shadow:0 0 0 1px #a43023;animation:sealIn .38s both ease-out}
+.deed h2{font-size:25px;color:#354d3d;margin:8px auto}.stampSeal{transform:rotate(-11deg);color:#a43023;border:3px double;border-radius:7px;padding:5px 4px 5px 6px;position:absolute;right:3%;bottom:3px;background:#fffae4b0;font:bold 19px/1 var(--ui);letter-spacing:2px;box-shadow:0 0 0 1px #a43023;animation:sealIn .38s both ease-out}
 @keyframes sealIn{0%{opacity:0;transform:scale(2.4) rotate(-23deg)}70%{opacity:.96;transform:scale(.95) rotate(-11deg)}100%{transform:scale(1) rotate(-11deg)}}
 @media(prefers-reduced-motion:reduce){.stampSeal{animation:none}}
 .deed{overflow:hidden}.deed .between:last-child{flex-wrap:wrap;gap:6px}
-.deed{font-family:var(--ser)}
+.deed{font-family:var(--ui)}
 body>#toast{bottom:auto;top:19%;border-radius:22px;box-shadow:0 4px 14px #293b2521;text-align:center}
 @media(max-width:800px) and (orientation:portrait){body>#toast{bottom:auto;top:calc(141px + env(safe-area-inset-top));background:#1e453aec;min-width:max-content}}
 .builtCities{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 14px}

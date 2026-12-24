@@ -18,7 +18,7 @@ function worksite(months,elapsed){
  '<g transform="rotate(32)"><path d="M-17 -33a10 10 0 1 1 20 0 10 10 0 1 1-20 0Zm8 9V-1h5v-5h5v-5h-5v-13Z" fill="#e4b658"/><circle cx="-7" cy="-34" r="4" fill="#fffdf4"/></g>'
  ][i]}</g>
  <text x="0" y="91" font-size="14" font-weight="650" fill="${on?'#b44732':'#324c40'}" stroke="none" text-anchor="middle">${title}</text>
- <text x="0" y="107" font-size="12" font-family="monospace" fill="#676653" stroke="none" text-anchor="middle">${i===3?months+'月末':(r-l)+'个月'}</text></g>`
+ <text x="0" y="107" font-size="12" fill="#676653" stroke="none" text-anchor="middle">${i===3?months+'月末':(r-l)+'个月'}</text></g>`
  }).join('')}
  ${[0,end,frame,months].map(m=>'<path d="M'+pos(m)+' 63v11"/>').join('')}
  <circle cx="${pos(ratio*months)}" cy="68" r="5" fill="#cc563a" stroke="#fff9e7" stroke-width="2"/>

@@ -26,7 +26,7 @@ function assets(){
  const col=(k,t)=>'<button data-do="order8:'+k+'" aria-pressed="'+(assetSort===k)+'">'+t+(assetSort===k?' ↓':'')+'</button>';
  const head='<div class="columns8"><span>房子</span><span>租客</span>'+col('value','房产估值')+col('net','月净租')+'</div>';
  const rows=entries.slice(page*size,(page+1)*size).map(p=>estateRow8(p,multi&&cityFilter<0)).join('');
- panel('我的房产',rows?head+rows:note('签约后，房子就会出现在这里。'),
+ panel('我的房产',rows?head+rows:note('暂无房产'),
   (multi?'':cities.length?CITY[cities[0]].name+' · ':'')+'共 '+entries.length+' 处',
   rows?paging(page,pages,'page'):btn('seek4:0','去找房','primary'),false,switcher);
  if(multi)$('places8').onchange=e=>{cityFilter=+e.target.value;page=0;refresh(false);$('places8')?.focus({preventScroll:true})}

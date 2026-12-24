@@ -3,7 +3,7 @@ let showing=null;
 const rarPct=n=>Number((n/100).toFixed(2))+'%';
 function rankNote(){
  const k=V.rank(s),next=V.levels[k+1],base=V.levels[k];
- const clue=['首单出租后可遇稀有','稀有概率提升','开放典藏','开放传世','传世概率提升','达到最高概率'][k];
+ const clue=['解锁稀有','稀有概率提升','开放典藏','开放传世','传世概率提升','达到最高概率'][k];
  return `<div class="rise5"><div><b>在租峰值 ${s.biz.record} 套</b><small>${next?'到 '+next+' 套 · '+clue:'全部品质已开放'}</small></div>${prog(s.biz.record-base,next?next-base:1).replace('width:0%',next?'width:0%':'width:100%')}</div>`
 }
 function chanceTable(k=-1){
@@ -13,16 +13,16 @@ function chanceTable(k=-1){
 function seek4(k){
  if(k===2&&!V.permit(s))return back();
  const b=s.biz,pity=b.pity[k],guarantee=RAR[V.floor(s)],human=k===1;
- panel(['找房','找人','找产权房'][k],rankNote()+(s.signed?'<div class="boost6">'+ico('star')+(human?'好租客':'好房')+'概率相对 +'+G.boost(s).total[+human]+'% · 已计入</div>':'')+
- `${V.rank(s)===0?'<div class="early5">'+(human?'开局只会认识常见或优选租客':'开局只有旧开间和老公房')+'</div>':''}<div class="channels4">${V.channels.map((n,j)=>{
+ panel(['找房','找人','找产权房'][k],rankNote()+(s.signed?'<div class="boost6">'+ico('star')+(human?'好租客':'好房')+'概率相对 +'+G.boost(s).total[+human]+'%</div>':'')+
+ `<div class="channels4">${V.channels.map((n,j)=>{
   const r=V.reason(s,k,j),[base,percent]=V.rate(s,k,j);
   return channelsMarkup(k,n,j,r,pity===7?'本次至少'+guarantee+' · '+RAR[base]+'以上 '+percent+'%':RAR[base]+'及以上 '+percent+'%',percent)
  }).join('')}</div>
  <div class="pity4"><span>${guarantee}保底</span>${band(pity,8)}<strong>${8-pity} 次内</strong></div>
  ${k===2?flex('急售保底','再找 '+(5-b.dry)+' 次内','small'):''}
  <details><summary>本次概率与费用</summary>${chanceTable(k)}
- ${note('每次找到一套房或一位租客，签约另付。在租峰值达 2、4、8、15 套时，中间商费用分别降低 15%、30%、40%、45%。找转租、找人、找产权分别保底，换渠道不影响次数。在租套数按同时出租的最高纪录计算，退租不降档。') }
- ${k===2?note('本城在租满 3 套后，非急售时有 20% 机会发现尚未收集、当前可出的本地独家房。'):''}</details>`,CITY[s.city].name+' · '+['授权转租','租客人脉','产权房源'][k],wallet()+btn(human?'contacts':'market',human?'已认识 '+V.pool(s).length+' 人':'已找到 '+leads().length+' 套','linebtn'));
+ ${note('每次找一个，签约另付。转租、租客、产权房分别保底。最高在租 2、4、8、15 套时，中间商优惠 15%、30%、40%、45%。退租不降档。') }
+ ${k===2?note('本城在租满 3 套后，非急售时有 20% 机会发现尚未收集、当前可出的本地独家房。'):''}</details>`,'',wallet()+btn(human?'contacts':'market',human?'已认识 '+V.pool(s).length+' 人':'已找到 '+leads().length+' 套','linebtn'));
  $('panelBody').dataset.rank6=G.level(s);hud()
 }
 function channelsMarkup(k,n,j,r,tag,percent){
@@ -51,7 +51,7 @@ function preference5(p,x){
  return '<div class="match5">'+esc(x.name)+'喜欢'+TRAITS[k]+' · '+v+' / 70　'+text+'</div>'
 }
 function profile5(p,x=null,hideHint=false){
- return `<div class="profile5"><div class="modelColumn5">${house(p,'house5')}<small>拖动旋转 · 双指缩放</small></div>${radar5(p,x?.f??-1)}</div>
+ return `<div class="profile5"><div class="modelColumn5">${house(p,'house5')}</div>${radar5(p,x?.f??-1)}</div>
  <div class="propHead5">${rarityStamp(p)}<strong>${homeType(p)} · ${p.area}㎡</strong>${p.units>1?badge(p.units+' 套'):''}</div>
  ${p.tags.length?'<div class="propTags5">'+sealTags(p)+'</div>':''}
  ${hideHint?"":preference5(p,x)}`
@@ -101,13 +101,13 @@ function perform5(q,k,preview=null){
  screenName='opening';locationArgs=[];modal.dataset.page='opening';modal.classList.remove('wide');
  $('sheet').innerHTML=`<div class="pull5 ql${r} ${reduce?'calm5':''}" style="--cue:${open}ms">
  <div class="pullTop5"><span>${preview?'演出预览 · 不计入存档':CITY[q.c].name+'　·　'+V.channels[q.j??q.channel]}</span>${btn('skip5','跳过','skip5')}${!preview&&!who&&q.signature==null?star8(q):''}</div>
- <div class="pullTitle5"><div class="quality5">${r===4?'✦　✦　✦　':''}${RAR[r]}${who?'租客':k===0?'转租房':'房产'}${r===4?'　✦　✦　✦':''}</div>
+ <div class="pullTitle5"><div class="quality5">${r===4?'★　★　★　':''}${RAR[r]}${who?'租客':k===0?'转租房':'房产'}${r===4?'　★　★　★':''}</div>
  <h2 id="dialogTitle">${title}</h2><span>${kind}</span></div>
  <div class="stage5"><div class="world5"><div class="rays5"></div><div class="halo5"></div>
  <div class="ring5"><span></span><span></span><span></span><span></span></div>
  <div class="sparks5">${openingSparks(r)}</div><div class="prize5">${who?'<div class="portraitMedal5">'+face(q.face,'actor5')+'</div>':house(q,'tower5')}</div>
  <div class="shine5"></div>${keyBox5(who)}</div></div>
- <div class="pullFooter5"><div class="surprises5" aria-live="polite">${tags.map(()=>'<span class="token5" aria-hidden="true">✧</span>').join('')}</div>
+ <div class="pullFooter5"><div class="surprises5" aria-live="polite">${tags.map(()=>'<span class="token5" aria-hidden="true">☆</span>').join('')}</div>
  <div class="cue5" role="status">${who?'打开名片':'拆封房源'}</div>
  ${btn('skip5',preview?'其他品质':who?'查看租客':'查看房子','enter5')}</div>
  </div>`;
@@ -119,7 +119,7 @@ function perform5(q,k,preview=null){
  later(open,()=>{stage.classList.add('opened5');cue.textContent=tags.length?(who?'租客偏好':'房产词条'):'已揭晓';chime5([2,4,7,9,12][r],.7)});
  if(r>2)later(open+115,()=>chime5(r===4?19:12,.68));
  tags.forEach(([t,gold],i)=>later(pop+i*step,()=>{
-  slots[i].classList.add('exposed5');slots[i].classList.toggle('gold5',gold);slots[i].removeAttribute('aria-hidden');slots[i].textContent=(gold?'✦ ':'')+t;
+  slots[i].classList.add('exposed5');slots[i].classList.toggle('gold5',gold);slots[i].removeAttribute('aria-hidden');slots[i].textContent=(gold?'★ ':'')+t;
   chime5((gold?14:7)+i*3,.55)
  }));
  later(done,()=>{
@@ -141,12 +141,16 @@ function restoreDemo7(){
 function enterDraw5(initial=false){
  if(showing)return;
  const demo=location.hash;
- if(['#gear','#renovate','#city','#assets'].includes(demo)){
+ if(['#gear','#renovate','#city','#assets','#match'].includes(demo)){
   if(!s.demo6){
    beforeDemo7=s;
    if(initial!==true)P.save(s)
   }
-  if(demo==='#renovate'){
+  if(demo==='#match'){
+   const a=V.start(6);a.demo6=true;a.biz.lesson=true;
+   for(let i=0;i<2;i++){V.search(a,0,0);V.search(a,1,0)}
+   swap(a);openPage('pairs9')
+  }else if(demo==='#renovate'){
    const a=V.start(1098);a.demo6=true;a.biz.lesson=true;
    const p=V.search(a,0,0),x=V.search(a,1,0);
    E.acquire(a,p.id,E.best(p),x.id);while(E.claim(a)){}

@@ -3,7 +3,7 @@ const M=Market;
 let featured=0,sheetIndex=0,albumIndex=0,refitChoice=-1,marketTime=-1,guestKey='',soldSnapshot=null;
 const tourOn=()=>document.body.classList.contains('tour');
 const tint=(x,sign='')=>(x>0?'+':x===0?'':'−')+Math.abs(x*100).toFixed(1)+sign;
-const rarityStamp=p=>'<span class="level l'+p.r+'">'+(p.r>0?'✦ ':'')+RAR[p.r]+'</span>';
+const rarityStamp=p=>'<span class="level l'+p.r+'">'+(p.r>0?'★ ':'')+RAR[p.r]+'</span>';
 const iconData=[
  'M4 20V4h16v16M2 20h20M4 13h16M12 4v9M9 9v1m6-1v1M9 16h6',
  'M4 18v3m15-3v3M3 12V7q0-3 3-3h12q3 0 3 3v5M7 13h10M2 18v-6a2.5 2.5 0 0 1 5 0v2h10v-2a2.5 2.5 0 0 1 5 0v6z',
@@ -73,7 +73,7 @@ function dealRow(p,owned=false){
  return `<button class="lot" data-do="${owned?'manage':'view'}:${p.id}">
  ${house(p,'lotThumb')}<span class="grow"><span class="lotName"><b>${esc(p.name)}</b> ${rarityStamp(p)}${mark?'<span class="saved8">'+ico('star')+'</span>':''}</span>
  <small>${owned?CITY[p.c].name+' · ':''}${tag} · ${homeType(p)} · ${p.area}㎡</small>
- ${p.tags.length?'<span class="rareLine">'+p.tags.map(k=>(k>5?'✦ ':'')+M.tags[k]).join(' · ')+'</span>':''}</span>
+ ${p.tags.length?'<span class="rareLine">'+p.tags.map(k=>(k>5?'★ ':'')+M.tags[k]).join(' · ')+'</span>':''}</span>
  <span class="end"><b class="green">+${cash(q.net)}/月</b><small>${owned?(E.own(p)?"可售":"押金"):(E.own(p)?"购入":"签约")} ${cash(q.cash)}</small>${owned?'<small>装修 '+p.lv+'/'+T.max(p)+'</small>':g>=.12?'<strong class="hot">低 '+pc(g)+'</strong>':g<-.02?'<small>高 '+pc(-g)+'</small>':''}</span></button>`
 }
 function detail(id){

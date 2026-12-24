@@ -8,11 +8,11 @@ function income7(b,heading,subtitle=''){
 }
 function renter7(p,x,cmd='',status='已入住'){
  const empty=E.own(p)?'自动招租':'待匹配租客';
- const hint=!x?(E.own(p)?'可再安排合适的租客':'配对后才可签约'):x.legacy?'沿用原租约':
+ const hint=!x?'':x.legacy?'沿用原租约':
   '偏好'+TRAITS[x.f]+' · '+(V.fit(p,x)?'已契合':p.attrs[x.f]+'/70');
- const cap=x?'<b>'+esc(x.name)+'</b><small>'+status+'</small>':'<b>'+empty+'</b>';
+ const cap=x?'<b>'+esc(x.name)+'</b>'+(status&&status!=='已入住'?'<small>'+status+'</small>':''):'<b>'+empty+'</b>';
  const label=cmd.startsWith('seek')?'找人':cmd.startsWith('choose')?(x?'换租客':'选租客'):cmd.startsWith('pick')?'换租客':'';
- const extra=x?'<small>每月加租</small><b>+'+full(V.extra(p,x))+'</b>':'';
+ const extra=x?'<b>+'+full(V.extra(p,x))+'/月</b>':'';
  const body=(x?face(x.face):iconPerson())+'<span class="who7">'+cap+'<small>'+hint+'</small></span><span class="guest7">'+extra+'</span>'+(label?'<strong>'+label+'</strong>':'');
  return cmd?btn(cmd,body,'renter7'):'<div class="renter7">'+body+'</div>'
 }
@@ -71,7 +71,7 @@ function improve(id){
  const payout=inc!==opt.diff?'扣管理费后实增 '+delta7(inc)+'/月':'月租实收 '+full(rent7(b))+' → '+full(rent7(bill));
  panel('装修预览',rise7(b.net,bill.net)+bench7(p,t,k,refitBefore,false)+desc+
   '<div class="jobs7">'+slots+'</div><div class="payoff7"><span>'+payout+'</span><b>'+recovery+'</b></div>'+
-  '<details><summary>装修搭配</summary>'+M.styles.map((v,i)=>flex(M.theme[i],v.map(n=>M.works[n]).join(' ＋ '),v.every(n=>t.ren.includes(n))?'green':'')).join('')+note('切换项目免费。点安装后付款，永久占用一个装修位。回本时间按扣除公司管理费后的净增估算。')+'</details>'+jobHistory7(p),
+  '<details><summary>装修搭配</summary>'+M.styles.map((v,i)=>flex(M.theme[i],v.map(n=>M.works[n]).join(' ＋ '),v.every(n=>t.ren.includes(n))?'green':'')).join('')+note('安装占用一个装修位，回本期已扣管理费。')+'</details>'+jobHistory7(p),
   (s.demo6?'试玩 · ':'')+label(p)+' · 已装 '+p.lv+'/'+T.max(p),wallet()+payBtn('up:'+id+':'+k,'安装'+M.works[k]+' '+full(u.cost),u.cost));hud()
 }
 function complete7(){

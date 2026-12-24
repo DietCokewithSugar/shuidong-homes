@@ -29,7 +29,7 @@ async function run(){
  let j=frames.indexOf(el),first=+(j===1);
  await go('seek4:'+first);await go('roll4:'+first+':'+j);
  await go('seek4:'+(1-first));await go('roll4:'+(1-first)+':'+j);
- if(!first)await go('planPair:');
+ await go('pairs9:');await go(first?'guest9:':'room9:');await go('review9');
  if(!d.querySelector('.sheetHead #star8'))throw Error('缺少星标');
  await go('save:');if(!d.querySelector('#star8[aria-pressed=true]')||btn('leave4:'))throw Error('星标保护');
  await go('save:');await go('leave4:');await go('back');
@@ -52,7 +52,7 @@ async function run(){
  await go('contacts');await go('human:');if(btn('leave4:'))throw Error('不能告别已入住的租客');await close();
  await go('seek4:1');await go('roll4:1:0');
  if(!d.querySelector('.sheetFoot .danger.goodbye8')||btn('leave4:').textContent!=='再见')throw Error('再见按钮');
- await go('leave4:');await go('back');await go('seek4:0');await go('roll4:0:0');await go('negotiate:');await go('bid:');await go('closeDeal:');
+ await go('leave4:');await go('back');await go('seek4:0');await go('roll4:0:0');await go('pairs9:');await go('guest9:');await go('review9');await go('negotiate:');await go('bid:');await go('closeDeal:');
  if(banner()!=='稀有概率提升')throw Error('第二次签约奖励');await close();
  await go('career');await go('gear6:');if(!d.querySelector('.turn7')||d.querySelectorAll('.beltItem7').length!==3)throw Error('装备模型缺失');await go('wear6:');await go('wear6:');await close();await go('cam:up');await go('cam:home');await go('settings');await close();await go('other');await go('book');await close();await go('settings');if(btn('lesson'))await go('lesson');await go('return');if(!btn('assets'))throw Error('原档未恢复');
  const income=()=>d.getElementById('income6').getAttribute('aria-label'),main=income();
@@ -61,6 +61,41 @@ async function run(){
    const arrived=new Promise(resolve=>el.contentWindow.addEventListener('hashchange',resolve,{once:true}));
    el.contentWindow.location.hash=hash;await arrived;await wait()
  };
+ const w=el.contentWindow,pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ await d.fonts.ready;
+ if(!d.fonts.check('700 16px Shuidong','房产10100')||!d.fonts.check('400 16px Shuidong','月净租')||
+    Array.from(d.fonts).some(f=>f.status!=='loaded')||w.getComputedStyle(d.querySelector('#income6')).fontFamily!=='Shuidong')throw Error('字体加载');
+ if(!w.verifyRoll9())throw Error('百位翻动');
+ await pause(160);
+ if(!w.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  // A preview browser can coalesce RAF callbacks. Wait for an actual frame.
+  // A restored save schedules a new city mesh and layout. Let both paints settle.
+  const frame=()=>new Promise(resolve=>w.requestAnimationFrame(resolve));
+  await frame();await frame();
+  const warmup=performance.now()+4500;
+  while(!w.inspect6().street.ready&&performance.now()<warmup)await pause(70);
+  if(!w.inspect6().street.ready)throw Error('街景未就绪');
+  const live=w.inspect6(),end=performance.now()+4200;
+  while(w.inspect6().street.frames===live.street.frames&&performance.now()<end)await pause(70);
+  const next=w.inspect6();
+  if(next.street.frames<=live.street.frames||live.lastDraw!==next.lastDraw||live.street.maskCount!==next.street.maskCount)throw Error('街景 '+JSON.stringify([d.hidden,!!d.querySelector('dialog[open]'),live.street,next.street,live.lastDraw,next.lastDraw]));
+ }
+ await demo('#match');await pause(90);
+ if(!w.inspect6().street.paused)throw Error('弹窗未暂停');
+ const grid=k=>Array.from(d.querySelectorAll('.pairGrid9 [data-do^="'+k+':"]'));
+ if(grid('room9').length!==2||grid('guest9').length!==2||btn('review9')||d.querySelector('.tile9[aria-pressed=true]'))throw Error('预选成交');
+ const house=grid('room9')[1],who=grid('guest9')[0],room=house.querySelector('b').textContent,person=who.querySelector('b').textContent;
+ await go(house.dataset.do);if(btn('review9'))throw Error('缺少租客');
+ await go(who.dataset.do);const quote=d.querySelector('.estimate9 b').textContent;
+ await go('review9');
+ if(d.querySelector('.net9 strong').textContent!==quote||!d.querySelector('.renter7').textContent.includes(person))throw Error('租约不一致');
+ await go('back');await go(grid('guest9')[1].dataset.do);await go(who.dataset.do);await go('review9');await go('closeDeal:');
+ const norm=v=>v.replace(/[ ·]/g,'');
+ if(!norm(d.querySelector('#sheet').textContent).includes(norm(room))||!d.querySelector('.renter7').textContent.includes(person))throw Error('签约回执');
+ await go('pairs9');
+ if(grid('room9').length!==1||grid('guest9').length!==1||btn('review9')||grid('room9')[0].dataset.do===house.dataset.do||grid('guest9')[0].dataset.do===who.dataset.do)throw Error('签约后配对未更新');
+ await go('guest9:');await go('room9:');await go('review9');await go('closeDeal:');await close();await go('return');
+ if(income()!==main||!w.verifyPortfolio7())throw Error('配对影响原档');
  await demo('#assets');
  if(d.querySelectorAll('.homeRow8').length!==10)throw Error('清单第一页');
  if(!el.contentWindow.verifyPrices8())throw Error('价格动效或模型更新');

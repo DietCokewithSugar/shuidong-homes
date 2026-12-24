@@ -65,4 +65,3 @@
  #star8[aria-pressed=true] svg,.reward8 i{animation:seal8 .38s ease-out}
  @keyframes seal8{0%{transform:scale(.62) rotate(-12deg)}60%{transform:scale(1.21) rotate(8deg)}}
 }
-game-num{display:inline-block;font-variant-numeric:tabular-nums;transform-origin:center 65%}

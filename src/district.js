@@ -3,6 +3,7 @@ const District=(()=>{
  const $=id=>document.getElementById(id),canvas=$('atlas'),clip=Mini.clip;
  const plots=JSON.parse($('scenes').textContent),plans=JSON.parse($('blocks').textContent);
  const {sin,cos,min,max,round,abs}=Math;
+ const life=Street9.mount($('life9')),routes=plots.map(d=>Street9.lanes(d.traffic));
  const theme=[
   ['ece0bb','db9983','90bf80','649b69','deac56','96ce82'],
   ['e6d6b7','d99d87','86bb9c','568974','e89482','9aca94'],
@@ -26,13 +27,6 @@ const District=(()=>{
   }
   m.locate(0,0);
   for(let [x,y,a,b] of g.stripes)stripe(x,y,a,b,.16,.42,'fff5d4');
-  for(let [x,y] of g.waves)stripe(x,y,min(x+2+abs(sin(x))*3,h),y,-2,.41,'c6efda');
-  for(let b of g.boats){
-   m.locate(b.x,b.y,-2.02,b.l/7,b.a*.01745);
-   box(0,0,0,2.64,6.6,.97,'ab6142');box(0,0,.9,2.74,6.21,.35,'fff5cb');
-   box(0,.6,1.25,2.3,3.1,1.5,'4e7981');box(0,.6,2.75,2.55,3.4,.34,'f4c054')
-  }
-  m.locate(0,0);
   for(let j=0;j<g.plots.length;j++){
    const [x,y,r]=g.plots[j],p=homes.find(t=>t.land6%g.plots.length===j);
    if(!p){
@@ -56,8 +50,6 @@ const District=(()=>{
   }
   for(let [i,[x,y,a]] of g.cars.entries()){
    m.locate(x,y,.21,1.25,a);
-   box(0,0,0,4.55,2.1,.48,'655757');box(0,0,.46,4.8,2.23,.92,['e76c4d','ffd87d','fff6d8','528797'][i%4]);
-   box(-.23,0,1.38,2.89,1.92,.81,'4e606b');box(-.23,0,2.16,2.7,2,.18,'fff7dd');
    if(i%3===1)for(let j=0;j<5;j++)box(4.5+j*.96,-.95,-.04,.52,4.92,.018,'fff3d7')
   }
   m.locate(0,0);
@@ -123,7 +115,9 @@ const District=(()=>{
   view.x=clip(view.x,-.36*zoom*W,.36*zoom*W);view.y=clip(view.y,-.36*zoom*H,.36*zoom*H);
   const t0=performance.now();
   if(moving&&Mini.software())state.quick??=Mini.motionLOD(state.mesh);
-  Mini.paint(canvas,moving&&state.quick||state.mesh,{yaw,pitch,scale:k,mid:3,dx:view.x*ratio,dy:view.y*ratio});
+  const camera9={yaw,pitch,scale:k,mid:3,dx:view.x*ratio,dy:view.y*ratio};
+  Mini.paint(canvas,moving&&state.quick||state.mesh,camera9);
+  if(moving)life.hide();else life.reset(plans[city],routes[city],state.mesh,camera9,w,h);
   state.cost=performance.now()-t0;
   const C=cos(yaw),S=sin(yaw),P=cos(pitch),Q=sin(pitch),u=k/ratio;
   targets=state.pins.map(t=>{
@@ -230,9 +224,9 @@ const District=(()=>{
   }
   for(const el of document.querySelectorAll('canvas.geo6:not([data-ready])')){
    el.dataset.ready='1';
-   if(el.matches('.tower5,.house5,.smallModel,.sampleModel5,.showroom,.hero,.print'))requestAnimationFrame(()=>drawHome(el));else observe.observe(el)
+   if(el.matches('.findHome9,.tower5,.house5,.smallModel,.sampleModel5,.showroom,.hero,.print'))requestAnimationFrame(()=>drawHome(el));else observe.observe(el)
   }
  }
  function release(){observe.disconnect()}
- return {init,update,control,plots,models,release,weather:()=>update(s),redraw,metrics:()=>({renderer:Mini.software()?'CPU':'WebGL',triangles:state.mesh.length/18,buildings:state.pins.length,lastDraw,cost:state.cost,quick:(state.quick?.length||state.mesh.length)/18})}
+ return {init,update,control,plots,models,release,weather:()=>update(s),redraw,metrics:()=>({street:life.stats(),renderer:Mini.software()?'CPU':'WebGL',triangles:state.mesh.length/18,buildings:state.pins.length,lastDraw,cost:state.cost,quick:(state.quick?.length||state.mesh.length)/18})}
 })();

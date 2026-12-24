@@ -76,12 +76,13 @@ const Mini=(()=>{
   }
   return out.slice(0,n)
  }
- let frame,rgba,depth;
- function software(ctx,data,w,h,C,S,P,Q,k,mid,dx,dy){
+ const cache={};
+ function software(ctx,data,w,h,C,S,P,Q,k,mid,dx,dy,out=cache,mask=false){
+  let {frame,rgba,depth}=out;
   if(frame?.width!==w||frame.height!==h){
-   frame=ctx.createImageData(w,h);rgba=new Uint32Array(frame.data.buffer);depth=new Float32Array(w*h)
+   frame=ctx.createImageData(w,h);rgba=new Uint32Array(frame.data.buffer);depth=new Float32Array(w*h);Object.assign(out,{frame,rgba,depth})
   }else rgba.fill(0);
-  depth.fill(-Infinity);
+  if(out.base)depth.set(out.base);else depth.fill(-Infinity);
   const p=new Float32Array(9);
   for(let i=0;i<data.length;i+=18){
    for(let a=0;a<3;a++){
@@ -118,7 +119,14 @@ const Mini=(()=>{
     }
    }
   }
-  ctx.putImageData(frame,0,0)
+  if(mask)out.base=depth.slice();else ctx.putImageData(frame,0,0)
+ }
+ // Keep the city depth mask until a camera, land or building change. Rasterize only the moving mesh.
+ function dynamicLayer(ctx,mesh,{yaw,pitch,scale,mid,dx,dy}){
+  const {width:w,height:h}=ctx.canvas,layer={};
+  const C=cos(yaw),S=sin(yaw),P=cos(pitch),Q=sin(pitch);
+  const raster=(data,mask)=>software(ctx,data,w,h,C,S,P,Q,scale,mid,dx,dy,layer,mask);
+  raster(mesh,true);return data=>raster(data,false)
  }
  function paint(canvas,data,view){
   const {yaw,pitch,scale,mid,dx=0,dy=0}=view,w=canvas.width,h=canvas.height;
@@ -260,5 +268,5 @@ const Mini=(()=>{
   if(q>=3){box(0,4.84,.27,5.2,.23,.19,gold);box(0,4.82,.46,.71,.19,.37,q===4?'ffe665':'edaf66')}
   return top+(pitchedRoof?2:t===15?7.31:t===8||t===10||t===12?3.9:1.4)
  }
- return {Mesh,paint,building,tree,clip,motionLOD,software:()=>failed}
+ return {Mesh,paint,dynamicLayer,building,tree,clip,motionLOD,software:()=>failed}
 })();

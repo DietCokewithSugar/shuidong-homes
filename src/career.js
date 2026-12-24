@@ -9,20 +9,10 @@ function profile6(){
  el.setAttribute('aria-label',levelTitle()+' '+l+' 级 · '+(s.signed?'成长手册':'经营路线'))
 }
 function rollDigits(el,x){
- const a=el.dataset.num,b=x>=1e8?short(x,2):x>=1e6&&innerWidth<670?short(x,1):num(x);
- if(a===b||modal.open&&a!==undefined)return;
- el.dataset.num=b;el.setAttribute('aria-label',full(x));
- const fx=!modal.open&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
- const diff=a==null||Math.abs(x-(+el.dataset.prev||0))>150;
- el.dataset.prev=x;
- const parts=Array.from(b,(ch,i)=>{
-  const old=a?.at(i-b.length)??'0';
-  if(!fx||!/\d/.test(ch)||ch===old&&a!=null)return '<span>'+ch+'</span>';
-  const n=diff?6:3;
-  const cells=[/\d/.test(old)?old:'0',...Array.from({length:n-1},(_,j)=>(+ch+10+j-n+1)%10),ch];
-  return '<span class="reel6"><span style="--shift:-'+n+'em;--speed:'+(diff?570:350)+'ms;--wait:'+i*20+'ms">'+cells.map(c=>'<b>'+c+'</b>').join('')+'</span></span>'
- });
- el.innerHTML='<span aria-hidden="true">¥</span>'+parts.join('')
+ const b=x>=1e8?short(x,2):x>=1e6&&innerWidth<670?short(x,1):num(x);
+ if(modal.open&&el.dataset.num!==undefined)return;
+ if(el.getAttribute('aria-label')!==full(x))el.setAttribute('aria-label',full(x));
+ Numbers8.amount(el,'¥'+b)
 }
 function funds6(){
  rollDigits($('balance'),s.money);rollDigits($('income6'),E.totals(s).net);
@@ -70,7 +60,7 @@ function gear6(kind=-1,choice=0,feedback=''){
  let info='';
  if(t){
   const line=k=>'<div><span>'+areas7[k]+'</span><b>+'+t.points[k]+unit7(k)+'</b></div>';
-  info='<div class="inspect7"><div class="stand7">'+gearArt7(t,true)+'<small>拖动旋转</small></div><div class="spec7">'+badge(G.grade[t.r],'q'+t.r)+'<span class="state7">'+(on?'已装备':'待装备')+'</span><h3>'+itemName7(t)+'</h3>'+line(kind)+line(t.extra)+'</div></div>'
+  info='<div class="inspect7"><div class="stand7">'+gearArt7(t,true)+'</div><div class="spec7">'+badge(G.grade[t.r],'q'+t.r)+'<span class="state7">'+(on?'已装备':'待装备')+'</span><h3>'+itemName7(t)+'</h3>'+line(kind)+line(t.extra)+'</div></div>'
  }else{
   const n=[1,2,3].find(i=>G.roll(s,g.drops+i).kind===kind);
   info='<div class="noGear7">还没有'+G.tool[kind]+'<small>'+(g.drops+n<=72?'再获得 '+n+' 件装备即可收集':'')+'</small></div>'
@@ -126,28 +116,26 @@ function career(){
  }).join('');
  panel('成长手册','<div class="level6">'+flex('<b>Lv.'+l+'　'+levelTitle()+'</b>',n?g.xp+' / '+n+' XP':'满级 · '+g.xp+' XP')+prog(g.xp-a,n?n-a:1)+'</div>'+
  (G.active(s)?kitLink7(g.drops>g.seen?'新装备入袋':'随身装备 · '+g.worn.filter(Boolean)+' / 3'):note('同时出租 2 套并升到 Lv.3，获得第一件装备。'))+
- bonus6()+'<h3>成就　'+g.done.length+' / '+G.milestones.length+'</h3>'+rows,'提升在租峰值、装修、收租、收集新房型可获得经验',btn('odds','探索规则')+btn('close','继续经营','primary'))
+ bonus6()+'<h3>成就　'+g.done.length+' / '+G.milestones.length+'</h3>'+rows,'',btn('odds','探索规则')+btn('close','继续经营','primary'))
 }
 function showDesk(){
- const [title,line,act,cta]=aim(),c=s.city,can=V.permit(s),first=!s.signed,p=currentLease(),x=freePeople().length;
+ const [title,,act,cta]=aim(),c=s.city,can=V.permit(s),first=!s.signed,p=currentLease(),x=freePeople().length;
  const local=localHomes5(c),seek=act.startsWith('seek4:');
  const welcome=first&&!p&&!x;
- const choices=[[0,'找房',ico('home')],[1,'找人',iconPerson()]];
- if(can)choices.push([2,'找产权房',ico('city')]);
- const actions=choices.map(([k,n,i])=>btn('seek4:'+k,'<span>'+i+'</span><b>'+(can&&k===0?'找转租':n)+'</b><small>'+cash(V.fee(s,k,0))+' 起</small>','find6 find6'+k+(act==='seek4:'+k&&!welcome?' next6':''))).join('');
+ const choices=[[0,can?'转租':'找房',house({t:0,c,r:0,starter:true},'findHome9')],[1,'找人',face(1)]];
+ if(can)choices.push([2,'找产权房',house({t:9,c,r:3},'findHome9')]);
+ const actions=choices.map(([k,n,art])=>btn('seek4:'+k,art+'<b>'+n+'</b><small>'+cash(V.fee(s,k,0))+' 起</small>','find6 find6'+k+(act==='seek4:'+k&&!welcome?' next6':''))).join('');
  $('where6').innerHTML=ico('pin')+CITY[c].name+(s.owned.length?ico('switch'):'');
  $('where6').dataset.do=s.owned.length?'cities':'guide';
  Numbers8.html($('place6'),'<span><b>'+FRONTAGES[c]+'</b>　'+(local.length?T.local(s,c)+' 套在租':'尚未签约')+'</span>'+(s.trial||s.biz.lesson?btn('return',s.demo6?'预览 · 回原档':'回原档','chip'):'')+(!P.storage()?badge('临时档'):''));
  const rescue=!s.deals.length&&s.money<8100&&s.signed?btn('rescue','临时接单 +¥580','quickLine'):'';
- const subtitle=welcome?'花钱找房、找人，配成一对就能签约。':line;
+ const goal=act==='pairs9'?Match9.homes(s).length+' 套房 · '+x+' 位租客':title;
+ const progress=first||act==='pairs9'?'':can?newsStrip(c):s.subbed>=2?'已收租 <b id="earned4">'+cash(s.earned)+'</b>':'';
  Numbers8.html($('actions6'),`<div class="intro6">
-  <div class="between"><span class="sub6">${first?'第一单 · 二房东':'第 '+num(s.month+1)+' 月　·　'+levelTitle()}</span>${btn('guide',ico('book')+'经营路线','how6')}</div>
-  <h1>${title}</h1><p>${subtitle}</p>
-  ${first?'<div class="steps6">'+[[p,'找房'],[x,'找人'],[false,'签约收租']].map(([ok,n],i)=>'<span class="'+(ok?'got6':'')+'"><b>'+(ok?'✓':i+1)+'</b>'+n+'</span>').join('')+'</div>':''}
-  ${seek?'':btn(act,ico('key')+cta,'primary decide6')}
-  ${rescue}
-  </div><div class="pick6">${actions}</div>
-  <div class="tail6">${welcome?'租客月租 − 房东月租 − 开支 = 你的租差':first?nextLock():!can?'已转租 '+s.subbed+' / 2　·　累计净租 <b id="earned4">'+cash(s.earned)+'</b> / ¥1,000':can?newsStrip(c):''}</div>`);
+  <div class="goal9"><h1>${esc(goal)}</h1>${btn('guide',ico('book')+'目标','how6')}</div>
+  ${seek?'':btn(act,ico('key')+cta,'primary decide6')}${rescue}
+  </div><div class="pick6">${actions}</div><div class="tail6">${progress}</div>`);
+ District.models();
  District.update(s);deskCode=signature4()
 }
 function preview6(){
