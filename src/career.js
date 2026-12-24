@@ -8,15 +8,8 @@ function profile6(){
  Numbers8.html(el,face(7,'avatar6')+'<span><b>'+levelTitle()+'</b><small>Lv.'+l+'</small>'+prog(g.xp-a,(n||a+1)-a)+'</span>'+(g.drops>g.seen?'<em></em>':''));
  el.setAttribute('aria-label',levelTitle()+' '+l+' 级 · '+(s.signed?'成就背包':'经营路线'))
 }
-function rollDigits(el,x){
- const b=x>=1e8?short(x,2):x>=1e6&&innerWidth<670?short(x,1):num(x);
- if(modal.open&&el.dataset.num!==undefined)return;
- if(el.getAttribute('aria-label')!==full(x))el.setAttribute('aria-label',full(x));
- Numbers8.amount(el,'¥'+b)
-}
 function funds6(){
- rollDigits($('balance'),s.money);rollDigits($('income6'),E.totals(s).net);
- profile6()
+ bar11();profile6();gift11()
 }
 const bo6=(k,v)=>G.slot[k]+' +'+v+(k===2?' 点':'%');
 // Slots hold only item ids. Inspection and planning never change a save.
@@ -114,7 +107,7 @@ function showDesk(){
  if(can)choices.push([2,'产权房',house({t:10,c,r:3},'findHome9')]);
  const actions=choices.map(([k,n,art])=>{
   const amount=V.fee(s,k,0);
-  return btn('seek4:'+k,'<span class="art10">'+art+'</span><span class="amount10" data-length="'+String(amount).length+'"><b>¥'+amount+'<em>起</em></b><small>'+n+'</small></span>','find6 find6'+k+(act==='seek4:'+k&&!welcome?' next6':'')).replace('<button ','<button aria-label="'+n+' ¥'+amount+' 起" ')
+  return btn('seek4:'+k,'<span class="art10">'+art+'</span><span class="amount10" data-seek11="'+k+'" data-length="'+String(amount).length+'"><b>¥'+amount+'<em>起</em></b><small>'+n+'</small></span>','find6 find6'+k+(act==='seek4:'+k&&!welcome?' next6':'')).replace('<button ','<button aria-label="'+n+' ¥'+amount+' 起" ')
  }).join('');
  $('where6').innerHTML=ico('pin')+CITY[c].name+(s.owned.length?ico('switch'):'');
  $('where6').dataset.do=s.owned.length?'cities':'guide';
@@ -123,10 +116,10 @@ function showDesk(){
  const goal=act==='pairs9'?Match9.homes(s).length+' 套房 · '+x+' 位租客':title;
  const progress=first||act==='pairs9'?'':can?newsStrip(c):s.subbed>=2?'已收租 <b id="earned4">'+cash(s.earned)+'</b>':'';
  Numbers8.html($('actions6'),`<div class="intro6">
-  <div class="goal9"><h1>${esc(goal)}</h1>${goalOffice10()}${btn('guide',ico('book')+'目标','how6')}</div>
-  ${seek?'':btn(act,ico('key')+cta,'primary decide6')}${rescue}
+  <div class="goal9"><h1>${esc(goal)}</h1>${act==='office10'?'':goalOffice10()}${btn('guide',ico('book')+'目标','how6')}</div>
+  ${seek?'':btn(act,ico(act==='office10'?'shop':'key')+cta,'primary decide6')}${rescue}
   </div><div class="pick6">${actions}</div><div class="tail6">${progress}</div>`);
- District.models();
+ seekTick11();dots11();District.models();
  District.update(s);deskCode=signature4()
 }
 function preview6(){

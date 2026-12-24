@@ -44,7 +44,7 @@ const Market=(()=>{
   rent+=pairs(p)*(p.kind==='sub'?.008:.018);
   return {rent:Math.min(.085,rent),price:Math.min(.06,price)}
  }
- const stack=(s,p)=>1+.31*Math.pow(s.deals.filter(q=>q.c===p.c&&q.kind==='sub').length,1.83);
+ const stack=(s,p)=>1+.31*(s.office?.stars ? .6 : 1)*Math.pow(s.deals.filter(q=>q.c===p.c&&q.kind==='sub').length,1.83);
  function appraisal(s,p,shift=0){
   return Math.round(p.units*p.app*index(s,p.c,shift,p.t)*(1+p.lv*.015+benefits(p).price))
  }
@@ -220,7 +220,25 @@ const Engine=(()=>{
  function log(s,title,v){s.log.unshift([Math.floor(s.month)+1,title,round(v)]);s.log.length=Math.min(38,s.log.length)}
  function pay(s,cost,title){if(!(cost>=0&&cost<=s.money&&Number.isFinite(cost)))return false;s.money-=cost;s.spent+=cost;log(s,title,-cost);return true}
  function earn(s,n,title){if(n>0){s.money+=n;log(s,title,n)}}
- function tickCost(s){return s.month<18?8:s.month<60?40:s.month<140?65:2040}
+ // Reprice only the marginal yield as the portfolio grows. The wall clock never
+ // changes a player's rate. The legacy simulation and developer sandbox keep their calendar.
+ function flow(base,percent){
+  if(base<=1750)return Office.apply(base,percent)/8;
+  const tranche=(a,b,seconds)=>Math.max(0,Math.min(base,b)-a)/seconds;
+  return Office.apply(1750,percent)/8+(1+percent/100)*(
+   tranche(1750,4000,14)+tranche(4000,12000,95)+
+   tranche(12000,180000,1600)+tranche(180000,Infinity,6000))
+ }
+ function tickCost(s,a=totals(s)){
+  if(s.biz&&!s.trial)return a.net?a.net/flow(a.before-a.admin,Office.rate(s)):8;
+  return s.month<18?8:s.month<60?40:s.month<140?65:2040
+ }
+ function perSecond(s,a=totals(s)){return a.net/tickCost(s,a)}
+ function gain(s,change=0,percent=Office.rate(s)){
+  const a=totals(s),before=a.before+change,n=before-adminFee(before);
+  const after=s.biz&&!s.trial?flow(n,percent):Office.apply(n,percent)/tickCost(s,a);
+  return after-perSecond(s,a)
+ }
  const idx=Market.index;
  function gen(s,c,t,kind,slot,force=-1){
   let u=rand(s),r=force>=0?force:u<.003?4:u<.03?3:u<.15?2:u<.47?1:0;
@@ -401,20 +419,30 @@ const Engine=(()=>{
  function elapse(s,seconds){
   if(!(seconds>0&&Number.isFinite(seconds)))return 0;
   let total=0;
-  while(s.office?.task&&seconds>0){
-   const task=s.office.task,dt=Math.min(seconds,task.delay);
-   total+=accrueRent(s,dt);seconds-=dt;task.delay-=dt;
-   if(task.delay<=0)Office.deliver(s)
+  // Split at the actual delivery and training times. Offline income cannot
+  // receive the new rate retroactively. At most 12 courses and 3 deliveries.
+  while(seconds>0){
+   const task=s.office?.task;
+   const next=Office.autoDelay(s);
+   if(next===0){
+    if(Office.train(s,1,s.office.trained||0,true))continue;
+    s.office.auto=false;continue
+   }
+   const dt=Math.min(seconds,next,task?.delay??Infinity);
+   total+=accrueRent(s,dt);seconds-=dt;
+   if(task){task.delay-=dt;if(task.delay<=0)Office.deliver(s)}
+   if(dt===next&&s.office?.auto)Office.train(s,1,s.office.trained||0,true)
   }
-  return total+accrueRent(s,seconds)
+  return total
  }
  function accrueRent(s,seconds){
   if(!(seconds>0&&Number.isFinite(seconds)))return 0;
   Town.step(s,seconds);let dt=seconds;
-  let net=totals(s).net,old=s.month;
-  if(s.signed)for(let end of [18,60,140,Infinity]){
+  let a=totals(s),net=a.net,old=s.month;
+  if(s.signed&&s.biz&&!s.trial)s.month+=dt/tickCost(s,a);
+  else if(s.signed)for(let end of [18,60,140,Infinity]){
     if(s.month>=end||dt<=0)continue;
-    let cost=tickCost(s),d=Math.min(end-s.month,dt/cost);s.month+=d;dt=Math.max(0,dt-d*cost)
+    let cost=tickCost(s,a),d=Math.min(end-s.month,dt/cost);s.month+=d;dt=Math.max(0,dt-d*cost)
   }
   let n=Math.max(0,(s.month-old)*net);
   s.money+=n;s.earned+=n;s.time+=seconds;
@@ -444,7 +472,7 @@ const Engine=(()=>{
   else{let n=Math.floor(totals(s).net*.08);if(!n)return false;earn(s,n,'自选补给')}
   s.ads++;update(s);return true
  }
- return {Town,Market,adminFee,pooled,newGame,gen,draw,refresh,listed,reserve,bill,ask,best,quote,totals,value,idx,worth,goalStats,thresholds,update,claim,acquire,remove,improve,upgrade,plan,builder,begin,sellEstimate,deliver,elapse,sync,work,tickCost,stamp,daily,benefit,own,record,REST,log,earn,pay}
+ return {Town,Market,adminFee,pooled,newGame,gen,draw,refresh,listed,reserve,bill,ask,best,quote,totals,value,idx,worth,goalStats,thresholds,update,claim,acquire,remove,improve,upgrade,plan,builder,begin,sellEstimate,deliver,elapse,sync,work,tickCost,stamp,daily,benefit,own,record,flow,perSecond,gain,REST,log,earn,pay}
 })();
 // 0.6. A lead always costs money. Only the signed pair generates rental income.
 // Permanent, global career. Every reward has a monotonic source; no counter advances on reload.
@@ -703,7 +731,7 @@ const Office=(()=>{
  const blank=()=>({level:0,stars:0,task:null,found:0,notice:0});
  const state=s=>s.office||blank(),open=s=>!!s.biz&&!s.trial&&(s.biz.record>=2||!!s.office?.stars);
  const percent=(level,stars)=>(levels[level-1]?.rate||0)+25*stars;
- const rate=s=>s?.office?percent(s.office.level,s.office.stars):0;
+ const rate=s=>s?.office?percent(s.office.level,s.office.stars)+2*(s.office.trained||0):0;
  const apply=(net,r)=>net+Math.round(net*r/100);
  const next=s=>levels[state(s).level];
  function buy(s,level){
@@ -741,10 +769,59 @@ const Office=(()=>{
    return true
   }finally{s.city=previous}
  }
+ const costs=[180,280,450,540,630,720,810,900,990,1800,3400,7200],floor=20000;
+ function quote(s,count){
+  const o=state(s),k=o.trained||0,cap=o.level*3;
+  const qty=Math.min(count,cap-k);
+  return {qty,k,cap,cost:costs.slice(k,k+qty).reduce((n,v)=>n+v,0)}
+ }
+ function train(s,count,expected,automatic=false){
+  if(!open(s)||!s.deals.length||![1,3].includes(count))return false;
+  const o=s.office,{qty,k,cost,cap}=quote(s,count);
+  if(!qty||k!==expected||automatic&&(!o.auto||s.money<cost+floor))return false;
+  if(!Engine.pay(s,cost,'管家培训 ×'+qty))return false;
+  o.trained=k+qty;
+  if(o.trained===cap)o.auto=false;
+  Engine.update(s);return true
+ }
+ function toggle(s){
+  const o=s.office;
+  if(!open(s)||o?.level<3||!o||!quote(s,1).qty||(!s.deals.length&&!o.auto))return false;
+  o.auto=!o.auto;return true
+ }
+ function autoDelay(s){
+  if(!s.office?.auto||s.trial||!s.deals.length)return Infinity;
+  const q=quote(s,1);if(!q.qty)return Infinity;
+  const gap=floor+q.cost-s.money;
+  if(gap<=0)return 0;
+  return Math.max(.00001,gap/Engine.perSecond(s))
+ }
+ // Only unspent offline proceeds go into the envelope. Expenses have already
+ // been deducted at the time of delivery. The envelope survives a reload.
+ function settle(s,now=Date.now()){
+  const paid=s.spent,found=s.office?.found||0,k=s.office?.trained||0,task=s.office?.task;
+  const x=Engine.sync(s,now);
+  if(!s.biz||s.trial||s.demo6||s.biz.lesson)return x;
+  const arrived=(s.office?.found||0)-found,trained=(s.office?.trained||0)-k;
+  const stopped=!!(task&&!s.office.task&&s.office.notice===2);
+  if((x.away>=60&&x.income>0)||arrived||trained||stopped){
+   const a=s.envelope??={away:0,seconds:0,rent:0,pending:0,spent:0,found:0,trained:0,stopped:false};
+   const cost=s.spent-paid,held=Math.max(0,Math.min(s.money,x.income-cost));
+   a.away+=x.away;a.seconds+=x.seconds;a.rent+=x.income;a.spent+=cost;
+   a.pending+=held;a.found+=arrived;a.trained+=trained;a.stopped||=stopped;
+   s.money-=held;x.report=true
+  }
+  return x
+ }
+ function collect(s){
+  if(!s.envelope)return null;
+  const total=s.envelope.pending;
+  delete s.envelope;s.money+=total;Engine.update(s);return total
+ }
  const cap=5;
  const ready=s=>open(s)&&s.office?.level>=3&&s.office.stars<cap&&s.biz.record>=8&&s.earned>=30000;
  function branch(s){
-  if(!ready(s))return null;
+  if(!ready(s)||s.envelope)return null;
   const stars=s.office.stars+1,seed=Market.mix(s.seed^Math.imul(stars,19337))||91;
   const fresh=Venture.start(seed,s.stamp);
   fresh.office={...blank(),stars};
@@ -753,21 +830,30 @@ const Office=(()=>{
   fresh.id=Math.max(fresh.id,s.id);fresh.folio=copy(s.folio);fresh.folio.wins=fresh.folio.dry=0;
   for(const card of [...Object.values(fresh.folio.best),...Object.values(fresh.folio.stamps)])card.month=0;
   fresh.types=copy(s.types);fresh.growth=copy(s.growth);
-  fresh.biz.lesson=s.biz.lesson;if(s.demo6)fresh.demo6=true;
+  fresh.seen11=s.seen11||0;fresh.quiet=!!s.quiet;fresh.biz.lesson=s.biz.lesson;if(s.demo6)fresh.demo6=true;
   for(const k of ['weather','sound','days','first','dayClaims','visits','ads','badges'])fresh[k]=copy(s[k]);
   Engine.earn(fresh,6000*stars,'招牌启动金');Engine.update(fresh);return fresh
  }
  function valid(s){
+  if(s.quiet!==undefined&&typeof s.quiet!=='boolean')return false;
+  if(s.seen11!==undefined&&(!Number.isSafeInteger(s.seen11)||s.seen11<0||s.seen11>65535))return false;
+  if(s.envelope!==undefined){
+   const a=s.envelope;
+   if(!a||typeof a.stopped!=='boolean'||!['away','seconds','rent','pending','spent','found','trained'].every(k=>
+    Number.isFinite(a[k])&&a[k]>=0&&a[k]<=Number.MAX_SAFE_INTEGER)||a.pending>a.rent||a.seconds>a.away)return false
+  }
   if(s.office===undefined)return true;
   const o=s.office,int=(a,max)=>Number.isSafeInteger(a)&&a>=0&&a<=max;
   if(!o||!s.biz||!int(o.stars,cap)||!int(o.level,levels.length)||!int(o.found,Number.MAX_SAFE_INTEGER)||
      !int(o.notice,2)||o.level&&!(s.biz.record>=levels[o.level-1].need))return false;
+  if(o.trained!==undefined&&!int(o.trained,3*o.level))return false;
+  if(o.auto!==undefined&&(typeof o.auto!=='boolean'||o.auto&&(o.level<3||!quote(s,1).qty)))return false;
   const t=o.task;if(t===null)return true;
   return !!t&&o.level>=2&&int(t.c,CITY.length-1)&&s.peak>=CITY[t.c].open&&
    [1,3].includes(t.qty)&&int(t.left,t.qty)&&t.left>0&&[45,30,20].includes(t.period)&&t.period>=interval(o.level)&&
    Number.isFinite(t.delay)&&t.delay>0&&t.delay<=t.period&&t.price===price({...s,city:t.c})
  }
- return {levels,state,open,rate,percent,apply,next,buy,interval,price,room,order,stop,deliver,ready,branch,valid,cap}
+ return {quote,train,toggle,autoDelay,settle,collect,floor,levels,state,open,rate,percent,apply,next,buy,interval,price,room,order,stop,deliver,ready,branch,valid,cap}
 })();
 
 if(typeof module!=='undefined'&&module.exports)module.exports={Engine,Venture,Growth,Office,CITY,TYPE,GOALS,PLANS,PERMITS};

@@ -11,7 +11,7 @@ const Numbers8=(()=>{
   places(before).forEach((n,i)=>{if(n!==null)prev.set(n,before[i])});
   return places(after).map((n,i)=>n===null||prev.get(n)===after[i]?null:{place:n,from:prev.get(n)||''})
  }
- const active=()=>!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const active=()=>!document.body?.classList?.contains('quiet11')&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
  function fill(face,ch,from){
   face.textContent=ch;
   if(!from)return;

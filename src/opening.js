@@ -22,7 +22,7 @@ function seek4(k){
  ${k===2?flex('急售保底','再找 '+(5-b.dry)+' 次内','small'):''}
  <details><summary>本次概率与费用</summary>${chanceTable(k)}
  ${note('每次找一个，签约另付。转租、租客、产权房分别保底。最高在租 2、4、8、15 套时，中间商优惠 15%、30%、40%、45%。退租不降档。') }
- ${k===2?note('本城在租满 3 套后，非急售时有 20% 机会发现尚未收集、当前可出的本地独家房。'):''}</details>`,'',wallet()+btn(human?'contacts':'market',human?'已认识 '+V.pool(s).length+' 人':'已找到 '+leads().length+' 套','linebtn'));
+ ${k===2?note('本城在租满 3 套后，非急售时有 20% 机会发现尚未收集、当前可出的本地独家房。'):''}</details>`,'',btn(human?'contacts':'market',human?'已认识 '+V.pool(s).length+' 人':'已找到 '+leads().length+' 套','linebtn'));
  $('panelBody').dataset.rank6=G.level(s);hud()
 }
 function channelsMarkup(k,n,j,r,tag,percent){
@@ -91,7 +91,7 @@ function finish5(){
 }
 function perform5(q,k,preview=null){
  endOpening();
- const who=k===1,r=q.r,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const who=k===1,r=q.r,reduce=s.quiet||matchMedia('(prefers-reduced-motion: reduce)').matches;
  const title=who?esc(q.name):shortLabel(q),kind=who?esc(q.job):homeType(q)+' · '+q.area+'㎡';
  const tags=who?[[TRAITS[q.f]+'偏好',false],['租金 +'+pctRate(V.premium(q)),r>=2]]:q.tags.map(i=>[M.tags[i],i>=6]).sort((a,b)=>Number(a[1])-Number(b[1]));
  const open=[380,470,680,870,1090][r],step=who?340:r>=3?540:370;
@@ -141,14 +141,20 @@ function restoreDemo7(){
 function enterDraw5(initial=false){
  if(showing)return;
  const demo=location.hash;
- if(['#gear','#renovate','#city','#assets','#match','#office','#branch','#medals'].includes(demo)){
+ if(['#gear','#renovate','#city','#assets','#match','#office','#branch','#medals','#training','#away'].includes(demo)){
   if(!s.demo6){
    beforeDemo7=s;
    if(initial!==true)P.save(s)
   }
-  if(['#office','#branch','#medals'].includes(demo)){
+  if(['#office','#branch','#medals','#training','#away'].includes(demo)){
    officeSample10(demo!=='#office');
-   openPage(demo==='#medals'?'career':'office10');
+   if(demo==='#away'){
+    // Only this temporary sample simulates the player leaving.
+    const a=JSON.parse(JSON.stringify(s));a.demo6=false;a.biz.lesson=false;
+    Office.order(a,3);Office.toggle(a);a.stamp-=6*60000;Office.settle(a,a.stamp+6*60000);
+    a.demo6=true;a.biz.lesson=true;swap(a);showGift11()
+   }else openPage(demo==='#medals'?'career':'office10');
+   if(demo==='#training')openPage('training11');
    if(demo==='#branch')openPage('branch10')
   }else if(demo==='#match'){
    const a=V.start(6);a.demo6=true;a.biz.lesson=true;

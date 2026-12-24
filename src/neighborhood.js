@@ -18,7 +18,7 @@ function neighborhoodFlag(){
 function incomePulse(){
  const elapsed=Math.floor(s.month);if(trackCash<0||elapsed<trackCash)trackCash=elapsed;
  if(elapsed!==trackCash){
-   if(!modal.open&&elapsed-trackCash===1&&s.deals.length&&!document.hidden&&window.matchMedia('(prefers-reduced-motion: no-preference)').matches){
+   if(!s.quiet&&!modal.open&&elapsed-trackCash===1&&s.deals.length&&!document.hidden&&window.matchMedia('(prefers-reduced-motion: no-preference)').matches){
     const r=document.createElement('div');r.className='income';r.textContent='收租 +'+cash(E.totals(s).net);$('map6').appendChild(r);
     setTimeout(()=>r.remove(),1750)
    }
@@ -34,7 +34,7 @@ function club(){
 
  ${note('本城同时在租 3 套，就可以共建一处公共空间。选定后长久保留。')}
  ${CLUBS[c].map((t,k)=>`<div class="project">${flex('<strong>'+t+'</strong>',selected?selected===k+1?badge('已建成','q1'):badge('未选用'):btn('proposal:'+(k+1),'查看方案','chip',ready<3))}
- ${note(k===0?'商业活力带动出租。本城所有在营及新签房源增加基础租金的 2.6%。当前每月可多收 '+cash(selected===1?-netChange(-a):netChange(a))+'。':'提供工具与共享空间。本城每次装修费用降低 30%，每套房可装修 4 项。')}</div>`).join('')}`,'街区共建 · '+CITY[c].name,wallet()+btn('assets','看房产','primary'));hud()
+ ${note(k===0?'商业活力带动出租。本城所有在营及新签房源增加基础租金的 2.6%。当前每月可多收 '+cash(selected===1?-netChange(-a):netChange(a))+'。':'提供工具与共享空间。本城每次装修费用降低 30%，每套房可装修 4 项。')}</div>`).join('')}`,'街区共建 · '+CITY[c].name,btn('assets','看房产','primary'));hud()
 }
 function proposal(k){
  const c=s.city;
@@ -61,7 +61,7 @@ function negotiate(id){
  const a=E.ask(s,p);
  panel('跟房东谈一谈',`<div class="dealArt">${house(p,'hero')}<div><small>本次报价</small><h3>${full(a)}</h3>${badge(mood,'q3')}<p>“${line}”</p></div></div>
  <h3>你的还价${G.boost(s).total[2]?badge('议价 +'+G.boost(s).total[2]+' 点 · 已计入','q1'):''}</h3><div class="bids">${CUTS.map((k,n)=>btn('bid:'+id+':'+n,`<span class="grow"><b>${full(T.cost(s,p,k))}</b><small>少付 ${k}% · ${full(a-T.cost(s,p,k))}</small></span><span class="offerMeter"><strong>${chances[n]}% 接受</strong>${prog(chances[n],100)}</span>${ico('next')}`,'bid')).join('')}</div>
- ${note('限一次，没谈成仍可原价签约。')}`,label(p),wallet()+btn('back','返回'));hud()
+ ${note('限一次，没谈成仍可原价签约。')}`,label(p),btn('back','返回'));hud()
 }
 function deltaRows(b){return (b.guest?flex('住户加租','+'+full(b.guest),'green'):'')+(b.club?flex('街区共建增收','+'+full(b.club),'green'):'')}
 function typeview(i){

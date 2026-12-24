@@ -72,7 +72,7 @@ function improve(id){
  panel('装修预览',rise7(b.net,bill.net)+bench7(p,t,k,refitBefore,false)+desc+
   '<div class="jobs7">'+slots+'</div><div class="payoff7"><span>'+payout+'</span><b>'+recovery+'</b></div>'+
   '<details><summary>装修搭配</summary>'+M.styles.map((v,i)=>flex(M.theme[i],v.map(n=>M.works[n]).join(' ＋ '),v.every(n=>t.ren.includes(n))?'green':'')).join('')+note('安装占用一个装修位，回本期已扣管理费。')+'</details>'+jobHistory7(p),
-  (s.demo6?'试玩 · ':'')+label(p)+' · 已装 '+p.lv+'/'+T.max(p),wallet()+payBtn('up:'+id+':'+k,'安装'+M.works[k]+' '+full(u.cost),u.cost));hud()
+  (s.demo6?'试玩 · ':'')+label(p)+' · 已装 '+p.lv+'/'+T.max(p),trade11('up:'+id+':'+k,'安装',u.cost,E.gain(s,opt.diff)));hud()
 }
 function complete7(){
  const q=workReceipt,p=s.deals.find(x=>x.id===q?.before.id);if(!p)return closePage();

@@ -6,15 +6,15 @@
 <body class="tour">
 <header id="hud6">
  <button id="player6" data-do="guide"></button>
- <div id="funds"><button data-do="guide"><small>可用资金</small><strong id="balance"></strong></button><button data-do="guide"><small>月净租金</small><strong id="income6"></strong></button></div>
- <div id="tools6"><button id="where6" data-do="guide"></button><button data-do="settings" aria-label="设置与存档"><i data-ico="gear"></i></button></div>
+ <div id="funds"><button data-do="guide"><small>可用资金</small><strong id="balance"></strong></button><button data-do="guide"><strong><span id="per11"></span><small>/秒</small></strong><small>月净租 <span id="income6"></span></small></button></div>
+ <div id="tools6"><button data-do="settings" aria-label="设置与存档"><i data-ico="gear"></i></button></div>
 </header>
 <section id="showcase" aria-label="二房东经营台">
  <div id="map6">
   <canvas id="atlas" tabindex="0" aria-label="城市街区"></canvas>
   <canvas id="life9" aria-hidden="true"></canvas>
   <button id="pointer6" hidden aria-label="管理选中的房产"><i data-ico="key"></i></button>
-  <div id="place6"></div><div id="page6"></div>
+  <div id="placeTop11"><button id="where6" data-do="guide"></button><div id="place6"></div></div><button id="gift11" data-do="away" hidden></button><div id="page6"></div>
   <div class="ctrl6">
    <button id="pan6" aria-label="在平移与旋转之间切换" data-do="cam:pan">旋转</button>
    <button aria-label="缩小" data-do="cam:down">−</button><button id="reset6" aria-label="复位" data-do="cam:home">100%</button><button aria-label="放大" data-do="cam:up">＋</button>
@@ -24,7 +24,7 @@
  <section id="actions6"></section>
 </section>
 <nav id="nav"></nav>
-<dialog id="modal" aria-labelledby="dialogTitle"><div id="sheet"></div></dialog>
+<dialog id="modal" aria-labelledby="dialogTitle"><div id="strip11"><span>可用资金</span><b id="sum11"></b><strong id="flow11"></strong></div><div id="sheet"></div></dialog>
 <div id="toast" role="status"></div>
 <script type="application/json" id="blocks"><!--BLOCKS--></script>
 <script type="application/json" id="scenes"><!--CITIES--></script>

@@ -5,13 +5,13 @@
 #modal[data-page=assets] .content{padding:0 12px 4px;scroll-padding-top:44px;container-type:inline-size}
 #modal[data-page=assets] .sheetFoot{padding-block:7px}
 #modal[data-page=assets] .pageTurns{margin:0 auto}
-#modal[data-page=assets] .pageTurns button{min-height:42px;padding-inline:14px}
+#modal[data-page=assets] .pageTurns button{min-height:44px;padding-inline:14px}
 #places8,#star8{margin-left:auto;flex-shrink:0}
 #places8{min-height:40px;font-size:14px;max-width:35%}
 #modal :is(#places8,#star8)+#dismiss{margin-left:0}
 .columns8,.homeRow8{display:grid;gap:0;grid-template-columns:30% 19% 25% 26%;align-items:center;text-align:center;width:100%}
 .columns8{position:sticky;top:0;z-index:1;background:#fcfaf3;color:#5b604f;box-shadow:0 1px #d9d2bd;font-weight:650;font-size:14px}
-.columns8 button{min-height:42px;padding:0;color:inherit;white-space:nowrap;font:inherit}
+.columns8 button{min-height:44px;padding:0;color:inherit;white-space:nowrap;font:inherit}
 .columns8 button[aria-pressed=true]{color:#17664c;text-decoration:underline;text-underline-offset:4px}
 .homeRow8{padding:8px 0 10px;border-bottom:1px dashed #d9d2bd;background:none;touch-action:pan-y}
 .homeRow8:last-child{border:0}

@@ -71,7 +71,7 @@ const Street9=(()=>{
    clearTimeout(timer);cancelAnimationFrame(frame);timer=frame=previous=0
   }
   function refresh(){
-   pause();if(!scene||stopped()||media.matches&&scene.raster)return;
+   pause();if(!scene||stopped()||(media.matches||document.body?.classList?.contains('quiet11'))&&scene.raster)return;
    frame=requestAnimationFrame(draw)
   }
   function draw(now){
@@ -85,7 +85,7 @@ const Street9=(()=>{
    const start=performance.now();
    scene.raster(decorations(scene.g,scene.routes,seconds));
    frames++;cost=performance.now()-start;
-   if(!media.matches)timer=setTimeout(()=>{timer=0;frame=requestAnimationFrame(draw)},cost>8?98:46)
+   if(!media.matches&&!document.body?.classList?.contains('quiet11'))timer=setTimeout(()=>{timer=0;frame=requestAnimationFrame(draw)},cost>8?98:46)
   }
   function reset(g,routes,mesh,camera,w,h){
    pause();

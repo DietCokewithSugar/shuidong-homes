@@ -20,13 +20,22 @@ async function run(){
  const btn=k=>Array.from((d.querySelector('dialog[open]')||d).querySelectorAll('button[data-do]')).find(b=>(k.endsWith(':')?b.dataset.do.startsWith(k):b.dataset.do===k)&&!b.disabled&&b.getClientRects().length);
  const go=async(k)=>{let b=btn(k);if(!b)throw Error('未找到 '+k+' @'+d.getElementById('dialogTitle')?.innerText);b.click();await wait();if(k.startsWith('roll4:')){
  if(k.startsWith('roll4:0:')&&!d.querySelector('.pullTop5 #star8'))throw Error('抽房缺少收藏');
- if(!btn('skip5'))throw Error('缺少跳过');btn('skip5').click();await wait()}const panel=d.querySelector('dialog[open] #panelBody')||d.querySelector('#showcase');if(panel.scrollWidth-panel.clientWidth>1)throw Error(k+' 横溢出'+(panel.scrollWidth-panel.clientWidth));let foot=d.querySelector('dialog[open] .sheetFoot');if(foot&&foot.scrollWidth-foot.clientWidth>1)throw Error(k+'底溢出 '+(foot.scrollWidth-foot.clientWidth));if(d.getElementById('toast').innerText.includes('操作没有完成'))throw Error('异常 '+k)};
+ if(!btn('skip5'))throw Error('缺少跳过');btn('skip5').click();await wait()}const panel=d.querySelector('dialog[open] #panelBody')||d.querySelector('#showcase');if(panel.scrollWidth-panel.clientWidth>1)throw Error(k+' 横溢出'+(panel.scrollWidth-panel.clientWidth));for(const q of d.querySelectorAll('dialog[open] button:not(:disabled),dialog[open] select')){
+ const r=q.getBoundingClientRect();if(r.width>0&&(r.width<43.9||r.height<43.9))throw Error('点击区域 '+q.dataset.do+' '+[r.width,r.height]);
+ }
+ let foot=d.querySelector('dialog[open] .sheetFoot');if(foot&&foot.scrollWidth-foot.clientWidth>1)throw Error(k+'底溢出 '+(foot.scrollWidth-foot.clientWidth));if(d.getElementById('toast').innerText.includes('操作没有完成'))throw Error('异常 '+k)};
  try{
  let close=()=>d.querySelector('dialog[open]')&&go('close');await close();
  if(btn('assets')){await go('settings');await go('lesson')}
  if(btn('assets')||btn('seek4:2'))throw Error('提前开放');
  function actions(count){
   const buttons=Array.from(d.querySelectorAll('.pick6 .find6'));
+  const hud=d.getElementById('hud6');
+  for(const b of d.querySelectorAll('#nav button,#hud6 button,#actions6 button,.ctrl6 button,#where6')){
+   const box=b.getBoundingClientRect();if(box.width>0&&(box.width<43.9||box.height<43.9||box.right>+el.width+.5||box.bottom>+el.height+.5))throw Error('点击区域 '+b.dataset.do+' '+[box.width,box.height,box.right,box.bottom]);
+  }
+  for(const q of d.querySelectorAll('#funds button'))if(q.scrollWidth>q.clientWidth+1)throw Error('资源栏 '+q.textContent);
+  if(!hud.querySelector('#per11')||hud.scrollWidth>hud.clientWidth+1)throw Error('资源溢出');
   if(buttons.length!==count)throw Error('探索入口数量');
   for(const b of buttons){
    const [all,art,amount,label]=[b,b.querySelector('.art10'),b.querySelector('.amount10 b'),b.querySelector('.amount10 small')].map(q=>q.getBoundingClientRect());
@@ -134,7 +143,24 @@ async function run(){
  await close();await go('return');
  await demo('#office');await go('buy10:1');await go('hire10:3');if(!d.querySelector('[data-timer10]'))throw Error('委托计时');
  await go('stop10');await close();actions(3);await go('return');
- await demo('#branch');await go('back');await go('branch10');await go('renew10:1');
+ await demo('#training');
+ await go('learn11:0:3');await go('learn11:3:1');if(!btn('learn11:4:1'))throw Error('培训级数');
+ await go('auto11');if(!btn('auto11')?.textContent.includes('已开启')&&!btn('back')?.textContent.includes('升级门店'))throw Error('未开启');
+ await close();await go('return');
+ await demo('#away');if(!btn('take11')||!d.querySelector('.parcel11'))throw Error('收租单');
+ await close();await go('away');await go('take11');if(btn('away')||btn('take11'))throw Error('重复领租');
+ await go('return');await go('settings');await go('quiet11');
+ if(!d.body.classList.contains('quiet11'))throw Error('未停动效');
+ await go('quiet11');
+ if(btn('reset')){
+  await go('reset');if(btn('restart'))throw Error('清档跳过确认');
+  await go('erase11');if(!btn('restart'))throw Error('缺少清档二次确认');
+  await go('back');if(btn('restart'))throw Error('未取消清档');
+ }
+ await close();
+ await demo('#branch');await go('back');await go('branch10');if(btn('renew10:1'))throw Error('跳过确认');
+ await go('confirm11');await go('back');if(btn('renew10:1'))throw Error('取消后仍能传承');
+ await go('confirm11');await go('renew10:1');
  if(d.getElementById('balance').getAttribute('aria-label')!=='¥24,800'||btn('assets'))throw Error('开店启动金或租约');
  await go('return');if(income()!==main||!w.verifyPortfolio7())throw Error('试玩影响存档');
  out.textContent+=el.width+' 回归通过\n';
