@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><title>密集街区</title>
+<style>body{margin:0;display:flex;gap:15px;font:16px system-ui}iframe{border:0}button{padding:9px}</style>
+<iframe name="bench" src="play.html#city" width="390" height="844"></iframe>
+<div><a href="layout.html">回归</a>　<a href="reveal.html">抽卡</a>　<button id="start">满城检查</button><pre id="results"></pre></div>
+<script>
+const el=document.querySelector('iframe'),go=document.querySelector('button');
+go.onclick=async()=>{
+ go.disabled=true;
+ const out=document.getElementById('results'),w=el.contentWindow,r=()=>new Promise(ok=>w.requestAnimationFrame(ok));
+ const info=()=>w.inspect6(),report=()=>{const m=info();out.textContent+=m.name+' '+m.renderer+' '+m.buildings+' 栋 '+m.triangles+' 三角面 ('+m.width+' × '+m.height+')\n'};
+ try{
+ const d=el.contentDocument;
+ report();
+ for(let i=0;i<5;i++){w.fill6(i);await r();await r();report()}
+ const c=d.getElementById('atlas');
+ let pre=info(),start=performance.now(),paints=[],last=pre.lastDraw;
+ for(let i=0;i<18;i++){w.rotate6();await r();const t=info().lastDraw;if(t!==last){paints.push(info().cost);last=t}}
+ const elapsed=performance.now()-start;
+ out.textContent+='18 次请求共 '+Math.round(elapsed)+' ms，实际绘制 '+paints.length+' 帧\n移动中三角面 '+info().quick+'，绘制中位 '+paints.sort((a,b)=>a-b)[Math.floor(paints.length/2)].toFixed(1)+' ms\n';
+ w.reset6view();await r();await r();const initial=info().lastDraw;
+ for(let i=0;i<8;i++)await r();
+ out.textContent+='静置重绘 '+(info().lastDraw===initial?'0':'有')+'\n';
+ w.extra6();await r();await r();report();d.querySelector('[data-do="cam:prev"]').click();await r();await r();report();
+ out.textContent+='已完成'
+ }catch(e){out.textContent+=e+' '+e.stack}
+ go.disabled=false
+};
+</script>

@@ -1,0 +1,2 @@
+The drawing engine inside widgets.html is based on Colorfigures, ISO-GLOW and iso-figure by Tolga Cohce, under the MIT licence.
+Colorfigures and ISO-GLOW are by April Zhu. The demo's widgets, figures and page are by April Zhu.

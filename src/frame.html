@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#f8f5eb"><title>房产大亨 · 二房东手记</title>
+<style><!--STYLE--></style></head>
+<body class="tour">
+<header id="hud6">
+ <button id="player6" data-do="guide"></button>
+ <div id="funds"><button data-do="guide"><small>可用资金</small><strong id="balance"></strong></button><button data-do="guide"><small>月净租金</small><strong id="income6"></strong></button></div>
+ <div id="tools6"><button id="where6" data-do="guide"></button><button data-do="settings" aria-label="设置与存档"><i data-ico="gear"></i></button></div>
+</header>
+<section id="showcase" aria-label="二房东经营台">
+ <div id="map6">
+  <canvas id="atlas" tabindex="0" aria-label="城市立体沙盘，拖动旋转、双指缩放，点房屋管理"></canvas>
+  <button id="pointer6" hidden aria-label="管理选中的房产"><i data-ico="key"></i></button>
+  <div id="place6"></div><div id="page6"></div>
+  <div class="ctrl6">
+   <button id="pan6" aria-label="在平移与旋转之间切换" data-do="cam:pan">旋转</button>
+   <button aria-label="缩小" data-do="cam:down">−</button><button id="reset6" aria-label="复位" data-do="cam:home">100%</button><button aria-label="放大" data-do="cam:up">＋</button>
+  </div>
+  <small class="help6">拖动旋转 · 双指缩放 · 点房管理</small>
+  <button class="credit6" data-do="credits">© OpenStreetMap contributors</button>
+ </div>
+ <section id="actions6"></section>
+</section>
+<nav id="nav"></nav>
+<dialog id="modal" aria-labelledby="dialogTitle"><div id="sheet"></div></dialog>
+<div id="toast" role="status"></div>
+<script type="application/json" id="blocks"><!--BLOCKS--></script>
+<script type="application/json" id="scenes"><!--CITIES--></script>
+<script type="text/plain" id="license"><!--NOTICE--></script>
+<script>
+'use strict';
+<!--LOGIC-->
+</script></body></html>

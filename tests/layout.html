@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><title>设备预览</title>
+<style>body{margin:0;background:#eee;font:16px system-ui;display:flex;flex-wrap:wrap;gap:12px}iframe{background:white;border:0}aside{background:#fff;padding:8px;position:fixed;right:0;z-index:5;max-width:142px}button{font:inherit;padding:6px;margin:4px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:80vh;overflow:auto}</style>
+<iframe width="390" height="844" data-qa="play.html" title="电话"></iframe>
+<iframe width="360" height="640" data-qa="play.html" title="小屏"></iframe>
+<iframe width="320" height="588" data-qa="play.html" title="窄屏"></iframe>
+<aside><button onclick="check()">测量</button><button onclick="run()">回归</button><a href="/">桌面</a><pre id="log"></pre></aside>
+<script>
+const frames=Array.from(document.querySelectorAll('iframe')),out=document.querySelector('pre');
+function check(){
+ out.textContent=frames.map(el=>{
+  const doc=el.contentDocument,box=doc.querySelector('dialog[open] #panelBody')||doc.getElementById('showcase');
+  return el.width+'×'+el.height+' 横溢出'+(box.scrollWidth-box.clientWidth)+' 竖溢出'+(box.scrollHeight-box.clientHeight)
+ }).join('\n')
+}
+const wait=()=>new Promise(r=>setTimeout(r,28));
+frames.forEach((el,i)=>{el.name="trial"+i;el.src=el.dataset.qa});
+async function run(){
+ out.textContent='';for(const el of frames){
+ let d=el.contentDocument;
+ const btn=k=>Array.from((d.querySelector('dialog[open]')||d).querySelectorAll('button[data-do]')).find(b=>(k.endsWith(':')?b.dataset.do.startsWith(k):b.dataset.do===k)&&!b.disabled&&b.getClientRects().length);
+ const go=async(k)=>{let b=btn(k);if(!b)throw Error('未找到 '+k+' @'+d.getElementById('dialogTitle')?.innerText);b.click();await wait();if(k.startsWith('roll4:')||k.startsWith('playback:')||k.startsWith('replayPerson:')){if(!btn('skip5'))throw Error('缺少跳过');btn('skip5').click();await wait()}const panel=d.querySelector('dialog[open] #panelBody')||d.querySelector('#showcase');if(panel.scrollWidth-panel.clientWidth>1)throw Error(k+' 横溢出'+(panel.scrollWidth-panel.clientWidth));let foot=d.querySelector('dialog[open] .sheetFoot');if(foot&&foot.scrollWidth-foot.clientWidth>1)throw Error(k+'底溢出 '+(foot.scrollWidth-foot.clientWidth));if(d.getElementById('toast').innerText.includes('操作没有完成'))throw Error('异常 '+k)};
+ try{
+ let close=()=>d.querySelector('dialog[open]')&&go('close');await close();
+ if(btn('assets')){await go('settings');await go('lesson')}
+ if(btn('assets')||btn('seek4:2'))throw Error('提前开放');
+ await go('guide');await close();await go('settings');await close();
+ let j=frames.indexOf(el),first=+(j===1);
+ await go('seek4:'+first);await go('roll4:'+first+':'+j);
+ await go('seek4:'+(1-first));await go('roll4:'+(1-first)+':'+j);
+ if(!first)await go('planPair:');
+ if(!d.querySelector('.profile5 .radar5'))throw Error('找不到雷达图');await go('closeDeal:');await go('improve:');await go('tryfit:4');await go('up:');await close();
+ await go('assets');await go('manage:');await go('playback:');await go('back');await go('assetList');await close();
+ await go('album');await go('typeview:');await go('back');await go('gallery:affixes');await close();
+ await go('contacts');await go('human:');await go('replayPerson:');await close();
+ await go('seek4:1');await go('roll4:1:0');await go('seek4:0');await go('roll4:0:0');await go('negotiate:');await go('bid:');await go('closeDeal:');await close();
+ await go('career');await go('gear6:');await go('wear6:');await close();await go('cam:up');await go('cam:home');await go('settings');await close();await go('other');await go('book');await close();await go('settings');await go('lesson');await go('return');if(!btn('assets'))throw Error('原档未恢复');
+ out.textContent+=el.width+' 回归通过\n';
+ }catch(e){out.textContent+=el.width+' '+e+'\n'}
+ }
+}
+</script>

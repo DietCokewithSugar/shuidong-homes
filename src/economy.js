@@ -1,0 +1,667 @@
+// City news and apartment features use independent, repeatable random streams.
+// Quotes freeze on listing. Simulated market values move with the calendar.
+const Market=(()=>{
+ const tags=['地铁口','南北通透','原木梁柱','独立门厅','满墙朝南','深巷静宅','双线交汇','穿堂清风','百年木作','私家庭院','天光中庭','树影隔街'];
+ const works=['入户收纳','温暖木作','定制软装','感应门灯','观景长窗','隔音墙面'];
+ const sets=['轻快通勤','自在起居','匠心陈设','安心归家','四季光影','静谧一隅'];
+ const theme=['自在归家','四季阳光','静居雅舍'];
+ const styles=[[0,3],[1,4],[2,5]];
+ const sectors=['小户型','家庭住宅','商办','大宅'];
+ const group=t=>t<=1||t===3?0:t<7?1:t<9?2:3;
+ const news=[['新站开通','求租旺季','通勤新线'],['公园开放','新校落成','河岸整修完工'],['商圈开业','总部入驻','步行街开放'],['花园开放周','古建修复','山景步道开放']];
+ const lull=[['毕业季退租','新公寓交付','地铁施工'],['集中交房','老街施工','道路改造'],['店面转让潮','园区搬迁','商圈整修'],['别墅集中挂牌','景观整修','大宅供应增加']];
+ function mix(x){x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);return (x^(x>>>16))>>>0}
+ const make=seed=>({seed:mix(seed)||81,dry:0,stamps:{},best:{},wins:0});
+ function event(s,c,offset=0){
+  const m=Math.floor((s.month+offset)/6),v=mix((s.folio?.seed||81)^Math.imul(c+1,13840673)^Math.imul(m,187573));
+  const i=v%4,sign=(v&4)?1:-1,city=sign*(1+v%3)/100,shift=sign*(2+((v>>>8)%4))/100;
+  return {i,city,shift,name:(sign>0?news:lull)[i][(v>>>12)%3],until:(m+1)*6}
+ }
+ function index(s,c,offset=0,t=null){
+  const m=Math.floor(s.month+offset),a=event(s,c,offset),d=m/26;
+  const v=1+.043*Math.sin(1.7*d+c*2.7)+.026*Math.cos(.93*d+c*.8)+a.city;
+  return Math.min(1.12,Math.max(.88,v+(t!=null&&group(t)===a.i?a.shift:0)))
+ }
+ function roll(p){
+  if(p.kind==='dev')return [];
+  let v=mix(p.roll^128517),n=[+(v%100<9),+(v%100<33),1+(v%100<18),2+(v%100<10),3][p.r];
+  const bag=[];
+  for(let j=0;j<n;j++){
+   v=mix(v+17+j);let k=v%6;
+   while(bag.some(a=>a%6===k))k=(k+1)%6;
+   bag.push(k+((v>>>9)%100<[5,9,16,28,55][p.r]?6:0))
+  }
+  return bag
+ }
+ const pairs=p=>styles.filter(g=>g.every(x=>p.ren.includes(x))).length;
+ function benefits(p){
+  let rent=0,price=0;
+  for(const k of p.tags||[]){
+   const rare=k>5,match=p.ren.includes(k%6);
+   rent+=(rare?.016:.009)+(match?(p.kind==='sub'?.005:.012):0);
+   price+=rare?.022:.012;
+  }
+  rent+=pairs(p)*(p.kind==='sub'?.008:.018);
+  return {rent:Math.min(.085,rent),price:Math.min(.06,price)}
+ }
+ const stack=(s,p)=>1+.31*Math.pow(s.deals.filter(q=>q.c===p.c&&q.kind==='sub').length,1.83);
+ function fair(s,p,shift=0){
+  let x=index(s,p.c,shift,p.t);
+  if(p.kind==='sub'){
+   // 17 months of comparable cash flow from a standard, unoccupied-by-player lease.
+   const b=Engine.bill({...p,mode:1,guest:null,client:null,club:0});
+   return Math.max(10,Math.round(b.net*17*(1+(x-1)*.35)*stack(s,p)/10)*10)
+  }
+  return Math.round(p.units*p.app*x*(1+p.lv*.015+benefits(p).price))
+ }
+ const gap=(s,p)=>1-Engine.ask(s,p)/fair(s,p);
+ function collect(s,p){
+  const f=s.folio;
+  const record={id:p.id,t:p.t,c:p.c,r:p.r,name:p.name,room:p.room,tags:[...(p.tags||[])],paid:p.paid,ref:p.benchmark||p.paid,kind:p.kind,units:p.units,month:Math.floor(p.start),lv:p.lv,ren:[...p.ren],starter:!!p.starter};
+  if(!p.registered&&p.benchmark&&1-p.paid/p.benchmark>=.12)f.wins++;
+  p.registered=true;
+  const rank=a=>a.r*100+a.tags.length*15+a.tags.filter(x=>x>=6).length*2+1-a.paid/a.ref;
+  const better=(a,key)=>{if(!a[key]||a[key].id===record.id||rank(record)>rank(a[key]))a[key]=record};
+  for(const k of record.tags)better(f.stamps,k);
+  better(f.best,p.t)
+ }
+ function attach(s){
+  if(s.folio===undefined){
+   s.folio=make(s.seed);
+   for(const h of [...s.deals,...s.offers.flat(),...s.saved,...s.jobs.map(j=>j.home),...s.town.leads,...(s.town.hunt?[s.town.hunt.p]:[])]){
+    h.tags=[];h.renCost=0;
+   }
+   for(const h of s.deals)collect(s,h)
+  }
+ }
+ const validTags=a=>Array.isArray(a)&&a.length<=3&&a.every(v=>Number.isInteger(v)&&v>=0&&v<12)&&new Set(a.map(k=>k%6)).size===a.length;
+ function validate(s){
+  const f=s.folio,int=(i,m)=>Number.isSafeInteger(i)&&i>=0&&i<=m;
+  const sheet=(a,max,check)=>a&&typeof a==='object'&&!Array.isArray(a)&&Object.entries(a).every(([k,x])=>String(+k)===k&&int(+k,max)&&int(x.id,s.id)&&int(x.c,4)&&int(x.t,15)&&int(x.r,4)&&(x.units==null||int(x.units,24)&&x.units>0)&&int(x.lv,4)&&(x.ren==null||Array.isArray(x.ren)&&x.ren.length===x.lv&&x.ren.every(n=>int(n,5)))&&int(x.month,Math.floor(s.month))&&typeof x.name==='string'&&x.name.length<=160&&!/[<>]/.test(x.name)&&int(x.room,99999)&&int(x.paid,Number.MAX_SAFE_INTEGER)&&x.paid>0&&int(x.ref,Number.MAX_SAFE_INTEGER)&&x.ref>0&&['sub','own','dev'].includes(x.kind)&&validTags(x.tags)&&check(x,+k));
+  return f&&int(f.seed,4294967295)&&int(f.dry,4)&&int(f.wins,s.signed)&&sheet(f.stamps,11,(p,k)=>p.tags.includes(k))&&sheet(f.best,15,(p,k)=>p.t===k)
+ }
+ return {tags,works,sets,styles,theme,group,sectors,mix,make,event,index,roll,benefits,pairs,fair,gap,collect,attach,validate,validTags,stack}
+})();
+// Named households. One seat per deed, one address per household. Passive rental remains unlocked.
+const Town=(()=>{
+ const make=()=>({time:Array(15).fill(0),replies:Array(15).fill(0),projects:Array(5).fill(0),leads:[],found:[],hunt:null,runs:0,saved:0,attempts:0});
+ function attach(s){if(!s.town)s.town=make();return s.town}
+ const city=n=>Math.floor(n/3),count=(s,c)=>s.town.replies.slice(c*3,c*3+3).filter(Boolean).length;
+ const match=(p,n)=>{
+  if(!Number.isInteger(n)||n<0||n>=NEIGHBORS.length||p.c!==city(n))return 0;
+  if(p.t===7&&![3,5,11,13].includes(n)||p.t===8&&![1,4,7,10,14].includes(n))return 0;
+  const [k,v,l,w]=NEIGHBORS[n][2];return +(p.attrs[k]>=v) + +(p.attrs[l]>=w)
+ };
+ const bonus=(p,n=p.guest)=>Math.round(p.base*([0,.025,.055][match(p,n)]));
+ const at=(s,n)=>s.deals.find(h=>h.guest===n);
+ const remaining=(s,n)=>Math.max(0,GUEST_WAIT[city(n)]-s.town.time[n]);
+ function invite(s,id,n){
+  const p=s.deals.find(h=>h.id===id);
+  if(s.biz||!p||!match(p,n)||p.guest===n)return false;
+  let old=at(s,n);if(old)delete old.guest;
+  p.guest=n;Engine.update(s);return true
+ }
+ function step(s,dt){
+  const h=s.town.hunt;if(h)h.left=Math.max(0,h.left-dt);
+  if(s.biz)return;
+  for(const p of s.deals)if(p.guest!=null&&!s.town.replies[p.guest]){
+   let n=p.guest;s.town.time[n]=Math.min(GUEST_WAIT[p.c],s.town.time[n]+dt)
+  }
+ }
+ function intro(s,n,route){
+  let c=city(n),t=s.town;
+  if(s.biz||![1,2].includes(route)||!at(s,n)||remaining(s,n)>0||t.replies[n])return false;
+  let a=NEIGHBORS[n],price=a[8],type=a[6],p=Engine.gen(s,c,type,'own',6+n%3,n%3===2?4:3);
+  p.name=a[5];p.room=101+100*(n%3)+n;p.area=a[7];p.price=Math.round(price*(route===1?.88:1));p.app=price;
+  p.base=Math.round(price*CITY[c].yield*TYPE[type][4]*1.10/12);
+  p.urgent=false;p.signature=n;p.tags=[n%6,6+(n+4)%6];if(n%3===2)p.tags.push((n+2)%6);p.club=t.projects[c];p.attrs[4]=Math.max(78,p.attrs[4]);t.leads.push(p);t.replies[n]=route;
+  if(route===2)Engine.earn(s,REFERRAL_CASH[c],a[0]+' · 搬家帮忙费');
+  Engine.update(s);return p
+ }
+ function host(p){return (p.room+p.slot+2*p.c+p.r)%OWNER_TALK.length}
+ const local=(s,c)=>s.deals.reduce((n,h)=>n+(h.c===c?h.units:0),0);
+ const price=(s,p)=>p.price*(p.kind==='sub'?Market.stack(s,p):1);
+ function cost(s,p,cut=p.cut||0){
+  const raw=price(s,p)*(1-cut/100);
+  return p.kind==='sub'?Math.round(raw/10)*10:Math.round(raw);
+ }
+ function haggle(s,id,k){
+  const p=Engine.listed(s).find(x=>x.id===id);
+  if(!p||p.cut!=null||p.signature!=null||![0,1,2].includes(k)||s.peak<CITY[p.c].open)return false;
+  // The draw is attached to the listing. Looking at the offer again cannot reroll it.
+  let roll=((Math.imul(p.id,1327217885)^Math.imul(p.room,1376312589)^Math.imul(p.base,1103515245)^(p.roll||0))>>>0)%100;
+  p.cut=roll<Growth.bids(s,p)[k]?CUTS[k]:0;
+  s.town.attempts++;return {cut:p.cut,less:cost(s,p,0)-cost(s,p)}
+ }
+ const pledge=c=>[26800,168000,460000,850000,2250000][c];
+ function fund(s,c,k){
+  if(!Number.isInteger(c)||c<0||c>=5||s.city!==c||![1,2].includes(k)||(s.biz?local(s,c):count(s,c))<3||s.town.projects[c]||s.money<pledge(c))return false;
+  s.money-=pledge(c);s.spent+=pledge(c);s.town.projects[c]=k;
+  Engine.log(s,'共建 · '+CLUBS[c][k-1],-pledge(c));
+  for(let p of [...s.deals,...s.offers[c],...s.saved,...s.town.leads,...(s.town.hunt?[s.town.hunt.p]:[]),...s.jobs.map(j=>j.home)])if(p.c===c)p.club=k;
+  Engine.update(s);return true
+ }
+ const max=p=>p.club===2?4:3;
+ // Search uses a separate random stream. The full result is saved when the job is started.
+ // Only the selected listing survives. No offline purchase, refresh, rent boost or reroll.
+ const level=s=>[0,3,6,10,16].filter(x=>Object.keys(s.types).length>=x).length;
+ const volume=s=>[12,18,24,36,48][level(s)-1];
+ function scan(s,k,cap=true){
+  const c=s.city,t=s.town;
+  if(s.biz||t.hunt||!s.signed||s.visits>=6||s.peak<CITY[c].open||![0,1,2].includes(k)||typeof cap!=='boolean')return false;
+  let pool=TYPE.map((_,i)=>i).filter(i=>k===0?[0,1,2,3,4].includes(i):k===1?i!==1:s.types[i]==null);
+  if(!pool.length)return false;
+  const l=volume(s),bag=[],shadow={...s,seed:((s.seed^Math.imul(t.runs+1,134775813)^Math.imul(c+7,99346771))>>>0)||25};
+  const budget=cap?Math.floor(s.money):null;
+  for(let i=0;i<l;i++){
+   const type=pool[(shadow.seed>>>1)%pool.length];
+   let p=Engine.gen(shadow,c,type,k===0||type===1?'sub':'own',i%9);
+   const q=Engine.quote(s,p);bag.push({p,q,score:k===1?Market.gap(s,p):k===2?p.r*1000+q.roi:q.roi})
+  }
+  let choices=bag.filter(x=>budget==null||x.q.cash<=budget);
+  const hit=choices.length?choices.sort((a,b)=>b.score-a.score)[0]:bag.sort((a,b)=>a.q.cash-b.q.cash)[0];
+  const duration=t.runs?900:30;hit.p.id=++s.id;
+  t.hunt={p:hit.p,k,left:duration,duration,volume:l,budget,matched:choices.length,initial:hit.q.cash};
+  s.visits++;t.runs++;return true
+ }
+ const ready=s=>!!s.town.hunt&&s.town.hunt.left===0;
+ function dismiss(s,id){
+  const t=s.town;if(!ready(s)||t.hunt.p.id!==id)return false;
+  t.hunt=null;return true
+ }
+ function checkScan(s){
+  const h=s.town.hunt;
+  if(!Number.isSafeInteger(s.town.runs)||s.town.runs<0||s.town.runs>(s.days+1)*6)return false;
+  if(h===null)return true;
+  return s.town.runs>0&&s.signed>0&&[0,1,2].includes(h.k)&&[12,18,24,36,48].includes(h.volume)&&Number.isInteger(h.matched)&&h.matched>=0&&h.matched<=h.volume&&
+   (h.budget===null||Number.isSafeInteger(h.budget)&&h.budget>=0)&&Number.isSafeInteger(h.initial)&&h.initial>0&&
+   Number.isFinite(h.left)&&h.left>=0&&h.left<=h.duration&&h.duration===(s.town.runs===1?30:900)&&h.p&&s.peak>=CITY[h.p.c].open&&
+   h.p.kind!=='dev'&&(h.left===0||h.p.cut==null)&&h.p.signature==null&&h.p.guest==null&&h.p.units===1&&h.p.lv===0
+ }
+
+ function valid(s){
+  const t=attach(s),range=(x,lim)=>Number.isSafeInteger(x)&&x>=0&&x<=lim;
+  if(!checkScan(s))return false;
+  if(![t.time,t.replies,t.projects,t.found,t.leads].every(Array.isArray)||t.time.length!==15||t.replies.length!==15||t.projects.length!==5||!range(t.saved,Number.MAX_SAFE_INTEGER)||!range(t.attempts,Number.MAX_SAFE_INTEGER))return false;
+  if(t.time.some((x,k)=>!Number.isFinite(x)||x<0||x>GUEST_WAIT[city(k)])||t.replies.some((r,k)=>!range(r,2)||r&&remaining(s,k)>0)||t.projects.some((r,c)=>!range(r,2)||r&&!s.biz&&count(s,c)<3))return false;
+  const lead=new Set(),guests=new Set(),signatures=new Set();
+  for(const n of [...t.found,...t.leads.map(x=>x.signature)]){
+   if(!range(n,14)||lead.has(n)||!t.replies[n])return false;lead.add(n);
+  }
+  if(lead.size!==t.replies.filter(Boolean).length)return false;
+  const ok=(p,owned,referred)=>{
+   if((p.club??0)!==t.projects[p.c]||p.cut!=null&&![0,...CUTS].includes(p.cut))return false;
+   if(p.guest!=null){if(!owned||(!match(p,p.guest)&&p.client?.n!==p.guest)||guests.has(p.guest))return false;guests.add(p.guest)}
+   if(p.signature!=null){
+    const n=p.signature;if(!range(n,14)||(!owned&&!referred)||!lead.has(n)||signatures.has(n)||owned&&!t.found.includes(n)||p.kind!=='own'||city(n)!==p.c||p.t!==NEIGHBORS[n][6]||p.cut!=null)return false;
+    signatures.add(n)
+   }
+   return true
+  };
+  return s.deals.every(p=>ok(p,true,false))&&t.leads.every(p=>ok(p,false,true))&&[...(t.hunt?[t.hunt.p]:[]),...s.saved,...s.offers.flat(),...s.jobs.map(j=>j.home)].every(p=>ok(p,false,false))
+ }
+ return {local,scan,level,volume,ready,dismiss,make,attach,city,count,match,bonus,at,remaining,invite,step,intro,host,cost,haggle,pledge,fund,max,valid}
+})();
+
+const Engine=(()=>{
+ const round=Math.round,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),sum=(list,f)=>list.reduce((a,v)=>a+f(v),0);
+ const Q=[1,1.045,1.10,1.18,1.25],D=86400,REST=16*3600;
+ function rand(s){let n=s.seed>>>0;n^=n<<13;n^=n>>>17;n^=n<<5;s.seed=n>>>0;return s.seed/4294967296}
+ function sample(s,ar){return ar[Math.floor(rand(s)*ar.length)]}
+ const uid=s=>++s.id;
+ function newGame(seed=Date.now(),now=Date.now(),trial=false){
+  const s={v:1,folio:Market.make(seed),town:Town.make(),trial,seed:seed>>>0||27,id:0,money:18800,peak:18800,month:0,time:0,stamp:now,first:now,city:0,weather:'sun',sound:true,log:[],deals:[],jobs:[],offers:[],days:0,count:0,earned:0,spent:0,tickets:5,wait:0,rerolls:0,pity:0,flips:0,delivered:[],refits:0,badges:[],types:{},cities:[],owned:[],goal:0,ads:0,record:0,history:[],visits:0,saved:[],script:0,preference:1,reports:[],recent:[],daily:0,dayClaims:[],signed:0,subbed:0};
+  for(let i=0;i<CITY.length;i++)s.offers.push(draw(s,i,true));
+  log(s,'失业后回到惠州，取出积蓄',s.money);update(s);return s
+ }
+ function log(s,title,v){s.log.unshift([Math.floor(s.month)+1,title,round(v)]);s.log.length=Math.min(38,s.log.length)}
+ function pay(s,cost,title){if(!(cost>=0&&cost<=s.money&&Number.isFinite(cost)))return false;s.money-=cost;s.spent+=cost;log(s,title,-cost);return true}
+ function earn(s,n,title){if(n>0){s.money+=n;log(s,title,n)}}
+ function tickCost(s){return s.month<18?8:s.month<60?40:s.month<140?65:2040}
+ const idx=Market.index;
+ function gen(s,c,t,kind,slot,force=-1){
+  let u=rand(s),r=force>=0?force:u<.003?4:u<.03?3:u<.15?2:u<.47?1:0;
+  let type=TYPE[t],city=CITY[c],area=round(type[2]*(.85+.32*rand(s))),attrs=type[5].map(v=>clamp(round(v-10+rand(s)*18+r*2.25),18,100));
+  let q=Q[r],score=sum(attrs,x=>x)/6;
+  let app=round(area*city.price*type[3]*(1+(score-65)*.0035)*(1+(q-1)*.45)/100)*100;
+  let price=round(app*idx(s,c,0,t)*(.845+rand(s)*.27)/100)*100;
+  let base=round(app*city.yield*type[4]*q*(.94+.14*rand(s))/12);
+  let lease=kind==='sub';
+  if(lease){base=round((t===0?990:t===1?1340:t===3?1720:2140)*city.diff*(.91+rand(s)*.17)*q);price=round(base*(t===0?2.6:4.2)*(.85+.32*rand(s))/100)*100}
+  let upstream=lease?round(base*(t===0?.685:t===1?.66:.614)*(.94+.08*rand(s))):0;
+  let name=city.stems[slot%10]+sample(s,['里','公寓','雅舍','新村','南苑','华庭','里巷','家园','居','街坊']);
+  const home={id:uid(s),renCost:0,roll:s.seed>>>0,club:s.town.projects[c],c,t,slot,kind,r,area,attrs,app,price,base,upstream,lv:0,ren:[],mode:1,units:1,name,room:(1+Math.floor(rand(s)*7))*100+1+Math.floor(rand(s)*8),staged:s.month};
+  home.tags=Market.roll(home);
+  if(kind==='own'){
+   const u=Market.mix(home.roll^98447);
+   home.urgent=u%1000<32;
+   if(home.urgent)home.price=Math.round(Market.fair(s,home)*(.735+((u>>>13)%61)/1000)/100)*100;
+   else home.price=round(home.price*(1+Market.benefits(home).price)/100)*100;
+  }
+  return home
+ }
+ function draw(s,c,initial=false){
+  let a=[],fresh=!s.signed&&c===0&&initial;
+  let pool=[0,0,2,3,4,4,5,6,7,8,9,10,11,12,13,14,15];
+  for(let k=0;k<9;k++){
+   let t=k<3?[0,1,sample(s,[2,3,4])][k]:k===3?0:k===4?sample(s,[2,3,4,5,7]):sample(s,pool);
+   let f=k===8&&s.pity>=7&&!initial?3:-1;
+   a.push(gen(s,c,t,k<3?'sub':'own',k,f))
+  }
+  if(fresh){
+   const spec=[['下塘小筑',0,2750,1060,730,0,26,302],['东堤公寓',1,5350,1430,957,1,34,502],['水东里',2,8950,2070,1250,2,73,203]];
+   spec.forEach(([name,t,price,base,upstream,r,area,room],k)=>Object.assign(a[k],{name,t,price,base,upstream,r,area,room,tags:[[],[1],[5,10]][k],attrs:TYPE[t][5].map(x=>x+k*2)}));
+  }
+  if(!initial){s.pity=a.some(h=>h.r>=3)?0:s.pity+1;s.rerolls++}
+  return a
+ }
+ function ask(s,p){return Town.cost(s,p)}
+ function listed(s){return s.offers[s.city].concat(s.saved.filter(x=>x.c===s.city),s.town.leads.filter(x=>x.c===s.city),Town.ready(s)&&s.town.hunt.p.c===s.city?[s.town.hunt.p]:[])}
+ function reserve(s,id){
+  let a=s.offers[s.city],i=a.findIndex(h=>h.id===id);
+  if(i<0){let p=s.saved.find(h=>h.id===id);if(!p||p.c!==s.city)return false;s.saved=s.saved.filter(h=>h!==p);a.push(p);return true}
+  if(s.saved.length>=3)return false;
+  s.saved.push(...a.splice(i,1));return true
+ }
+ function refresh(s,search=0){
+  const fee=[1,2,3][search],city=s.city;
+  if(s.biz||!Number.isInteger(search)||!fee||s.tickets<fee||s.peak<CITY[city].open)return false;
+  const missing=TYPE.map((t,i)=>i).filter(i=>s.types[i]==null);
+  if(search===1&&!missing.length)return false;
+  s.tickets-=fee;
+  const next=draw(s,city);
+  if(search===1){const type=sample(s,missing),k=type===1?1:5;next[k]=gen(s,city,type,type===1?'sub':'own',k,next[k].r)}
+  if(search===2)next[2]=gen(s,city,next[2].t,'sub',2,Math.max(2,next[2].r));
+  if(!next.some(h=>h.urgent)&&s.folio.dry===4){
+   const h=next[3];h.urgent=true;h.price=round(Market.fair(s,h)*.79/100)*100;
+  }
+  s.folio.dry=next.some(h=>h.urgent)?0:s.folio.dry+1;
+  s.offers[city]=next;return true
+ }
+ const focus=s=>(s.days+2*s.city)%6;
+ function bill(p,mode=p.mode){
+  const a=p.attrs,m=p.units,sub=p.kind==='sub',grade=TYPE[p.t][1];
+  let appeal=(a[0]*.24+a[1]*.15+a[2]*.1+a[3]*.24+a[4]*.12+a[5]*.15);
+  let luxe=(a[2]*.35+a[1]*.26+a[4]*.18+a[5]*.21);
+  let occ=clamp(.77+appeal*.00235+(grade===1?.04:0)-(grade===3?.064:0),.77,.978);
+  if(mode===0)occ=.995;
+  if(mode===2)occ=clamp(occ-.28+(luxe-42)*.005,.54,.966);
+  let sticker=round(p.base*(mode===0?.929:mode===2?1.155:1)*(1+(sub?[0,.022,.034,.042,.048][p.lv]:p.lv*.04)+Market.benefits(p).rent));
+  let collected=round(occ*sticker),vacancy=sticker-collected;
+  let tax=sub?0:round(p.app*CITY[p.c].tax/12),service=round(p.base*(.086-a[3]*.00038+(mode===2?.032:0)+(grade===3?.018:0)));
+  let guest=p.client?Venture.extra(p,p.client):Town.bonus(p),club=p.club===1?round(p.base*.026)*m:0;
+  let net=(collected-service-tax-p.upstream)*m+guest+club;
+  return {gross:sticker*m,vacancy:vacancy*m,service:service*m,tax:tax*m,up:p.upstream*m,net,occ,guest,club}
+ }
+ function best(p){return [1,0,2].sort((a,b)=>bill(p,b).net-bill(p,a).net)[0]}
+ function quote(s,p){
+  const cash=ask(s,p),mode=best(p),net=bill(p,mode).net;
+  return {cash,mode,net,roi:1200*net/cash}
+ }
+ function value(s,p){
+  if(p.kind==='sub')return p.deposit;
+  let fair=round(Market.fair(s,p)*.967);
+  if(p.kind==='dev')return fair;
+  let age=Math.max(0,s.month-p.start);
+  return Math.min(fair,round(p.paid*(.954+.25*Math.min(1,age/100))+(p.renCost||0)*.45));
+ }
+ const worth=s=>Math.floor(s.money+sum(s.deals,p=>value(s,p))+sum(s.jobs,j=>j.cost));
+ const own=p=>p.kind!=='sub';
+ // Progressive operating overhead applies to the excess only. Per-home profit stays comparable across listings.
+ const adminFee=n=>round(Math.max(0,n-150000)*.28+Math.max(0,n-1500000)*.16+Math.max(0,n-3000000)*.16);
+ const pooled=n=>n-adminFee(n);
+ function totals(s){
+  const a={gross:0,vacancy:0,net:0,guest:0,club:0,tax:0,up:0,service:0,units:0,own:0,deposit:0};
+  for(let p of s.deals){let b=bill(p);for(let k of ['net','gross','vacancy','tax','service','up','guest','club'])a[k]+=b[k];a.units+=p.units;if(own(p))a.own+=p.units;else a.deposit+=p.deposit}
+  a.before=a.net;a.admin=adminFee(a.before);a.net-=a.admin;return a
+ }
+ function record(s,p){
+  Market.collect(s,p);
+  s.types[p.t]=Math.max(p.r,s.types[p.t]??-1);if(!s.cities.includes(p.c))s.cities.push(p.c);
+  if(own(p)&&!s.owned.includes(p.c))s.owned.push(p.c)
+ }
+ const goalStats=s=>[s.signed,totals(s).units,s.refits,s.record,s.owned.length,+s.cities.includes(1),+s.owned.includes(2),+s.owned.includes(3),+s.owned.includes(4),s.delivered.length,s.record,Object.keys(s.types).length,new Set(s.delivered).size,s.dayClaims.length];
+ const thresholds=[1,3,1,1000,1,1,1,1,1,1,1000000,16,5,30];
+ function update(s){
+  Venture.tick(s);
+  let a=totals(s);s.peak=Math.max(s.peak,worth(s));s.record=Math.max(s.record,a.net);
+  let ok=[s.signed,s.owned.length,s.cities.length>1,Object.values(s.types).some(x=>x>=3),s.owned.includes(4),s.delivered.length,s.record>=1000000,Object.keys(s.types).length===16,s.dayClaims.length>=30];
+  ok.forEach((x,i)=>{if(x&&!s.badges.includes(i))s.badges.push(i)});
+  if(!s.history.length||s.history.at(-1)[1]!==a.net){s.history.push([Math.floor(s.month)+1,a.net]);if(s.history.length>32)s.history.shift()}
+  return a
+ }
+ function claim(s){
+  let k=s.goal;if(!GOALS[k]||goalStats(s)[k]<thresholds[k])return false;
+  earn(s,GOALS[k][3],GOALS[k][0]);s.goal++;update(s);return true
+ }
+ function acquire(s,id,mode,cid){
+  let p=listed(s).find(v=>v.id===id);
+  if(!p||p.c!==s.city||s.peak<CITY[p.c].open||![0,1,2].includes(mode)||bill(p,mode).net<=0)return false;
+  let client;
+  if(s.biz){
+   mode=best(p);
+   if(own(p)&&!Venture.permit(s))return false;
+   if(!own(p)||cid!=null){
+    client=Venture.idle(s).find(x=>x.id===cid);
+    if(!client)return false
+   }
+  }
+  let cost=ask(s,p);if(!pay(s,cost,p.name+(own(p)?' · 购入':' · 签约')))return false;
+  s.offers[s.city]=s.offers[s.city].filter(v=>v!==p);s.saved=s.saved.filter(v=>v!==p);
+  p.benchmark=Market.fair(s,p);if(client)Venture.assign(p,client);p.mode=mode;p.start=s.month;p.paid=cost;p.deposit=own(p)?0:Math.floor(cost*.83);
+  if(p.signature!=null){
+   s.town.leads=s.town.leads.filter(h=>h!==p);s.town.found.push(p.signature);
+  }
+  if(s.town.hunt?.p===p)s.town.hunt=null;
+  if(p.cut)s.town.saved+=Town.cost(s,p,0)-cost;
+  s.deals.unshift(p);record(s,p);s.signed++;if(!own(p))s.subbed++;
+  if(!s.biz&&!s.offers[s.city].length)s.offers[s.city]=draw(s,s.city);
+  update(s);return true
+ }
+ function remove(s,id){
+  let p=s.deals.find(x=>x.id===id);if(!p)return false;
+  earn(s,value(s,p),p.name+(own(p)?' · 卖出':' · 退押'));s.deals=s.deals.filter(x=>x!==p);s.flips++;update(s);return true
+ }
+ function improve(s,p,k){
+  if(!Number.isInteger(k)||p.ren.includes(k)||p.lv>=Town.max(p)||k<0||k>5)return null;
+  let a={...p,attrs:p.attrs.slice(),ren:p.ren.slice()};a.lv++;a.ren.push(k);a.attrs[k]=Math.min(100,a.attrs[k]+17);
+  let cost=round((own(p)?p.app*.018:p.base*.42)*p.units*Math.pow(own(p)?1.72:2.75,p.lv)*(p.club===2?.7:1));
+  a.renCost=(p.renCost||0)+cost;if(s.biz)a.mode=best(a);return {p:a,cost}
+ }
+ function upgrade(s,id,k){
+  let i=s.deals.findIndex(p=>p.id===id);if(i<0)return false;
+  let u=improve(s,s.deals[i],k);if(!u||!pay(s,u.cost,'装修 · '+Market.works[k]))return false;
+  s.deals[i]=u.p;Market.collect(s,u.p);s.refits++;update(s);return true
+ }
+ function plan(s,c,k){
+  let [name,t,count,months,premium]=PLANS[k],T=TYPE[t];
+  let app=round(CITY[c].price*T[2]*T[3]*1.04),cost=round(app*count*idx(s,c,0,t)/(1+premium));
+  return {name,t,c,k,count,months,premium,app,cost}
+ }
+ const builder=s=>s.peak>=PERMITS&&s.owned.includes(4);
+ function begin(s,k){
+  if(!Number.isInteger(k)||!PLANS[k]||!builder(s)||s.jobs.some(j=>j.c===s.city))return false;
+  const j=plan(s,s.city,k);if(!pay(s,j.cost,j.name+' · 开工'))return false;
+  j.id=uid(s);j.due=s.month+j.months;j.start=s.month;
+  j.home=gen(s,s.city,j.t,'dev',7,Math.min(4,k+1));j.home.app=j.app;j.home.name=CITY[s.city].stems[7]+j.name;
+  j.home.area=TYPE[j.t][2];j.home.base=round(j.app*CITY[j.c].yield*TYPE[j.t][4]*Q[j.home.r]/12);
+  s.jobs.push(j);update(s);return true
+ }
+ const sellEstimate=(s,j)=>round(j.app*idx(s,j.c,0,j.t)*.977);
+ function deliver(s,id,keep){
+  let j=s.jobs.find(x=>x.id===id);if(!j||s.month<j.due||!Number.isInteger(keep)||keep<0||keep>j.count)return false;
+  if(keep){let p=j.home;p.units=keep;p.mode=best(p);p.start=s.month;p.paid=round(keep*j.cost/j.count);s.deals.unshift(p);record(s,p)}
+  earn(s,sellEstimate(s,j)*(j.count-keep),j.name+' · 售出 '+(j.count-keep)+' 套');
+  s.delivered.push(j.c);s.jobs=s.jobs.filter(v=>v!==j);update(s);return true
+ }
+ function elapse(s,seconds){
+  if(!(seconds>0&&Number.isFinite(seconds)))return 0;
+  Town.step(s,seconds);let dt=seconds;
+  let net=totals(s).net,old=s.month;
+  if(s.signed)for(let end of [18,60,140,Infinity]){
+    if(s.month>=end||dt<=0)continue;
+    let cost=tickCost(s),d=Math.min(end-s.month,dt/cost);s.month+=d;dt=Math.max(0,dt-d*cost)
+  }
+  let n=Math.max(0,(s.month-old)*net);
+  s.money+=n;s.earned+=n;s.time+=seconds;
+  if(s.tickets<5){s.wait+=seconds;let k=Math.floor(s.wait/90);s.tickets=Math.min(5,s.tickets+k);s.wait=s.tickets===5?0:s.wait%90}
+  s.peak=Math.max(s.peak,worth(s));Venture.tick(s);return n
+ }
+ function sync(s,now=Date.now()){
+  if(now<=s.stamp)return {income:0,seconds:0};
+  let away=(now-s.stamp)/1000,seconds=Math.min(away,REST);
+  s.stamp=now;let day=Math.floor((now-s.first)/86400000);
+  if(day>s.days){s.days=day;s.ads=0;s.visits=0}
+  return {income:elapse(s,seconds),seconds,away}
+ }
+ function work(s){
+  if(s.visits>=6)return false;
+  const amount=round(580*(1+s.script));s.visits++;earn(s,amount,'接单 · 修复程序');update(s);return true
+ }
+ function daily(s){
+  const k=s.dayClaims.length;let next=k%6;
+  let ok=s.deals.some(p=>p.attrs[next]>=([65,60,38,62,58,54][next]));
+  return {k,next,ok,threshold:[65,60,38,62,58,54][next],ready:!s.dayClaims.includes(s.days)&&k<30&&ok,prize:1000+Math.min(280000,round(totals(s).net*.35))}
+ }
+ function stamp(s){let d=daily(s);if(!d.ready)return false;s.dayClaims.push(s.days);earn(s,d.prize,'街区委托 · '+EVENTS[d.next]);update(s);return true}
+ function benefit(s,choice){
+  if(s.ads>=2||!['ticket','bonus'].includes(choice))return false;
+  if(choice==='ticket'){if(s.tickets>=5)return false;s.tickets++}
+  else{let n=Math.floor(totals(s).net*.08);if(!n)return false;earn(s,n,'自选补给')}
+  s.ads++;update(s);return true
+ }
+ return {Town,Market,adminFee,pooled,newGame,gen,draw,refresh,listed,reserve,bill,ask,best,quote,totals,value,idx,worth,goalStats,thresholds,update,claim,acquire,remove,improve,upgrade,plan,builder,begin,sellEstimate,deliver,elapse,sync,work,tickCost,stamp,daily,benefit,own,record,REST,log,earn}
+})();
+// 0.6. A lead always costs money. Only the signed pair generates rental income.
+// Permanent, global career. Every reward has a monotonic source; no counter advances on reload.
+const Growth=(()=>{
+ const gates=[0,60,120,205,290,385,490,605,735,880,1045,1240,1470,1735,2035,2360,2720,3110,3540,3940];
+ const slot=['房源','人脉','议价'],tool=['勘房镜','名片夹','签字笔'],grade=['朴素','精良','稀有','典藏','传世'];
+ const milestones=[
+  ['领到钥匙','签下第一单',1,0,1],['老街熟客','同时在租 2 套',2,1,1],['一锤定音','谈下折扣并签约',1,2,1],
+  ['点亮门廊','完成 3 次装修',3,0,1],['一街灯火','同时在租 4 套',4,1,1],['好眼光','首次捡漏入册',1,2,1],
+  ['私人业主','购入产权房',1,0,2],['隔城知己','在两座城市签约',2,1,2],['备齐图纸','收录 8 种建筑',8,2,1],
+  ['收藏家','获得典藏及以上建筑',1,0,2],['街区主理人','同时在租 15 套',15,1,2],['海外安家','买下纽约产权房',1,2,1],
+  ['建筑师','交付首个开发项目',1,0,2],['五城之约','在五座城市签约',5,1,2],['全景图册','收录 16 种建筑',16,2,1]
+ ];
+ const stats=s=>[s.signed,s.biz.record,+(s.town.saved>0),s.refits,s.biz.record,s.folio.wins,s.owned.length,s.cities.length,Object.keys(s.types).length,+Object.values(s.types).some(x=>x>=3),s.biz.record,+s.owned.includes(4),s.delivered.length,s.cities.length,Object.keys(s.types).length];
+ const level=s=>gates.filter(n=>(s.growth?.xp||0)>=n).length;
+ const active=s=>!!s.signed&&s.biz.record>=2&&level(s)>=3;
+ function roll(s,id){
+  const u=Market.mix(s.folio.seed^Math.imul(id,7723871)),v=Market.mix(u^3481),a=u%100;
+  const kind=((id-1)%3+Market.mix(s.folio.seed)%3)%3,extra=(kind+1+((v>>>5)%2))%3;
+  const r=Math.min(id<4?2:id<9?3:4,a<4?4:a<15?3:a<38?2:a<76?1:0);
+  const points=[0,0,0];points[kind]=[2,3,5,7,9][r];points[extra]=1+Math.floor(r/2)+(v%2);
+  return {id,kind,extra,r,points}
+ }
+ function tick(s){
+  const g=s.growth??={xp:0,done:[],bag:[],worn:[0,0,0],drops:0,seen:0};
+  if(!s.signed)return;
+  const a=stats(s);milestones.forEach((m,i)=>{if(a[i]>=m[2]&&!g.done.includes(i))g.done.push(i)});
+  const n=Math.min(200,s.biz.record);
+  const xp=34*Math.min(10,n)+12*Math.max(0,n-10)+12*a[8]+10*Math.min(24,s.refits)+20*g.done.length+
+   24*Math.max(0,a[7]-1)+36*Math.min(12,s.delivered.length)+Math.floor(36*Math.log10(1+s.earned/1000));
+  g.xp=Math.max(g.xp,Math.min(gates.at(-1),xp));
+  if(!active(s))return;
+  const count=Math.min(72,level(s)-2+Math.max(0,g.done.length-3)+Math.floor(n/4));
+  while(g.drops<count){
+   const t=roll(s,++g.drops),k=t.kind;
+   g.bag.unshift(t.id);if(!g.worn[k])g.worn[k]=t.id;
+   const items=g.bag.map(i=>roll(s,i)).filter(q=>q.kind===k&&q.id!==g.worn[k]).sort((a,b)=>a.r-b.r||a.points[a.extra]-b.points[b.extra]||a.id-b.id);
+   if(items.length>5)g.bag.splice(g.bag.indexOf(items[0].id),1)
+  }
+ }
+ function equip(s,id){
+  const g=s.growth;if(!active(s)||!g.bag.includes(id))return false;
+  const k=roll(s,id).kind;g.worn[k]=g.worn[k]===id?0:id;return true
+ }
+ function boost(s){
+  let badge=[0,0,0],gear=[0,0,0],lv=[0,0,0],g=s.growth;
+  if(g&&s.signed){
+   const n=level(s)-1;lv=[Math.ceil(n*.6),Math.ceil(n*.6),Math.floor(n/3)];
+   for(const i of g.done){const m=milestones[i];badge[m[3]]+=m[4]}
+   if(active(s))for(const id of g.worn)if(id)roll(s,id).points.forEach((v,k)=>gear[k]+=v)
+  }
+  const cap=[30,30,14],total=cap.map((x,i)=>Math.min(x,badge[i]+gear[i]+lv[i]));
+  return {badge,gear,lv,cap,total}
+ }
+ const bids=(s,p)=>OWNER_TALK[Town.host(p)][2].map((v,i)=>v+Math.round(boost(s).total[2]*[1,.65,.35][i]));
+ // Reallocate basis points only to open tiers, before pity. Never convert a zero into a nonzero weight.
+ function apply(s,b,k){
+  if(k<0||!s.signed)return;
+  const bonus=boost(s).total[k===1?1:0];
+  let price=0;
+  for(let i=2;i<5;i++){const d=Math.round(b[i]*bonus/100);price+=d;b[i]+=d}
+  b[0]-=price;if(b[0]<0){b[1]+=b[0];b[0]=0}
+ }
+ function valid(s){
+  let g=s.growth;if(g===undefined)return true;
+  const n=(x,b)=>Number.isSafeInteger(x)&&x>=0&&x<=b,list=(a,m)=>Array.isArray(a)&&a.length<=m&&new Set(a).size===a.length;
+  if(!g||!n(g.xp,gates.at(-1))||!n(g.drops,72)||!n(g.seen,g.drops)||!list(g.done,milestones.length)||!list(g.bag,18)||!Array.isArray(g.worn)||g.worn.length!==3)return false;
+  return g.done.every(i=>n(i,milestones.length-1))&&g.bag.every(i=>i>0&&n(i,g.drops))&&g.worn.every((id,i)=>id===0||g.bag.includes(id)&&roll(s,id).kind===i)
+ }
+ return {milestones,slot,tool,grade,gates,level,active,tick,roll,equip,stats,boost,bids,apply,valid}
+})();
+
+const Venture=(()=>{
+ const channels=['朋友介绍','网上发广告','中间商引荐'];
+ // Simultaneously rented units. Renewing, cycling or buying leads never counts.
+ const levels=[0,1,2,4,8,15,30];
+ // Per 10,000 draws. Each row stores good / rare / collection / legendary.
+ const pools=[
+  [[600,0,0,0],[1600,0,0,0],[3800,0,0,0]],
+  [[1050,20,0,0],[2300,60,0,0],[4300,150,0,0]],
+  [[1550,100,0,0],[2800,300,0,0],[4400,700,0,0]],
+  [[2050,190,10,0],[3100,650,50,0],[4350,1450,150,0]],
+  [[2350,314,35,1],[3450,1042,150,8],[4150,2255,410,35]],
+  [[2600,429,68,3],[3650,1490,285,25],[3950,3150,750,100]],
+  [[2800,500,90,10],[3800,1800,440,60],[3700,3500,1250,250]]
+ ];
+ const rank=s=>levels.filter(n=>n<=(s.biz?.record??0)).length-1;
+ const floor=s=>[1,1,2,2,3,3,3][rank(s)];
+ const weights=(s,j,k=-1)=>{
+  const a=pools[rank(s)][j],b=[10000-a.reduce((x,y)=>x+y,0),...a];
+  Growth.apply(s,b,k);
+  if(s.biz.pity[k]>=7){const lo=floor(s);for(let i=0;i<lo;i++){b[lo]+=b[i];b[i]=0}}
+  return b
+ };
+ const rate=(s,k,j)=>{const a=weights(s,j,k),n=rank(s)===0?1:2;return [n,a.slice(n).reduce((x,y)=>x+y,0)/100]};
+ const units=s=>s.deals.reduce((n,h)=>n+h.units,0);
+ const init=s=>{s.biz.record=Math.max(s.biz.record||0,units(s));Growth.tick(s);return s};
+ const costs=[[100,400,1200],[80,320,960],[400,1500,4500]];
+ const roles=['烘焙师','平面设计师','外派工程师','古董商','景观设计师','咖啡师','摄影师','独立编剧','调音师','策展人','家具设计师','插画师'];
+ const enter=s=>{
+  if(s.biz)return init(s);
+  const prev=!!(s.signed||s.owned.length||s.jobs.length);
+  s.biz={people:[],seq:0,paid:0,counts:[0,0,0],pity:[0,0,0],dry:0,permit:!!(s.owned.length||s.trial||s.subbed>=2&&s.earned>=1000),legacy:prev,lesson:false};
+  // Keep booked homes and actual contracts, never turn a legacy free refresh into a paid reward.
+  s.offers=CITY.map(()=>[]);s.city=prev&&s.peak>=CITY[s.city].open?s.city:0;
+  for(const h of s.deals)if(h.guest!=null){
+   const n=h.guest,contact={id:++s.biz.seq,n,face:n,c:h.c,r:1,f:NEIGHBORS[n][2][0],name:NEIGHBORS[n][0],job:NEIGHBORS[n][1],legacy:true};
+   h.client=contact;s.biz.people.push(contact)
+  }
+  return init(s)
+ };
+ const start=(seed=Date.now(),time=Date.now())=>enter(Engine.newGame(seed,time));
+ const permit=s=>s.biz.permit||s.trial;
+ function tick(s){if(s.biz)init(s);if(s.biz&&(s.owned.length||s.subbed>=2&&s.earned>=1000))s.biz.permit=true}
+ const pool=(s,c=s.city)=>s.biz.people.filter(x=>x.c===c),host=(s,id)=>s.deals.find(h=>h.client?.id===id),idle=(s,c=s.city)=>pool(s,c).filter(x=>!host(s,x.id));
+ function available(s){return Engine.listed(s).filter(p=>p.kind==='sub'||permit(s))}
+ const money=(s,k,j)=>Math.round(costs[k][j]*[1,3,9,14,26][s.city]);
+ const discount=(s,j)=>j===2?[0,0,15,30,40,45,45][rank(s)]:0;
+ function fee(s,k,j){
+  if(![0,1,2].includes(k)||![0,1,2].includes(j)||k===2&&!permit(s)||s.peak<CITY[s.city].open)return 0;
+  return Math.round(money(s,k,j)*(1-discount(s,j)/100))
+ }
+ function reserve(s,k){
+  if(s.deals.length||s.city!==0)return 0;
+  const prices=available(s).filter(p=>p.kind==='sub').map(p=>Engine.ask(s,p));
+  return Math.min(7900,...prices)+(k!==1&&!idle(s).length?80:0)+(k!==0&&!prices.length?100:0)
+ }
+ function reason(s,k,j){
+  const n=fee(s,k,j);if(!n)return '尚未开放';
+  if(s.money<n)return '还差 ¥'+Math.ceil(n-s.money).toLocaleString('en-US');
+  if(s.money<n+reserve(s,k))return '预留首单签约金';
+  if(k===1&&idle(s).length>=12)return '待配对人脉已满';
+  if(k!==1&&s.offers[s.city].length>=12)return '房源簿已满';
+  return ''
+ }
+ function rand(s,max){s.seed=Market.mix(s.seed+1753927)||3;return Math.floor(s.seed/4294967296*max)}
+ function quality(s,k,j){
+   let v=rand(s,10000),r=weights(s,j,k).findIndex(x=>(v-=x)<0);
+   s.biz.pity[k]=r>=floor(s)?0:s.biz.pity[k]+1;return r
+ }
+ const premium=x=>[15,25,40,58,80][x.r];
+ const fit=(p,x)=>p.attrs[x.f]>=70;
+ const extra=(p,x)=>x.legacy?Town.bonus(p,x.n):Math.round(p.base*(premium(x)+(fit(p,x)?25:0))/1000);
+ function contact(s,r,j){
+   const b=s.biz,c=s.city,ns=[3*c,3*c+1,3*c+2].filter(i=>!b.people.some(x=>x.n===i)&&!s.town.replies[i]);
+   const n=ns.length?ns[rand(s,ns.length)]:-1,id=++b.seq,face=n<0?rand(s,15):n;
+   const pick=a=>a[rand(s,a.length)];
+   const name=n<0?pick('林汪梁谢苏阮钱陈谭李房朱冯钟白周顾沈吴许')+pick('心言书听晓晨思沐乐知亦子云远映嘉雪文')+pick('月乐轩禾林言青夏云山安宁周清然星白锦'):NEIGHBORS[n][0];
+   return {id,n,c,r,j,face,name,job:n<0?pick(roles):NEIGHBORS[n][1],f:n<0?rand(s,6):NEIGHBORS[n][2][rand(s,2)*2]}
+ }
+ function search(s,k,j){
+   if(reason(s,k,j))return null;
+   const cost=fee(s,k,j),b=s.biz;
+   s.money-=cost;s.spent+=cost;b.paid+=cost;b.counts[k]++;
+   Engine.log(s,channels[j]+' · '+['找房','找人','找产权'][k],-cost);
+   const c=s.city,r=quality(s,k,j);let item;
+   if(k===1){item=contact(s,r,j);b.people.unshift(item)}
+   else{
+    const lv=rank(s),poor=k===0&&(lv===0||lv===1&&r===0||lv===2&&r===0&&rand(s,100)<35);
+    const types=k===0?(poor?[0,1]:lv===1?[0,1,3]:r===4?[9,10,11,12]:r===3?[2,4,6,9]:[0,1,2,3,4]):[0,2,3,4,5,6,7,8,9,10,11,12,13,14,15].filter(t=>t<=[4,4,4,9,12,15,15][lv]);
+    const selection=k===2&&r>=3?types.filter(t=>t>=(r===4?9:5)):types;
+    let t=selection[rand(s,selection.length)];
+    if(k===2&&b.dry===4&&r<3)t=0;
+    item=Engine.gen(s,c,t,k===2?'own':'sub',rand(s,9),r);item.channel=j;
+    if(k===0){
+      if(poor){
+       item.starter=true;
+       item.name=CITY[c].stems[item.slot]+(item.t?'老公房':'旧屋');
+       item.attrs=item.attrs.map((v,i)=>Math.max(15,v-[4,16,8,12,13,10][i]));
+       item.tags=r===1?item.tags.filter(t=>t<6):[];
+       item.price=Math.round(item.price*.88/10)*10;
+       item.mode=Engine.best(item)
+      }
+      item.price=Math.min(item.price,Math.round(7900*CITY[c].diff));
+      if(!s.subbed)item.price=Math.min(item.price,6500);
+    }else{
+     if(b.dry===4||rand(s,100)<[6,13,24][j]){
+       item.urgent=true;item.price=Math.round(Market.fair(s,item)*(.735+rand(s,61)/1000)/100)*100
+     }
+     // Old correspondence deeds now appear only as a paid ownership search result.
+     const left=[3*c,3*c+1,3*c+2].filter(i=>!s.town.replies[i]&&types.includes(NEIGHBORS[i][6]));
+     if(!item.urgent&&Town.local(s,c)>=3&&left.length&&rand(s,100)<20){
+       const n=left[rand(s,left.length)],a=NEIGHBORS[n];
+       item=Engine.gen(s,c,a[6],'own',6+n%3,r);
+       Object.assign(item,{name:a[5],room:101+100*(n%3)+n,area:a[7],price:Math.round(a[8]*.88),app:a[8],base:Math.round(a[8]*CITY[c].yield*TYPE[a[6]][4]*(1+r*.04)/12),urgent:false,signature:n,channel:j});
+       s.town.time[n]=GUEST_WAIT[c];s.town.replies[n]=1;s.town.leads.unshift(item)
+     }
+     b.dry=item.urgent?0:b.dry+1
+    }
+    if(r>=3){
+      for(let i=0;i<r-2;i++)item.tags[i]=item.tags[i]%6+6;
+      item.tags.sort((a,b)=>(a>=6)-(b>=6));
+      item.mode=Engine.best(item)
+    }
+    if(item.signature==null)s.offers[c].unshift(item)
+   }
+   Engine.update(s);return item
+ }
+ function assign(p,x){
+   p.client=x;
+   if(x.n>=0)p.guest=x.n;else delete p.guest;
+   return p
+ }
+ function link(s,id,cid){
+  const p=s.deals.find(h=>h.id===id),x=s.biz.people.find(a=>a.id===cid);
+  if(!p||!x||p.c!==x.c||host(s,cid))return false;
+  assign(p,x);Engine.update(s);return true
+ }
+ function drop(s,k,id){
+  const list=k===1?s.biz.people:s.offers[s.city],a=list.findIndex(v=>v.id===id&&v.c===s.city);
+  if(a<0||k===1&&(host(s,id)||list[a].legacy))return false;
+  if(!s.deals.length&&k!==1&&s.money<8100&&!list.some((p,i)=>i!==a&&p.kind==='sub'&&Engine.ask(s,p)+80<=s.money))return false;
+  list.splice(a,1);return true
+ }
+ function validate(s){
+  const b=s.biz;if(b===undefined)return s.growth===undefined;if(!Growth.valid(s))return false;
+  const nat=(v,l=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=0&&v<=l;
+  const txt=v=>typeof v==='string'&&v.length<=40&&!/[<>]/.test(v),arr=(a,n)=>Array.isArray(a)&&a.length===3&&a.every(x=>nat(x,n));
+  if(!b||b.record!==undefined&&(!nat(b.record)||b.record<units(s))||!nat(b.seq)||!nat(b.paid)||!arr(b.counts)||!arr(b.pity,7)||!nat(b.dry,4)||!Array.isArray(b.people)||typeof b.permit!=='boolean'||typeof b.lesson!=='boolean'||typeof b.legacy!=='boolean')return false;
+  const idx=new Map(),taken=new Set(),named=new Set();
+  for(let x of b.people){
+    if(!nat(x.id,b.seq)||!x.id||idx.has(x.id)||!nat(x.r,4)||!nat(x.c,4)||!nat(x.face,14)||!nat(x.f,5)||!(x.n===-1||nat(x.n,14)&&Town.city(x.n)===x.c&&!named.has(x.n))||!txt(x.job)||!txt(x.name)||x.legacy&&x.n<0)return false;
+    idx.set(x.id,x);named.add(x.n)
+  }
+  for(let p of s.deals)if(p.client){
+    let x=p.client;if(!idx.has(x.id)||JSON.stringify(idx.get(x.id))!==JSON.stringify(x)||x.c!==p.c||taken.has(x.id)||(p.guest??-1)!==x.n)return false;
+    taken.add(x.id)
+  }
+  return ![...s.offers.flat(),...s.saved,...s.town.leads,...s.jobs.map(j=>j.home)].some(p=>p.client)
+ }
+ return {enter,start,levels,rank,floor,rate,units,channels,weights,premium,fit,extra,available,pool,host,idle,permit,fee,discount,reason,search,assign,link,drop,validate,tick}
+})();
+
+if(typeof module!=='undefined'&&module.exports)module.exports={Engine,Venture,Growth,CITY,TYPE,GOALS,PLANS,PERMITS};

@@ -1,0 +1,13 @@
+/dist/
+/web-dist/
+/game.zip
+/services.local.json
+.env
+.env.*
+*.log
+node_modules/
+__pycache__/
+*.py[cod]
+.DS_Store
+/work/qa/
+*.save.json
