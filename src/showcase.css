@@ -107,7 +107,7 @@ dialog::backdrop{background:#322d2282;backdrop-filter:blur(4px)}.sheetHead h2{fo
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .fullModel:has(.room:not(.court)){mix-blend-mode:multiply}
 .tile.room:not(.court){filter:brightness(1.08)}.tile.room:not(.renew,.court){background-position:var(--x) var(--hy)}
-.fixture{display:inline-block;flex:none;width:clamp(35px,5vw,48px);aspect-ratio:1;background:url("SPRITE_fixtures") var(--fx) var(--fy)/300% 200% no-repeat;mix-blend-mode:multiply}
+.fixture{display:inline-block;flex:none;width:clamp(35px,5vw,48px);aspect-ratio:1;vertical-align:middle}
 .workMark .fixture{width:clamp(54px,18vw,103px)}
 .refitPick{padding:5px 7px;gap:6px}
 .refitPick>span:not(.fixture){line-height:1.36;min-width:0}

@@ -72,7 +72,8 @@ const District=(()=>{
   return {mesh:m.seal(),h,pins}
  }
  function gesture(el,v,request,tap){
-  let fingers=new Map(),travel=0,last=0;
+  const initial={...v};
+  let fingers=new Map(),travel=0,last=-Infinity;
   const pair=()=>{let [a,b]=fingers.values();return [(a.x+b.x)/2,(a.y+b.y)/2,Math.hypot(a.x-b.x,a.y-b.y)]};
   el.onpointerdown=e=>{
    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});el.setPointerCapture(e.pointerId);travel=fingers.size>1?100:0
@@ -86,7 +87,8 @@ const District=(()=>{
     if(tap){v.x+=q[0]-p[0];v.y+=q[1]-p[1]}
    }else if(travel>3){
     if(tap&&(v.move||e.shiftKey)){v.x+=dx;v.y+=dy}
-    else{v.yaw+=dx*.009;v.pitch=clip(v.pitch+dy*.005,tap?.27:.09,1.39)}
+    else{// Screen X = x*cos(yaw) - y*sin(yaw). A point on the near face has negative yaw derivative.
+     v.yaw-=dx*.009;v.pitch=clip(v.pitch+dy*.005,tap?.27:.09,1.39)}
    }
    request(true)
   };
@@ -95,7 +97,7 @@ const District=(()=>{
    if(!fingers.size){
     if(travel<7&&e.type==='pointerup'){
      if(tap)tap(e.offsetX,e.offsetY);
-     else if(performance.now()-last<320){v.zoom=1;v.yaw=.61;v.pitch=.47}
+     else if(performance.now()-last<320){Object.assign(v,initial)}
      last=performance.now()
     }
     request(false)
@@ -145,7 +147,7 @@ const District=(()=>{
   if(x==='home')reset();
   if(x==='up'||x==='down')view.zoom=clip(view.zoom*(x==='up'?1.28:1/1.28),.66,4.6);
   if(x==='pan'){view.move=!view.move;$('pan6').textContent=view.move?'平移':'旋转'}
-  if(x==='left'||x==='right')view.yaw+=x==='left'?-.44:.44;
+  if(x==='left'||x==='right')view.yaw+=x==='left'?.44:-.44;
   if(x==='next'||x==='prev'){const pages=[...new Set(s.deals.filter(p=>p.c===city).map(p=>Math.floor(p.land6/plans[city].plots.length)))].sort((a,b)=>a-b);block=pages[pages.indexOf(block)+(x==='next'?1:-1)]??block;focus=0;reset();update(s)}
   if($('pan6'))$('pan6').textContent=view.move?'平移':'旋转';
   redraw(fast)
@@ -177,7 +179,27 @@ const District=(()=>{
   $('pointer6').dataset.do='manage:'+focus;redraw(false)
  }
  // Share geometry across identical thumbnails. Visible large canvases remain interactive.
- const cache=new Map();
+ const cache=new Map(),propCache=new Map(),icons=new Map();
+ function drawProp(el){
+  if(!el.isConnected||!el.clientWidth)return;
+  const key=el.dataset.prop,large=el.classList.contains('turn7');
+  if(!propCache.has(key))propCache.set(key,Props.create(...key.split(',').map(Number)));
+  const {data,yaw,pitch,mid,span}=propCache.get(key),v={yaw,pitch,zoom:1};
+  let pending=0;
+  const render=()=>{
+   pending=0;if(!el.isConnected)return;
+   const size=large?Math.min(480,Math.ceil(el.clientWidth*min(devicePixelRatio||1,2.5))):136;
+   if(el.width!==size)el.width=el.height=size;
+   if(!large&&icons.has(key)){el.getContext('2d').drawImage(icons.get(key),0,0);return}
+   Mini.paint(el,data,{...v,scale:size*v.zoom/span,mid});
+   if(!large){
+    const tile=document.createElement('canvas');tile.width=tile.height=size;
+    tile.getContext('2d').drawImage(el,0,0);icons.set(key,tile)
+   }
+  };
+  if(large)gesture(el,v,()=>{if(!pending)pending=requestAnimationFrame(render)});
+  render()
+ }
  function drawHome(el){
   if(!el.isConnected||!el.clientWidth)return;
   const key=el.dataset.shape;
@@ -189,6 +211,7 @@ const District=(()=>{
   const {h,data}=cache.get(key);
   const interactive=el.matches('.house5,.tower5,.sampleModel5,.smallModel,.showroom,.print,.hero');
   const v={yaw:.61,pitch:h>14?.36:.47,zoom:1};
+  if(el.closest('.bench7')&&refitCamera)Object.assign(v,refitCamera);
   let frame=0;
   function paintHome(){
    frame=0;if(!el.isConnected)return;
@@ -197,11 +220,14 @@ const District=(()=>{
    if(el.width!==side||el.height!==side)el.width=el.height=side;
    Mini.paint(el,data,{...v,scale:v.zoom*side/max(14.65,h*cos(v.pitch)+13*sin(v.pitch)+.7),mid:h*.45})
   }
-  if(interactive){el.classList.add('spin6');gesture(el,v,()=>{if(!frame)frame=requestAnimationFrame(paintHome)})}
+  if(interactive){el.classList.add('spin6');gesture(el,v,()=>{if(el.closest('.bench7'))refitCamera={...v};if(!frame)frame=requestAnimationFrame(paintHome)})}
   paintHome()
  }
  const observe=new IntersectionObserver(entries=>{for(const x of entries)if(x.isIntersecting){observe.unobserve(x.target);drawHome(x.target)}},{rootMargin:'100px'});
  function models(){
+  for(const el of document.querySelectorAll('canvas[data-prop]:not([data-ready])')){
+   el.dataset.ready='1';requestAnimationFrame(()=>drawProp(el))
+  }
   for(const el of document.querySelectorAll('canvas.geo6:not([data-ready])')){
    el.dataset.ready='1';
    if(el.matches('.tower5,.house5,.smallModel,.sampleModel5,.showroom,.hero,.print'))requestAnimationFrame(()=>drawHome(el));else observe.observe(el)

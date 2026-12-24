@@ -188,7 +188,7 @@ function settings(){
  <input id="importFile" hidden type="file" accept=".json,application/json">
  ${E.builder(s)&&!s.biz.lesson||s.trial?`<hr><h3>${s.trial?'沙盘时间':'开发商沙盘'}</h3>${note(s.trial?'可快进模拟经营。此档不会上传云端、提交榜单或触发广告。':'保留经营进度，另开沙盘试建项目和快进。')}
  <div class="row wrap">${s.trial?btn('advance:1','快进 1 小时')+btn('advance:12','快进 12 小时')+btn('advance:24','快进 1 天')+btn('return','回到常规经营','primary'):btn('sandbox','进入开发商沙盘')}</div>`:''}
- <hr>${flex(btn('credits','地图与制作说明','plain'),s.biz.lesson?btn('return','结束体验'):btn('reset','重新开局','plain accent'))}`,'房产大亨　/　V 0.6.0');
+ <hr>${flex(btn('credits','地图与制作说明','plain'),s.biz.lesson?btn('return','结束体验'):btn('reset','重新开局','plain accent'))}`,'房产大亨　/　V 0.7.0');
  $('importFile').onchange=async e=>{
   let f=e.target.files[0];if(!f)return;
   try{if(f.size>8e6)throw Error();let o=JSON.parse(await f.text());if(!P.valid(o))throw Error();snapshot=o;delete snapshot.demo6;snapshot.trial=true;if(snapshot.biz)snapshot.biz.lesson=false;openPage('restore','file')}catch{toast('备份格式不符合当前版本')}
@@ -210,9 +210,9 @@ function restore(kind){
 }
 function reset(){panel('重新开局',note('这会清除当前'+(s.trial?'沙盘':'常规经营')+'的所有本地进度。另一个档位会保留。可先在设置中导出备份。'),'请确认',btn('back','保留进度')+btn('restart','清除并重开','danger'))}
 function away(income,seconds){panel('欢迎回来',`<h3>离开期间，租金已入账</h3><div class="stats">${metric('结算时长',until(seconds))}${metric('到账净租金',cash(income))}${metric('当前现金',cash(s.money))}</div>${note('离线最多累计 16 小时。施工队也按实际结算时长推进工程。')}`,'自动经营',btn('close','回到街区','primary'))}
-const renderers={career,gear6,guide,other,contacts,neighbors:contacts,seek4,human,pick4,choose:id=>pick4(id,true),receipt4,leave4,swap4,relic,affix,trends,deed,theatre,assetList,club,proposal,collection,negotiate,typeview,letter,market,assets,book,cities,view:view4,manage:id=>detail(id,true),improve,sell,build,start,deliver,album,rank,daily,settings,credits,odds,sandbox,reset,climate,cloud,restore,away};
+const renderers={career,gear6,loadouts7,complete7,guide,other,contacts,neighbors:contacts,seek4,human,pick4,choose:id=>pick4(id,true),receipt4,leave4,swap4,relic,affix,trends,deed,theatre,assetList,club,proposal,collection,negotiate,typeview,letter,market,assets,book,cities,view:view4,manage:id=>detail(id,true),improve,sell,build,start,deliver,album,rank,daily,settings,credits,odds,sandbox,reset,climate,cloud,restore,away};
 function swap(next){
- s=V.enter(next);contactList=contactPage=0;document.body.classList.add('tour');candidate=target=0;receipt=null;tab='types';featured=0;sheetIndex=0;soldSnapshot=null;searchMode=0;highlight=[];trackCash=-1;oldDelivery='';historyTime=Date.now();E.sync(s);E.update(s);P.save(s);layer='offer';marketFilter='all';cityFilter=-1;page=0;closePage();mount();P.sync(s)
+ s=V.enter(next);contactList=contactPage=0;document.body.classList.add('tour');candidate=target=0;receipt=null;workReceipt=null;refitCamera=null;tab='types';featured=0;sheetIndex=0;soldSnapshot=null;searchMode=0;highlight=[];trackCash=-1;oldDelivery='';historyTime=Date.now();E.sync(s);E.update(s);P.save(s);layer='offer';marketFilter='all';cityFilter=-1;page=0;closePage();mount();P.sync(s)
 }
 function makeTrial(){
  let a=E.newGame(Date.now(),Date.now(),true);a.money=300000000;a.city=4;a.peak=a.money;a.month=141;a.log=[];E.log(a,'沙盘启动资金',a.money);
@@ -225,13 +225,11 @@ async function action(cmd){
  if(k==='cities'&&!s.owned.length){openPage('guide');return}
  if(k==='district'||k==='tour'||k==='home'){closePage();District.control('home');return}
  if(k==='career'){openPage('career');return}
- if(k==='gear6'){if(screenName==='gear6')go('gear6',id);else openPage('gear6',id);return}
- if(k==='wear6'){if(screenName==='gear6'&&G.equip(s,id)){P.save(s);refresh();toast('加成已更新')}return}
+ if(showing&&k!=='skip5')return;
+ if(gearCommand7(k,id)||workCommand7(k,id,y))return;
  if(handle4(k,id,y))return;
  if(k==='listPage'){sheetIndex+=id;refresh(false);return}
  if(k==='albumPage'){albumIndex+=id;refresh(false);return}
- if(k==='tryfit'){refitChoice=id;refresh();return}
- if(k==='improve')refitChoice=-1;
  if(townAction(k,id,y))return;
  if(k==='close'||k==='home')return closePage();
  if(k==='back')return back();
@@ -263,12 +261,6 @@ async function action(cmd){
 
  if(k==='save'){if(s.saved.some(h=>h.id===id)&&s.offers[s.city].length>=12)return toast('请先腾出一个房源位');if(!E.reserve(s,id))return toast('最多收藏 3 套，请先取消一套');commit('收藏状态已更新','');refresh();return}
 
- if(k==='up'){
-  if(!E.upgrade(s,id,+y))return toast('装修位已用完或余额不足');const h=s.deals.find(h=>h.id===id);mode=h.mode;refitChoice=-1;featured=id;
-  if(prev.at(-1)?.[0]==='receipt4'){prev=[];go('manage',id)}
-  else if(prev.length)back();else go('manage',id);
-  commit(M.works[+y]+'已装好 · 月净租 '+cash(E.bill(h).net),'new');return
- }
  if(k==='dispose'){if(E.remove(s,id)){if(!s.deals.length&&s.money<8100&&s.city!==0){s.city=0;District.init(0,s.weather)}closePage();commit('结清成功，资金已到账')}return}
  if(k==='ground'){if(E.begin(s,id)){back();commit('施工队已进场','new')}else toast('暂时无法开工');return}
  if(k==='handover'){if(E.deliver(s,id,+$('share').value)){back();commit('交付完成，租售已结算','new')}return}
@@ -322,9 +314,10 @@ function accrue(explain=false){
    renderAt=Date.now()
  }
 }
-let offline=E.sync(s);E.update(s);P.save(s);mount();P.sync(s);
-if(offline.seconds>120&&offline.income>1)openPage('away',offline.income,offline.seconds);
-enterDraw5();window.addEventListener('hashchange',enterDraw5);
+const directPreview=['#gear','#renovate','#city'].includes(location.hash);
+let offline=E.sync(s);E.update(s);if(!directPreview){P.save(s);P.sync(s)}mount();
+if(!directPreview&&offline.seconds>120&&offline.income>1)openPage('away',offline.income,offline.seconds);
+enterDraw5(directPreview);window.addEventListener('hashchange',enterDraw5);
 setInterval(()=>{if(!document.hidden)accrue()},750);
 setInterval(()=>P.save(s),10000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)P.save(s);else{accrue(true);P.save(s)}});

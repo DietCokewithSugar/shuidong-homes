@@ -50,12 +50,12 @@ function preference5(p,x){
  const text=V.fit(p,x)?'契合加租 +2.5%':can?'装「'+M.works[k]+'」可加租 2.5%':'未契合 · 仍有租客溢价';
  return '<div class="match5">'+esc(x.name)+'喜欢'+TRAITS[k]+' · '+v+' / 70　'+text+'</div>'
 }
-function profile5(p,x=null){
+function profile5(p,x=null,hideHint=false){
  return `<div class="profile5"><div class="modelColumn5">${house(p,'house5')}<small>拖动旋转 · 双指缩放</small></div>${radar5(p,x?.f??-1)}</div>
  <div class="propHead5">${rarityStamp(p)}<strong>${homeType(p)} · ${p.area}㎡</strong>${p.units>1?badge(p.units+' 套'):''}
  ${btn('playback:'+p.id,ico('refresh')+'回放','playback5')}</div>
  ${p.tags.length?'<div class="propTags5">'+sealTags(p)+'</div>':''}
- ${preference5(p,x)}`
+ ${hideHint?"":preference5(p,x)}`
 }
 function openingSparks(r){
  const count=[0,7,16,28,42][r];
@@ -141,9 +141,39 @@ function sample5(k,r){
  const demo=k===1?{name:'许禾',job:'绘本画师',r,face:1,f:4}:{t:[0,3,9,10,15][r],lv:0,starter:!r,r,name:['下塘旧屋','沿街阁楼','栖霞里','枫庭别院','云端公馆'][r],room:[102,306,308,701,3601][r],area:[22,45,165,245,540][r],tags:[[],[1],[7],[5,10],[6,10,11]][r]};
  perform5(demo,k,true)
 }
-function enterDraw5(){
+// Previewing a model keeps the running game in memory, even when the browser
+// limits storage. The preview never occupies the main, lesson or sandbox slot.
+let beforeDemo7=null;
+function restoreDemo7(){
+ const snapshot=beforeDemo7;
+ beforeDemo7=null;
+ const disk=P.load(!!snapshot?.trial);
+ const main=snapshot&&(!disk||snapshot.stamp>=disk.stamp||snapshot.biz.lesson)?snapshot:disk;
+ if(main)swap(main);else toast('暂时无法读取原档，请刷新重试')
+}
+function enterDraw5(initial=false){
  if(showing)return;
- if(location.hash==='#city'){P.save(s);preview6();try{history.replaceState(null,'',location.pathname+location.search)}catch{}return}
+ const demo=location.hash;
+ if(['#gear','#renovate','#city'].includes(demo)){
+  if(!s.demo6){
+   beforeDemo7=s;
+   if(initial!==true)P.save(s)
+  }
+  if(demo==='#renovate'){
+   const a=V.start(1098);a.demo6=true;a.biz.lesson=true;
+   const p=V.search(a,0,0),x=V.search(a,1,0);
+   E.acquire(a,p.id,E.best(p),x.id);while(E.claim(a)){}
+   swap(a);workCommand7('improve',p.id);openPage('improve',p.id)
+  }else{
+   preview6();
+   if(demo==='#gear'){
+    const best=s.growth.bag.map(id=>G.roll(s,id)).sort((a,b)=>b.r-a.r||a.kind-b.kind)[0];
+    openPage('gear6',best.kind,best.id)
+   }
+  }
+  try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+  return
+ }
  if(location.hash==='#first'){
   if(s.signed&&!s.biz.lesson&&!s.trial){P.save(s);const next=V.start();next.biz.lesson=true;swap(next)}
   try{history.replaceState(null,'',location.pathname+location.search)}catch{}

@@ -29,6 +29,7 @@ const Platform=(()=>{
     if(!has(p,'room area units app price base upstream',v=>nat(v))||!p.units||!p.price||!p.base||!p.app||!p.area||p.units>24)return false;
     if(!Market.validTags(p.tags)||!nat(p.renCost)||p.benchmark!=null&&(!nat(p.benchmark)||!p.benchmark)||p.urgent!=null&&typeof p.urgent!=='boolean'||p.registered!=null&&p.registered!==true)return false;
     if(!Array.isArray(p.ren)||new Set(p.ren).size!==p.ren.length||p.ren.length!==p.lv||p.ren.some(v=>!nat(v,5))||!Array.isArray(p.attrs)||p.attrs.length!==6||!p.attrs.every(v=>nat(v,100)))return false;
+    if(p.jobs7!==undefined&&(!Array.isArray(p.jobs7)||p.jobs7.length>p.lv||!p.jobs7.every((j,i)=>j&&j.k===p.ren[p.lv-p.jobs7.length+i]&&has(j,'cost before after',v=>nat(v)))))return false;
     if(own&&(!has(p,'start paid',money)||p.paid<=0||p.start>s.month||p.kind==='sub'&&!nat(p.deposit)))return false;
     return Number.isSafeInteger(Engine.bill(p).net)&&(!own||Engine.bill(p).net>0)
    };

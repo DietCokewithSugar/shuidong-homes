@@ -1,8 +1,8 @@
 <!doctype html><meta charset="utf-8"><title>设备预览</title>
 <style>body{margin:0;background:#eee;font:16px system-ui;display:flex;flex-wrap:wrap;gap:12px}iframe{background:white;border:0}aside{background:#fff;padding:8px;position:fixed;right:0;z-index:5;max-width:142px}button{font:inherit;padding:6px;margin:4px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:80vh;overflow:auto}</style>
-<iframe width="390" height="844" data-qa="play.html" title="电话"></iframe>
-<iframe width="360" height="640" data-qa="play.html" title="小屏"></iframe>
-<iframe width="320" height="588" data-qa="play.html" title="窄屏"></iframe>
+<iframe name="trial0" width="390" height="844" data-qa="play.html" title="电话"></iframe>
+<iframe name="trial1" width="360" height="640" data-qa="play.html" title="小屏"></iframe>
+<iframe name="trial2" width="320" height="588" data-qa="play.html" title="窄屏"></iframe>
 <aside><button onclick="check()">测量</button><button onclick="run()">回归</button><a href="/">桌面</a><pre id="log"></pre></aside>
 <script>
 const frames=Array.from(document.querySelectorAll('iframe')),out=document.querySelector('pre');
@@ -13,7 +13,7 @@ function check(){
  }).join('\n')
 }
 const wait=()=>new Promise(r=>setTimeout(r,28));
-frames.forEach((el,i)=>{el.name="trial"+i;el.src=el.dataset.qa});
+frames.forEach((el,i)=>{el.src=el.dataset.qa+"?device="+i});
 async function run(){
  out.textContent='';for(const el of frames){
  let d=el.contentDocument;
@@ -28,12 +28,29 @@ async function run(){
  await go('seek4:'+first);await go('roll4:'+first+':'+j);
  await go('seek4:'+(1-first));await go('roll4:'+(1-first)+':'+j);
  if(!first)await go('planPair:');
- if(!d.querySelector('.profile5 .radar5'))throw Error('找不到雷达图');await go('closeDeal:');await go('improve:');await go('tryfit:4');await go('up:');await close();
+ if(!d.querySelector('.profile5 .radar5'))throw Error('找不到雷达图');await go('closeDeal:');
+ if(!d.querySelector('[data-page=receipt4] .renter7')||!d.querySelector('.stamp7'))throw Error('缺少签约回执');
+ await go('improve:');await go('tryfit:4');await go('compare7:0');await go('compare7:1');
+ const rent=d.querySelector('.rise7 strong').textContent;
+ await go('up:');
+ if(d.querySelector('[data-page=complete7] .rise7 strong')?.textContent!==rent)throw Error('租金与预览不一致');
+ await go('done7:');if(!d.querySelector('.log7'))throw Error('没有装修记录');await close();
  await go('assets');await go('manage:');await go('playback:');await go('back');await go('assetList');await close();
  await go('album');await go('typeview:');await go('back');await go('gallery:affixes');await close();
  await go('contacts');await go('human:');await go('replayPerson:');await close();
  await go('seek4:1');await go('roll4:1:0');await go('seek4:0');await go('roll4:0:0');await go('negotiate:');await go('bid:');await go('closeDeal:');await close();
- await go('career');await go('gear6:');await go('wear6:');await close();await go('cam:up');await go('cam:home');await go('settings');await close();await go('other');await go('book');await close();await go('settings');await go('lesson');await go('return');if(!btn('assets'))throw Error('原档未恢复');
+ await go('career');await go('gear6:');if(!d.querySelector('.turn7')||d.querySelectorAll('.beltItem7').length!==3)throw Error('装备模型缺失');await go('wear6:');await go('wear6:');await close();await go('cam:up');await go('cam:home');await go('settings');await close();await go('other');await go('book');await close();await go('settings');if(btn('lesson'))await go('lesson');await go('return');if(!btn('assets'))throw Error('原档未恢复');
+ const income=()=>d.getElementById('income6').getAttribute('aria-label'),main=income();
+ if(!el.contentWindow.verifyPortfolio7())throw Error('未保存两份租约');
+ const demo=async hash=>{
+   const arrived=new Promise(resolve=>el.contentWindow.addEventListener('hashchange',resolve,{once:true}));
+   el.contentWindow.location.hash=hash;await arrived;await wait()
+ };
+ await demo('#gear');if(!d.querySelector('.turn7'))throw Error('缺少试玩装备');
+ await go('loadouts7');await go('apply7:');await close();await go('return');
+ if(income()!==main||!el.contentWindow.verifyPortfolio7())throw Error('试穿前后月租 '+main+' / '+income());
+ await demo('#renovate');await go('tryfit:3');await go('up:');await close();await go('return');
+ if(income()!==main||!el.contentWindow.verifyPortfolio7())throw Error('装修前后月租 '+main+' / '+income());
  out.textContent+=el.width+' 回归通过\n';
  }catch(e){out.textContent+=el.width+' '+e+'\n'}
  }

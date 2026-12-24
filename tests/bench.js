@@ -11,3 +11,9 @@ window.fill6=c=>{
 window.rotate6=()=>District.control('right',true);
 window.reset6view=()=>District.control('home');
 window.extra6=()=>{let p=E.gen(s,s.city,11,'own',0,4);s.offers[s.city].push(p);E.acquire(s,p.id,E.best(p));draw()};
+
+window.verifyPortfolio7=()=>{
+ const disk=P.load();
+ return !!disk&&!s.demo6&&disk.deals.length===s.deals.length&&disk.deals.length>=2&&
+  E.totals(disk).net===E.totals(s).net&&disk.deals.every((p,i)=>p.id===s.deals[i].id)
+};

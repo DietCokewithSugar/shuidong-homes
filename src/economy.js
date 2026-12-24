@@ -371,6 +371,7 @@ const Engine=(()=>{
  function upgrade(s,id,k){
   let i=s.deals.findIndex(p=>p.id===id);if(i<0)return false;
   let u=improve(s,s.deals[i],k);if(!u||!pay(s,u.cost,'装修 · '+Market.works[k]))return false;
+  u.p.jobs7=[...(s.deals[i].jobs7||[]),{k,cost:u.cost,before:bill(s.deals[i]).net,after:bill(u.p).net}];
   s.deals[i]=u.p;Market.collect(s,u.p);s.refits++;update(s);return true
  }
  function plan(s,c,k){
@@ -500,7 +501,21 @@ const Growth=(()=>{
   if(!g||!n(g.xp,gates.at(-1))||!n(g.drops,72)||!n(g.seen,g.drops)||!list(g.done,milestones.length)||!list(g.bag,18)||!Array.isArray(g.worn)||g.worn.length!==3)return false;
   return g.done.every(i=>n(i,milestones.length-1))&&g.bag.every(i=>i>0&&n(i,g.drops))&&g.worn.every((id,i)=>id===0||g.bag.includes(id)&&roll(s,id).kind===i)
  }
- return {milestones,slot,tool,grade,gates,level,active,tick,roll,equip,stats,boost,bids,apply,valid}
+ // At most 6³ choices. Maximize capped priority, then other gains, then keep worn items.
+ function plan(s,priority){
+  const g=s.growth,b=boost(s),items=[[],[],[]];
+  if(!active(s)||![0,1,2].includes(priority))return g.worn.slice();
+  for(const id of g.bag){const t=roll(s,id);items[t.kind].push(t)}
+  for(const group of items)if(!group.length)group.push({id:0,points:[0,0,0]});
+  let best=-1,out;
+  for(const a of items[0])for(const c of items[1])for(const d of items[2]){
+   const ids=[a.id,c.id,d.id],v=b.cap.map((cap,i)=>Math.min(cap,b.badge[i]+b.lv[i]+a.points[i]+c.points[i]+d.points[i]));
+   const score=v[priority]*1000+(v[0]+v[1]+v[2])*10+ids.filter((id,i)=>id===g.worn[i]).length;
+   if(score>best){out=ids;best=score}
+  }
+  return out
+ }
+ return {plan,milestones,slot,tool,grade,gates,level,active,tick,roll,equip,stats,boost,bids,apply,valid}
 })();
 
 const Venture=(()=>{

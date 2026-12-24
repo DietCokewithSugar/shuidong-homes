@@ -29,20 +29,88 @@ function funds6(){
  profile6()
 }
 const bo6=(k,v)=>G.slot[k]+' +'+v+(k===2?' 点':'%');
-function gear6(kind=0){
+// Slots hold only item ids. Inspection and planning never change a save.
+const miniature=(k,r,cl='')=>'<canvas width="1" height="1" data-prop="'+k+','+r+'" class="prop7 '+cl+'" '+(cl.includes('turn7')?'role="img" aria-label="可旋转的'+G.tool[k]+'模型"':'aria-hidden="true"')+'></canvas>';
+const gearArt7=(t,big=false)=>miniature(t.kind,t.r,big?'turn7 spin6':'');
+const itemName7=t=>['顺风','熟路','笃定'][t.extra]+G.tool[t.kind];
+const areas7=['好房','好租客','议价'];
+const unit7=i=>i===2?' 点':'%';
+function kitLink7(label,cmd='gear6:-1'){
+ const g=s.growth;
+ if(!G.active(s))return '';
+ const t=G.roll(s,g.bag[0]);
+ return btn(cmd,gearArt7(t)+'<span><b>'+label+'</b><small>'+G.grade[t.r]+' · '+itemName7(t)+(g.worn.includes(t.id)?' · 已装备':'')+'</small></span><strong>查看</strong>','kitLink7')
+}
+function compareKit7(next){
+ const b=G.boost(s),a=G.boost({...s,growth:{...s.growth,worn:next}});
+ return '<div class="boost7">'+b.total.map((v,i)=>{
+  const diff=a.total[i]-v;
+  return '<span>'+areas7[i]+'<b>+'+a.total[i]+unit7(i)+'</b>'+(diff?'<em class="'+(diff<0?'loss7':'')+'">'+(diff>0?'+':'−')+Math.abs(diff)+unit7(i)+'</em>':'')+'</span>'
+ }).join('')+'</div>'
+}
+function gear6(kind=-1,choice=0,feedback=''){
  if(!G.active(s))return career();
- const g=s.growth,show=g.bag.map(id=>G.roll(s,id)),b=G.boost(s);
- g.seen=g.drops;P.save(s);profile6();
- const names=['顺风','熟路','笃定'],paths6=['M10 3a7 7 0 1 0 .001 14A7 7 0 0 0 10 3M15 15l6 6M6 10q0-4 4-4','M4 5h16v15H4zM7 3v4M17 3v4M7 11h3v4H7zM13 11h4M13 15h3','M3 21l2-6L17 3l4 4L9 19zM13 7l4 4M6 15l3 3'];
- const row=t=>{
-  const on=g.worn[t.kind]===t.id,compare=G.boost({...s,growth:{...g,worn:g.worn.map((v,i)=>i===kind?(on?0:t.id):v)}});
-  const change=compare.total.map((v,i)=>v===b.total[i]?'':G.slot[i]+(v>b.total[i]?' ↑':' ↓')+Math.abs(v-b.total[i])+(i===2?' 点':'%')).filter(Boolean).join('　');
-  return '<div class="gearLine6"><svg class="medal6 quality6'+t.r+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths6[t.kind]+'"/></svg><span><b>'+names[t.extra]+G.tool[t.kind]+'</b> '+badge(G.grade[t.r],'q'+t.r)+'<small>'+bo6(kind,t.points[kind])+'　'+bo6(t.extra,t.points[t.extra])+'</small><small class="green">'+(on?'已佩戴':change||'总加成不变')+'</small></span>'+btn('wear6:'+t.id,on?'卸下':g.worn[kind]?'替换':'装备',on?'chip':'chip on')+'</div>'
- };
- panel('随身装备','<div class="slots6">'+G.tool.map((n,i)=>btn('gear6:'+i,n+' · '+show.filter(t=>t.kind===i).length,'chip '+(i===kind?'on':''))).join('')+'</div>'+
-  (show.filter(t=>t.kind===kind).sort((x,y)=>+(g.worn[kind]===y.id)-+(g.worn[kind]===x.id)||y.r-x.r).map(row).join('')||note('下一件'+G.tool[kind]+'将在第 '+(g.drops+[1,2,3].find(i=>G.roll(s,g.drops+i).kind===kind))+' 次掉落时获得。'))+
-  note('升级、从第 4 枚起每获一枚勋章、在租峰值每增加 4 套，都能获得装备。每类保留 6 件，满时替换最弱的未佩戴装备。')+
-  bonus6(), '已获得 '+g.drops+' 件 · 每类可戴 1 件',btn('back','返回')+btn('close','继续经营','primary'))
+ const g=s.growth,all=g.bag.map(id=>G.roll(s,id)),equipped=g.worn.map(id=>all.find(t=>t.id===id));
+ if(!G.tool[kind])kind=all[0].kind;
+ const list=all.filter(t=>t.kind===kind).sort((a,b)=>b.r-a.r||b.points[b.extra]-a.points[a.extra]);
+ const t=list.find(t=>t.id===choice)||list.find(t=>t.id>g.seen)||equipped[kind]||list[0],on=t&&t.id===g.worn[kind];
+ const next=g.worn.slice();if(t&&!on&&!feedback)next[kind]=t.id;
+ locationArgs=[kind,t?.id||0];
+ const slots=G.tool.map((name,i)=>{
+  const item=equipped[i];
+  return '<button class="beltItem7 '+(i===kind?'sel7':'')+'" aria-pressed="'+(i===kind)+'" data-do="gear6:'+i+'">'+
+   (item?gearArt7(item):'<span class="ghost7">'+miniature(i,0)+'</span>')+
+   '<span>'+name+'<small>'+(item?G.grade[item.r]:'空位')+'</small></span></button>'
+ }).join('');
+ const cells=Array.from({length:6},(_,i)=>{
+  const it=list[i];if(!it)return '<span class="empty7" aria-hidden="true"></span>';
+  const held=g.worn[kind]===it.id,sel=it.id===t.id;
+  return '<button data-do="item7:'+it.id+'" aria-pressed="'+sel+'" aria-label="'+G.grade[it.r]+itemName7(it)+(held?' 已装备':'')+'" class="cube7 rank7'+it.r+(sel?' sel7':'')+(held?' held7':'')+'">'+gearArt7(it)+(held?'<em>✓</em>':it.id>g.seen?'<em>新</em>':'')+'</button>'
+ }).join('');
+ let info='';
+ if(t){
+  const line=k=>'<div><span>'+areas7[k]+'</span><b>+'+t.points[k]+unit7(k)+'</b></div>';
+  info='<div class="inspect7"><div class="stand7">'+gearArt7(t,true)+'<small>拖动旋转</small></div><div class="spec7">'+badge(G.grade[t.r],'q'+t.r)+'<span class="state7">'+(on?'已装备':'待装备')+'</span><h3>'+itemName7(t)+'</h3>'+line(kind)+line(t.extra)+'</div></div>'
+ }else{
+  const n=[1,2,3].find(i=>G.roll(s,g.drops+i).kind===kind);
+  info='<div class="noGear7">还没有'+G.tool[kind]+'<small>'+(g.drops+n<=72?'再获得 '+n+' 件装备即可收集':'')+'</small></div>'
+ }
+ const command=on?'卸下':equipped[kind]?'替换装备':'装备';
+ const foot=(g.bag.length>1?btn('loadouts7',ico('star')+'快速搭配'):btn('back','返回'))+(t?btn('wear6:'+t.id,command,on?'linebtn':'primary'):btn('close','继续经营','primary'));
+ panel('随身装备','<div class="belt7">'+slots+'</div>'+info+
+  '<div class="caption7" role="status"><b>'+(feedback||(t&&!on?'换装后总加成':'当前总加成'))+'</b><small>含等级与成就</small></div>'+compareKit7(next)+
+  '<div class="caption7"><b>背包 · '+G.tool[kind]+'</b><small>'+list.length+' / 6</small></div><div class="bag7">'+cells+'</div>'+
+  '<details><summary>如何收集装备</summary>'+note('升级、第 4 枚起的每枚勋章、在租峰值每满 4 套会掉落装备，最多 72 件。空槽自动装备。每类保留 6 件，满时淘汰较弱的未佩戴装备。')+note('好房和好租客按相对比例提高已解锁的稀有及以上概率，最多各 30%。议价最多加 14 点。')+'</details>',
+  (s.demo6?'试玩 · ':'')+'Lv.'+G.level(s)+' · 已装备 '+g.worn.filter(Boolean).length+' / 3',foot);
+ if(g.seen<g.drops){g.seen=g.drops;P.save(s);profile6()}
+}
+function loadouts7(){
+ if(!G.active(s))return back();
+ const body=[0,1,2].map(i=>{
+  const plan=G.plan(s,i),same=plan.every((v,k)=>v===s.growth.worn[k]);
+  const models=plan.map((id,k)=>id?gearArt7(G.roll(s,id)):'').join('');
+  return '<div class="combo7"><div class="caption7"><b>'+['找房优先','找人优先','议价优先'][i]+'</b><span>'+models+'</span>'+btn('apply7:'+i,same?'当前搭配':'使用','linebtn',same)+'</div>'+compareKit7(plan)+'</div>'
+ }).join('');
+ panel('快速搭配',body,'预览搭配后的总加成与变化',btn('back','回到背包')+btn('close','继续经营','primary'))
+}
+function gearCommand7(k,id){
+ if(!['gear6','item7','wear6','apply7'].includes(k))return false;
+ if(!G.active(s))return true;
+ const g=s.growth;
+ if(k==='gear6'){if(screenName==='gear6')go('gear6',id);else openPage('gear6',id);return true}
+ if(k==='apply7'&&screenName==='loadouts7'&&areas7[id]){
+  const next=G.plan(s,id);g.worn=next;P.save(s);sound('new');
+  if(prev.at(-1)?.[0]==='gear6')prev.pop();
+  go('gear6',next[id]?id:-1,0,['找房','找人','议价'][id]+'搭配已生效');return true
+ }
+ if(screenName!=='gear6'||!g.bag.includes(id))return true;
+ const t=G.roll(s,id);
+ if(k==='item7')go('gear6',t.kind,id);
+ if(k==='wear6'&&locationArgs[1]===id){
+  const before=g.worn[t.kind];
+  if(G.equip(s,id)){P.save(s);sound('new');go('gear6',t.kind,id,before===id?'已卸下':before?'已替换':'装备成功')}
+ }
+ return true
 }
 function bonus6(){
  const b=G.boost(s);
@@ -57,7 +125,7 @@ function career(){
   return '<div class="milestone6 '+(completed?'':'faint6')+'">'+seal(i%9)+'<span><b>'+m[0]+'</b><small>'+m[1]+'</small></span><span>'+badge(bo6(m[3],m[4]),completed?'q1':'')+'<small>'+(completed?'已获得 · +20 XP':Math.min(m[2],stats[i])+' / '+m[2])+'</small></span></div>'
  }).join('');
  panel('成长手册','<div class="level6">'+flex('<b>Lv.'+l+'　'+levelTitle()+'</b>',n?g.xp+' / '+n+' XP':'满级 · '+g.xp+' XP')+prog(g.xp-a,n?n-a:1)+'</div>'+
- (G.active(s)?btn('gear6:'+G.roll(s,g.bag[0]).kind,ico('star')+'随身装备　'+g.worn.filter(Boolean).length+' / 3　'+(g.drops>g.seen?'有新装备':'')+ico('next'),'quickLine'):note('同时出租 2 套并升到 Lv.3，获得第一件装备。'))+
+ (G.active(s)?kitLink7(g.drops>g.seen?'新装备入袋':'随身装备 · '+g.worn.filter(Boolean)+' / 3'):note('同时出租 2 套并升到 Lv.3，获得第一件装备。'))+
  bonus6()+'<h3>成就　'+g.done.length+' / '+G.milestones.length+'</h3>'+rows,'提升在租峰值、装修、收租、收集新房型可获得经验',btn('odds','探索规则')+btn('close','继续经营','primary'))
 }
 function showDesk(){

@@ -14,7 +14,7 @@ const iconData=[
 ];
 function brush(k){return '<i><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="'+iconData[k]+'"/></svg></i>'}
 const lotsPerPage=()=>innerWidth>=730?6:innerHeight<715?3:4;
-function fixture(k){return '<span aria-hidden="true" class="fixture" style="--fx:'+k%3*50+'%;--fy:'+Math.floor(k/3)*100+'%"></span>'}
+function fixture(k){return miniature(3+k,0,'fixture')}
 function fitted(p){return p.ren.length?'<div class="fitted">'+p.ren.map(k=>'<span>'+fixture(k)+M.works[k]+'</span>').join('')+'</div>':''}
 function house(p,cl=''){
  const code=[p.t,p.c||0,p.r||0,+!!p.starter,...(Array.isArray(p.ren)?p.ren.filter(Number.isInteger):[])];
@@ -74,63 +74,24 @@ function dealRow(p,owned=false){
  ${house(p,'lotThumb')}<span class="grow"><span class="lotName"><b>${esc(p.name)}</b> ${rarityStamp(p)}${mark?ico('mark'):''}</span>
  <small>${owned?CITY[p.c].name+' · ':''}${tag} · ${homeType(p)} · ${p.area}㎡</small>
  ${p.tags.length?'<span class="rareLine">'+p.tags.map(k=>(k>5?'✦ ':'')+M.tags[k]).join(' · ')+'</span>':''}</span>
- <span class="end"><b>${cash(q.cash)}</b><small class="green">+${cash(q.net)}/月</small>${owned?'<small>装修 '+p.lv+'/'+T.max(p)+'</small>':g>=.12?'<strong class="hot">低 '+pc(g)+'</strong>':g<-.02?'<small>高 '+pc(-g)+'</small>':''}</span></button>`
+ <span class="end"><b class="green">+${cash(q.net)}/月</b><small>${owned?(E.own(p)?"可售":"押金"):(E.own(p)?"购入":"签约")} ${cash(q.cash)}</small>${owned?'<small>装修 '+p.lv+'/'+T.max(p)+'</small>':g>=.12?'<strong class="hot">低 '+pc(g)+'</strong>':g<-.02?'<small>高 '+pc(-g)+'</small>':''}</span></button>`
 }
 function detail(id){
  const p=s.deals.find(h=>h.id===id);
  if(!p)return back();
  const b=E.bill(p),paid=p.paid+(p.renCost||0),ask=E.own(p);
- const tenant=btn('choose:'+p.id,(p.client?face(p.client.face):iconPerson())+'<span class="grow"><b>'+(p.client?esc(p.client.name)+'已入住':'自动出租中')+'</b></span><strong>'+(p.client?'换租':'选租客')+'</strong>','tenantLine');
- const stats=`<div class="stats">${metric('累计投入',cash(paid))}${metric(ask?'现在可售':'可退押金',cash(E.value(s,p)))}${metric('净年回报',pc(b.net*12/paid))}</div>`;
- const body=profile5(p,p.client)+fitted(p)+cashStrip(b)+tenant+stats+`<details><summary>收支明细</summary>${incomeBar(b)}<div class="ledger">${netRows(b)}</div>${note(ask?'年税率 '+pc(CITY[p.c].tax)+'，估值随行情变动。转售扣 3.3%，非自建房受持有期限制。':'退租取回 '+full(p.deposit)+'，租客回到人脉簿。')}</details>`;
- panel(label(p),body,CITY[p.c].name+' · '+bidType(p)+' · 装修 '+p.lv+'/'+T.max(p),btn('sell:'+id,ask?'卖出房产':'退租结清')+btn('improve:'+p.id,p.lv>=T.max(p)?'装修记录':'装修房屋','primary'));hud()
+ const stats='<div class="stats">'+metric('累计投入',cash(paid))+metric(ask?'现在可售':'可退押金',cash(E.value(s,p)))+metric('净年回报',pc(b.net*12/paid))+'</div>';
+ const info=note(ask?'年税率 '+pc(CITY[p.c].tax)+'，估值随行情变动。转售扣 3.3%，非自建房受持有期限制。':'退租取回 '+full(p.deposit)+'，租客回到人脉簿。');
+ const earned=(p.jobs7||[]).reduce((a,x)=>a+x.after-x.before,0);
+ const body=income7(b,'本房月净租')+renter7(p,p.client,'choose:'+id)+profile5(p,p.client,true)+
+  (p.client?preference5(p,p.client):'')+
+  (p.lv?'<div class="summary7"><b>已装修 '+p.lv+' / '+T.max(p)+'</b><span>'+(earned?'已记录月增 '+delta7(earned):'')+'</span></div>'+fitted(p)+jobHistory7(p):'')+
+  stats+accounting7(p,b,info);
+ panel(label(p),body,CITY[p.c].name+' · '+bidType(p)+' · 收租中',btn('sell:'+id,ask?'卖出房产':'退租结清')+btn('improve:'+p.id,p.lv>=T.max(p)?'查看装修':'装修提租','primary'));hud()
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 function incomeBar(b){
  const segments=[['净租',b.net,'#488467'],['上家租金',b.up,'#dbaf66'],['空置',b.vacancy,'#c67e5e'],['税费',b.tax,'#9a83a2'],['维护',b.service,'#989c94'],['管理',b.admin||0,'#547c92']].filter(q=>q[1]>0);
  return '<div class="incomeBar" role="img" aria-label="'+segments.map(q=>q[0]+num(q[1])).join('，')+'">'+segments.map(([n,v,c])=>'<i title="'+n+' '+full(v)+'" style="flex:'+v+';background:'+c+'"></i>').join('')+'</div><div class="legend">'+segments.map(([n,v,c])=>'<span><i style="background:'+c+'"></i>'+n+'</span>').join('')+'</div>'
-}
-function improve(id){
- let p=s.deals.find(x=>x.id===id);if(!p)return back();
- const candidates=M.works.map((name,k)=>{
-  const u=E.improve(s,p,k),inc=u?netChange(E.bill(u.p).net-E.bill(p).net):0,link=p.tags.some(t=>t%6===k),pair=u&&M.pairs(u.p)>M.pairs(p);
-  return {name,k,u,link,pair,inc}
- });
- let opt=candidates[refitChoice];
- if(!opt?.u)opt=candidates.slice().filter(x=>x.u).sort((a,b)=>b.inc-a.inc)[0];
- const k=opt?.k,u=opt?.u,t=u?.p||p;
- const compare=u?`<div class="refitStats">${metric(TRAITS[k],p.attrs[k]+' → '+t.attrs[k])}${metric('全局月净租','+'+cash(opt.inc))}${metric('回本',opt.inc>0?Math.ceil(u.cost/opt.inc)+' 月':'—')}</div>`:'';
- const partners=M.styles.findIndex(a=>a.includes(k)),plus=k==null?-1:M.styles[partners].find(x=>x!==k);
- const outcome=u?(opt.pair?'完成「'+M.theme[partners]+'」':('搭配'+M.works[plus]+'可组成「'+M.theme[partners]+'」')):'已用完装修位';
- const body=`<div class="beforeAfter"><div>${house((u?p:{...p,lv:0,ren:[]}),'smallModel')}<small>${u?'装修前':'原貌'}</small></div><div class="workMark">${u?fixture(k):ico('check')}</div><div>${house(t,'smallModel')}<small>${u?'翻新效果':'当前外观'}</small></div></div>
- <div class="refitList">${candidates.map(({k:n,name,link,u,pair,inc})=>btn('tryfit:'+n,fixture(n)+'<span><b>'+name+'</b><small>'+(p.ren.includes(n)?'已装修':!u?'无空位':(link?'契合 · ':pair?'成套 · ':'')+'+'+cash(inc)+'/月')+'</small></span>','refitPick '+(k===n?'on':'')+(p.ren.includes(n)?' complete':''),!u)).join('')}</div>
- ${compare}<div class="outcome">${u&&opt.link?'✦ 词条契合　':''}${outcome}</div>
- <details><summary>装修搭配与效果</summary>${M.styles.map((v,i)=>flex(M.theme[i],v.map(n=>M.works[n]).join(' ＋ '),v.every(n=>t.ren.includes(n))?'green':'')).join('')}${note('每项仅一次。每项装修都会更新模型和属性。拖动房屋可转动查看。词条契合和成套可提高满租租金，转租房加成较小。回本月数按当前租约扣除新增公司管理费后估算。')}</details>`;
- panel('装修房屋',body,esc(p.name)+' · '+p.lv+' / '+T.max(p)+' 项',wallet()+(u?payBtn('up:'+id+':'+k,'确认装修 '+cash(u.cost),u.cost):btn('back','返回房产','primary')));hud()
 }
 function affix(k){
  const p=s.folio.stamps[k],b=k>5;
