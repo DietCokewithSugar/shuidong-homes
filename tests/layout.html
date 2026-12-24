@@ -25,7 +25,19 @@ async function run(){
  let close=()=>d.querySelector('dialog[open]')&&go('close');await close();
  if(btn('assets')){await go('settings');await go('lesson')}
  if(btn('assets')||btn('seek4:2'))throw Error('提前开放');
- await go('guide');await close();await go('settings');await close();
+ function actions(count){
+  const buttons=Array.from(d.querySelectorAll('.pick6 .find6'));
+  if(buttons.length!==count)throw Error('探索入口数量');
+  for(const b of buttons){
+   const [all,art,amount,label]=[b,b.querySelector('.art10'),b.querySelector('.amount10 b'),b.querySelector('.amount10 small')].map(q=>q.getBoundingClientRect());
+   if(Math.abs(art.width-all.width/2)>3||Math.abs(amount.x+amount.width/2-label.x-label.width/2)>2||
+      amount.right>all.right||label.right>all.right||amount.bottom>label.y+1||label.bottom>all.bottom||amount.x<art.right-3)throw Error('错位 '+b.textContent);
+  }
+ }
+ await d.fonts.ready;actions(2);
+ await go('guide');await close();await go('settings');await go('credits');
+ if(d.querySelector('.credit6')||!d.querySelector('#panelBody a[href*="openstreetmap.org/copyright"]'))throw Error('地图署名');
+ await close();
  let j=frames.indexOf(el),first=+(j===1);
  await go('seek4:'+first);await go('roll4:'+first+':'+j);
  await go('seek4:'+(1-first));await go('roll4:'+(1-first)+':'+j);
@@ -75,6 +87,11 @@ async function run(){
   const warmup=performance.now()+4500;
   while(!w.inspect6().street.ready&&performance.now()<warmup)await pause(70);
   if(!w.inspect6().street.ready)throw Error('街景未就绪');
+  // Closing the lesson may still resize the map once as HUD prices settle.
+  // Start the steady-state check after the first complete street frame.
+  const mounted=w.inspect6();
+  while(w.inspect6().street.frames===mounted.street.frames&&performance.now()<warmup)await pause(70);
+  await frame();await frame();
   const live=w.inspect6(),end=performance.now()+4200;
   while(w.inspect6().street.frames===live.street.frames&&performance.now()<end)await pause(70);
   const next=w.inspect6();
@@ -112,6 +129,14 @@ async function run(){
  if(income()!==main||!el.contentWindow.verifyPortfolio7())throw Error('试穿前后月租 '+main+' / '+income());
  await demo('#renovate');await go('tryfit:3');await go('up:');await close();await go('return');
  if(income()!==main||!el.contentWindow.verifyPortfolio7())throw Error('装修前后月租 '+main+' / '+income());
+ await demo('#medals');if(d.querySelectorAll('.pin10').length!==15||!d.querySelector('.empty10')||!d.querySelector('.pin10.soon10'))throw Error('成就背包');
+ await go(d.querySelector('.pin10.soon10').dataset.do);if(!d.querySelector('.pinInfo10 .track10'))throw Error('勋章进度');
+ await close();await go('return');
+ await demo('#office');await go('buy10:1');await go('hire10:3');if(!d.querySelector('[data-timer10]'))throw Error('委托计时');
+ await go('stop10');await close();actions(3);await go('return');
+ await demo('#branch');await go('back');await go('branch10');await go('renew10:1');
+ if(d.getElementById('balance').getAttribute('aria-label')!=='¥24,800'||btn('assets'))throw Error('开店启动金或租约');
+ await go('return');if(income()!==main||!w.verifyPortfolio7())throw Error('试玩影响存档');
  out.textContent+=el.width+' 回归通过\n';
  }catch(e){out.textContent+=el.width+' '+e+'\n'}
  }

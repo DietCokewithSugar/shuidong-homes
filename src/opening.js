@@ -141,12 +141,16 @@ function restoreDemo7(){
 function enterDraw5(initial=false){
  if(showing)return;
  const demo=location.hash;
- if(['#gear','#renovate','#city','#assets','#match'].includes(demo)){
+ if(['#gear','#renovate','#city','#assets','#match','#office','#branch','#medals'].includes(demo)){
   if(!s.demo6){
    beforeDemo7=s;
    if(initial!==true)P.save(s)
   }
-  if(demo==='#match'){
+  if(['#office','#branch','#medals'].includes(demo)){
+   officeSample10(demo!=='#office');
+   openPage(demo==='#medals'?'career':'office10');
+   if(demo==='#branch')openPage('branch10')
+  }else if(demo==='#match'){
    const a=V.start(6);a.demo6=true;a.biz.lesson=true;
    for(let i=0;i<2;i++){V.search(a,0,0);V.search(a,1,0)}
    swap(a);openPage('pairs9')

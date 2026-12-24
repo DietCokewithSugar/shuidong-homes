@@ -1,0 +1,131 @@
+/* Both stages use one layout. Text never occupies a second grid row outside the price half. */
+#actions6 .goal9 h1{flex:1;min-width:0;text-wrap:balance}
+#actions6 .goal9 button{flex:none;white-space:nowrap}
+#actions6 .officeLink10{height:36px;font-size:14px;gap:4px;display:flex;align-items:center;justify-content:center;border-radius:18px;padding:0 10px;background:#e1ecd5;color:#214935;border:1px solid #738364}
+#actions6 .officeLink10 i{width:18px;height:18px}
+.officeLink10 b{font-size:13px;color:#236752}
+#actions6 .pick6{display:grid;grid-template-columns:none;gap:clamp(5px,1.65vw,10px);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#actions6 .pick6:has(.find62){grid-template-columns:repeat(3,minmax(0,1fr))}
+#actions6 .pick6:not(:has(.find62)){grid-template-columns:repeat(2,minmax(0,1fr))}
+#actions6 .pick6 .find6{
+ display:grid;grid-template-columns:1fr 1fr;grid-template-rows:100%;container-type:inline-size;
+ width:100%;height:clamp(73px,18.8vw,103px);padding:0;gap:0;min-width:0;
+ border-radius:16px;color:#302b21;overflow:hidden;border:1.5px solid #514834;
+ box-shadow:0 3px #433c2d,inset 0 2px #fff7;font-variant-numeric:tabular-nums;
+}
+#actions6 .pick6 .find6.next6{border-color:#275745;box-shadow:0 3px #244838,inset 0 0 0 2px #fff9dc}
+#actions6 .pick6 .find6.next6:after{display:none}
+#actions6 .pick6 .find6:active{box-shadow:inset 0 3px #412d1821;transform:translateY(3px)}
+#actions6 .find6 .art10{width:100%;height:100%;min-width:0;display:grid;place-items:center;position:relative;margin:0}
+#actions6 .find6 .art10 :is(.findHome9,.face){display:block;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;aspect-ratio:1;height:auto;pointer-events:none;max-width:none}
+#actions6 .find6 .art10 .findHome9{width:min(53cqw,106px);filter:drop-shadow(0 2px 1px #57391524)}
+#actions6 .find6 .art10 .face{width:min(38cqw,70px);background-color:transparent}
+#actions6 .find6 .amount10{display:grid;grid-template-rows:60% 40%;width:100%;height:83%;grid-template-columns:100%;align-self:center;justify-items:center;text-align:center;margin:0;padding-right:3%;line-height:1.2}
+#actions6 .amount10 b{display:flex;align-items:baseline;align-self:end;justify-content:center;white-space:nowrap;font-weight:700;font-size:clamp(16px,16cqw,28px);letter-spacing:-.035em;line-height:1.35}
+#actions6 .amount10 em{font-size:clamp(12px,8.5cqw,14px);margin-left:.12em;font-weight:400;letter-spacing:0}
+#actions6 .amount10 small{grid-column:1;align-self:start;white-space:nowrap;font-size:clamp(13px,12.5cqw,17px);font-weight:700;color:#43382b;line-height:1.45}
+#actions6 .amount10[data-length="4"] b{font-size:clamp(14px,14.8cqw,25px)}
+#actions6 .amount10[data-length="5"] b{font-size:clamp(12px,13.3cqw,24px)}
+@container (max-width:155px){#actions6 .amount10 em{display:none}}
+@container (max-width:110px){
+ #actions6 .find6 .art10 .findHome9{width:54cqw}
+ #actions6 .find6 .art10 .face{width:43cqw}
+ #actions6 .find6 .amount10{padding-right:6%;height:78%}
+}
+@media(min-width:861px) and (min-height:561px){
+ #actions6 .pick6 .find6{height:82px}
+ #actions6 .goal9 h1{font-size:19px}
+}
+@media(max-width:430px){
+ #actions6 .goal9:has(.officeLink10) h1{font-size:clamp(14px,4.2vw,17px)}
+ #actions6 .officeLink10,#actions6 .how6{padding-inline:6px;font-size:13px}
+ #actions6 .officeLink10 b{font-size:12px}
+ #actions6 .goal9{gap:4px}
+}
+@media(max-width:360px){
+ #actions6 .officeLink10 i,#actions6 .goal9:has(.officeLink10) .how6 i{display:none}
+ #actions6 .pick6 .find6{height:64px;border-radius:13px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ #actions6 .pick6{gap:4px}
+ #actions6 .pick6 .find6{height:60px}
+ #actions6 .officeLink10 i,#actions6 .how6 i{display:none}
+ #actions6 .officeLink10,#actions6 .how6{font-size:13px;padding-inline:5px}
+ #actions6 .goal9 h1{font-size:14px}
+ #actions6 .tail6{display:none}
+ #actions6 .intro6 .decide6{margin:0 0 7px;min-height:40px}
+}
+@media(orientation:landscape) and (max-height:560px) and (max-width:730px){
+ #showcase{grid-template-columns:minmax(0,1fr) 53%}
+ #actions6{padding-inline:0}
+}
+/* The pin tray is always five columns and three rows. Curated hints occupy up to two slots. */
+#modal:is([data-page=career],[data-page=office10],[data-page=branch10]){width:454px}
+#modal:is([data-page=career],[data-page=office10],[data-page=branch10]) .content{padding:12px 16px}
+.count10{align-self:center;color:var(--pine9);font-size:16px;white-space:nowrap}
+.xp10,.track10,.bonus10,.staff10 .between,.legacy10{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.xp10{font-size:15px}
+.xp10 small{font-weight:700;font-size:13px}
+.xp10 .progress,.track10 .progress,.branch10 .progress,.up10 .progress{margin:0;height:9px;border-radius:10px;background:#dfd9c6;overflow:hidden}
+.track10 .progress,.xp10 .progress{flex:1}
+.xp10 .progress b,.track10 .progress b,.branch10 .progress b,.up10 .progress b{display:block;height:100%;background:#3c8166;border-radius:8px}
+.pinInfo10,.shop10{display:flex;align-items:center;justify-content:center;gap:14px;margin:11px 0;padding:6px 12px;background:#f6edcd;border-radius:18px;border:1px solid #d9c189;min-height:122px}
+.pinInfo10.pending10{background:#e6efe1;border-color:#b2c6ac}
+.pinInfo10 .medal10,.shop10 .shopFig10{width:39%;max-width:138px;flex:none;aspect-ratio:1;height:auto;display:block}
+.pinInfo10>div,.shop10>div{flex:1}
+.pinInfo10 b,.shop10 b{display:block;font-size:19px}
+.pinInfo10 small,.shop10 small,.staff10 small,.up10 small,.need10{display:block;font-size:14px;line-height:1.5;color:#605848}
+.pinInfo10 strong,.pinInfo10 span,.shop10 span{display:flex;align-items:center;gap:4px;color:#266347;font-size:14px;margin-top:5px}
+.pinInfo10 span i{width:16px}
+.track10{font-size:13px;font-weight:700;margin-top:6px}
+.medals10{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;padding:10px;background:#b9946c;border:2px solid #6a4e34;border-radius:17px;box-shadow:inset 0 3px #f9d9a8,0 3px #765437}
+.pin10{display:grid;position:relative;align-items:center;justify-items:center;min-width:0;padding:0;width:100%;aspect-ratio:1;min-height:0;background:#d7bc95;border:1px solid #755a3f;box-shadow:inset 0 3px 1px #59360e36;border-radius:18%}
+.pin10 .medal10{display:block;width:100%;aspect-ratio:1;min-width:0}
+.pin10.won10{background:#fff3d5}
+.pin10.soon10{background:#eee5d0}
+.pin10.soon10 canvas{filter:grayscale(1);opacity:.62}
+.pin10[aria-pressed=true]{background:#fff9d5;border-color:#234e39;outline:2px solid #195b48;box-shadow:inset 0 0 0 2px #ffcd58}
+.soon10>b{position:absolute;right:5%;bottom:5%;width:10px;height:10px;border-radius:50%;background:#f0a52f;border:1.5px solid #654316}
+.empty10 i{width:35%;color:#8b704d}
+.bonus10{margin:13px 0 0;width:100%;font-size:14px;min-height:44px;gap:2px;border:1px solid #dfd5bd;padding:6px 10px;border-radius:12px;background:#f6f3e9}
+.bonus10 b{color:var(--pine9)}
+.need10{margin-top:7px;text-align:center}
+#modal[data-page=career] .sheetFoot button{flex:1;gap:5px}
+#modal[data-page=career] .sheetFoot i{width:19px}
+/* One building upgrade and a capped, cancellable commission. */
+.shop10{margin-top:0;background:#e6efdc;border:1px solid #bbc6aa}
+.shop10 b{font-size:16px}
+.shop10 strong{display:block;font-size:24px;color:#21583e}
+.shop10 span{margin-top:0;font-weight:700}
+.up10,.staff10,.branch10{border:1px solid #d5c8ae;padding:12px;border-radius:16px;margin:10px 0 0;background:#fcf7e9}
+.up10 .primary,.legacy10{width:100%;min-height:46px;margin-top:9px;font-size:15px}
+.upHead10,.staff10 .between{margin:0;font-size:15px}
+.upHead10 span:last-child,.staff10 .between span:last-child{font-size:14px;color:var(--pine9);font-weight:700}
+.up10 .track10 small{font-size:13px;color:var(--pine9)}
+.staff10 .orders10{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.order10,.legacy10{border-radius:12px;font-weight:700;border:1.4px solid #715a32;background:#ffdc80;color:#44361b;box-shadow:0 2px #705333;font-size:15px;min-height:44px;padding:6px 3px}
+.legacy10{padding-inline:12px;background:#f7e5bd;justify-content:start}
+.legacy10 i,.success10 i{width:20px}
+.legacy10 strong{margin-left:auto;font-size:14px}
+.staff10 progress{min-width:0;flex:1;accent-color:#2b6d52}
+.success10{color:#24654a;display:flex;align-items:center;gap:5px;font-weight:700;margin:0 0 8px}
+.branch10{display:grid;gap:8px}
+.keep10,.lose10,.warning10{margin:12px 0 0;line-height:1.65;font-size:15px}
+.keep10 b,.lose10 b{margin-right:9px;color:#195b48}
+.lose10 b,.warning10{color:#9a3e26}
+@media(max-width:365px),(max-height:690px){
+ #modal:is([data-page=career],[data-page=office10],[data-page=branch10]) .content{padding:8px 10px 10px}
+ .pinInfo10,.shop10{min-height:104px;margin-block:7px;padding:4px 8px;gap:8px}
+ .pinInfo10 .medal10,.shop10 .shopFig10{max-width:105px}
+ .medals10{padding:7px;gap:5px}
+ .bonus10,.order10,.legacy10,.legacy10 strong{font-size:13px}
+ .shop10 strong{font-size:21px}
+ .up10,.staff10{padding:9px}
+ .pinInfo10 strong,.pinInfo10 small,.staff10 small,.up10 small{font-size:13px}
+ .pinInfo10 b{font-size:17px}
+ .bonus10{padding-inline:6px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .pin10[aria-pressed=true] canvas{animation:pinBounce10 .3s ease-out}
+ @keyframes pinBounce10{from{transform:translateY(-4px) rotate(-8deg)}70%{transform:translateY(1px)}}
+}

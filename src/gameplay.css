@@ -59,16 +59,9 @@
 #actions6 .goal9 h1{font:700 20px/1.4 var(--ui);margin:0}
 #actions6 .how6{padding:5px 10px;background:#fffbee;color:#504939;border:1px solid #92856e;border-radius:20px;min-height:36px}
 #actions6 .pick6{margin:0 0 6px;gap:12px}
-#actions6 .find6{padding:6px 0 9px;justify-content:center;align-items:center;display:flex;flex-direction:column;gap:2px}
-#actions6 .find6 b{font-size:17px}
-#actions6 .find6 small{font-weight:400;font-size:13px}
-#actions6 .find6 .findHome9{width:min(90px,92%);aspect-ratio:1}
-#actions6 .find6 .face{width:72px;max-width:84%;margin:9px auto;background-color:transparent}
-#actions6 .find6.next6{border-color:var(--pine9);box-shadow:0 3px var(--pine9),inset 0 0 0 2px #fff8dd}
 #actions6 .decide6{margin:0 0 11px;min-height:48px;gap:7px;font-size:17px}
 #actions6 .tail6{margin-top:9px}
 #actions6 .tail6:empty{display:none}
-#actions6 .pick6:has(.find62) .find6 b{font-size:15px}
 #map6 .ctrl6 button{min-width:38px}
 @media(min-width:861px) and (min-height:561px){
  #showcase{grid-template-columns:minmax(0,1fr) clamp(305px,27vw,400px);padding-right:5vw}
@@ -77,14 +70,6 @@
 }
 @media(max-width:860px){
  #actions6{padding:2px 3px 5px;max-height:none;overflow:visible}
- #actions6 .find6{padding:6px 3px;display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:6px}
- #actions6 .find6 :is(.face,.findHome9){grid-column:1;grid-row:1/3;width:60px;margin:0}
- #actions6 .find6 .face{width:46px;max-width:none;margin-inline:4px}
- #actions6 .find6 b{align-self:end}
- #actions6 .find6 small{grid-column:2;align-self:start}
- #actions6 .pick6:has(.find62) .find6{display:flex;gap:0}
- #actions6 .pick6:has(.find62) .findHome9{width:44px}
- #actions6 .pick6:has(.find62) .face{width:36px;margin-block:4px}
  #actions6 .pick6{gap:8px}
  #actions6 .goal9{margin-bottom:6px}
  #actions6 .decide6{min-height:45px;font-size:16px}
@@ -92,8 +77,6 @@
 }
 @media(max-width:365px),(max-height:680px){
  #actions6 .goal9 h1{font-size:17px}
- #actions6 .find6 :is(.findHome9,.face){width:42px}
- #actions6 .pick6:has(.find62) .find6 :is(.findHome9,.face){display:none}
  #actions6 .tail6{font-size:12px}
  #modal[data-page=view] .content{padding:6px 10px}
  #modal[data-page=view] .propHead5{font-size:13px}
@@ -112,8 +95,6 @@
  .pairLabel9{padding-block:3px}
  .tile9{flex-direction:row;min-height:62px}
  .tile9 em{display:none}
- #actions6 .find6{display:flex}
- #actions6 .find6 :is(.face,.findHome9){display:none}
  #actions6 .tail6{display:none}
 }
 

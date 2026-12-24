@@ -85,7 +85,7 @@ function commit(msg,fx='cash'){
 function sortBar(options,which,d){return '<div class="row wrap filters">'+options.map(([x,t])=>btn(d+':'+x,t,'chip '+(which===x?'on':''))).join('')+'</div>'}
 function metric(name,value){return `<div class="stat"><small>${name}</small><strong>${value}</strong></div>`}
 function netChange(delta){
- const a=E.totals(s);return E.pooled(a.before+delta)-a.net
+ const a=E.totals(s);return E.pooled(a.before+delta,s)-a.net
 }
 function netRows(b){return flex('满租月租',full(b.gross))+flex('预计空置损失 · 出租率 '+pc(b.occ),'−'+full(b.vacancy))+flex(b.up?'上家月租':'房产税 · 按月摊销','−'+full(b.up||b.tax))+flex('物业与维护','−'+full(b.service))+deltaRows(b)+flex('<b>月净租金</b>','<b>+'+full(b.net)+'</b>','net')}
 function sell(id){
@@ -99,8 +99,8 @@ function graph(a,fmt,title){
 function book(){
  let a=E.totals(s),c=CITY[s.city],flow=s.history.map(row=>row[1]);
  panel('收支账本',`<div class="stats">${metric('可用现金',cash(s.money))}${metric('累计净租',cash(s.earned))}${metric('净资产峰值',cash(s.peak))}</div>
- <h3>每月收支</h3>${incomeBar(a)}<details><summary>逐项收支 · 月净租 ${cash(a.net)}</summary><div class="ledger">${flex('挂牌总租金',full(a.gross))}${flex('预计空置损失','−'+full(a.vacancy))}${flex('上家租金','−'+full(a.up))}${flex('房产税','−'+full(a.tax))}${flex('物业与维护','−'+full(a.service))}${deltaRows(a)}${a.admin?flex('公司管理费','−'+full(a.admin)):''}${flex('<b>月净租金</b>','+'+full(a.net),'net')}</div>
- ${note('所有房产合计月净租的前 15 万免管理费。15 万至 150 万的部分扣 28%，150 万到 300 万的部分扣 44%，再往上扣 60%。单套展示扣费前收益。')}</details>
+ <h3>每月收支</h3>${incomeBar(a)}<details><summary>逐项收支 · 月净租 ${cash(a.net)}</summary><div class="ledger">${flex('挂牌总租金',full(a.gross))}${flex('预计空置损失','−'+full(a.vacancy))}${flex('上家租金','−'+full(a.up))}${flex('房产税','−'+full(a.tax))}${flex('物业与维护','−'+full(a.service))}${deltaRows(a)}${a.admin?flex('公司管理费','−'+full(a.admin)):''}${a.dividend?flex('门店分红','+'+full(a.dividend),'green'):''}${flex('<b>月净租金</b>','+'+full(a.net),'net')}</div>
+ ${note('所有房产合计月净租的前 15 万免管理费。15 万至 150 万的部分扣 28%，150 万到 300 万的部分扣 44%，再往上扣 60%。门店分红按扣费后净租计算。')}</details>
  ${flow.length>1?graph(flow,cash,'最近 '+flow.length+' 次月租变化'):''}
  ${graph(Array.from({length:25},(_,i)=>E.idx(s,s.city,(i-24)*5)*100),x=>x.toFixed(1),c.name+' · 房价指数（过去 120 个游戏月）')}
  ${note('净资产按现金、产权房可售净值、可退保证金和在建成本合计。租金逐秒自动到账，离线最多结算 16 小时。签约后前 18 个月每月 8 秒，之后依次为 40 秒、65 秒，满 140 个月后每月 34 分钟。')}
@@ -165,7 +165,7 @@ function rank(){
  panel('全球月租榜',`<div class="stats">${metric('本月净租金',cash(x.net))}${metric('历史最高',cash(s.record))}${metric('当前名次',a.rank?'榜内查看':'未上榜')}</div>
  ${note('按扣除管理费后的月净租排名。')}
  ${!a.rank?'<div class="project"><h3>'+(s.trial?'沙盘不参与排名':'当前为本地试玩')+'</h3><p class="note">仅显示本机成绩。</p></div>':''}
- <h3>各城市月租贡献</h3>${x.admin?note('以下为扣除公司管理费前的收益，合计扣除 '+full(x.admin)+'。'):''}${CITY.map((c,i)=>{if(c.open>s.peak)return '';let v=s.deals.filter(p=>p.c===i).reduce((a,p)=>a+E.bill(p).net,0);return '<div class="cityshare">'+flex(c.name,full(v))+prog(v,x.before||1)+'</div>'}).join('')}`,'月净租金 · '+(s.trial?'沙盘':a.rank?'TapTap':'本机'),btn('book','核对账本')+(a.rank?btn('board','查看全球榜','primary'):btn('assets','管理资产','primary')))
+ <h3>各城市月租贡献</h3>${x.dividend?note('门店分红 +'+full(x.dividend)+' 另计'):''}${x.admin?note('管理费 −'+full(x.admin)+'。'):''}${CITY.map((c,i)=>{if(c.open>s.peak)return '';let v=s.deals.filter(p=>p.c===i).reduce((a,p)=>a+E.bill(p).net,0);return '<div class="cityshare">'+flex(c.name,full(v))+prog(v,x.before||1)+'</div>'}).join('')}`,'月净租金 · '+(s.trial?'沙盘':a.rank?'TapTap':'本机'),btn('book','核对账本')+(a.rank?btn('board','查看全球榜','primary'):btn('assets','管理资产','primary')))
 }
 function settings(){
  let api=P.available(s);
@@ -175,16 +175,16 @@ function settings(){
  <input id="importFile" hidden type="file" accept=".json,application/json">
  ${E.builder(s)&&!s.biz.lesson||s.trial?`<hr><h3>${s.trial?'沙盘时间':'开发商沙盘'}</h3>${note(s.trial?'可快进模拟经营。此档不会上传云端、提交榜单或触发广告。':'保留经营进度，另开沙盘试建项目和快进。')}
  <div class="row wrap">${s.trial?btn('advance:1','快进 1 小时')+btn('advance:12','快进 12 小时')+btn('advance:24','快进 1 天')+btn('return','回到常规经营','primary'):btn('sandbox','进入开发商沙盘')}</div>`:''}
- <hr>${flex(btn('credits','地图与制作说明','plain'),s.biz.lesson?'':btn('reset','重新开局','plain accent'))}`,'v0.9.0');
+ <hr>${flex(btn('credits','地图署名与制作说明','plain'),s.biz.lesson?'':btn('reset','重新开局','plain accent'))}`,'v0.10.0');
  $('importFile').onchange=async e=>{
   let f=e.target.files[0];if(!f)return;
-  try{if(f.size>8e6)throw Error();let o=JSON.parse(await f.text());if(!P.valid(o))throw Error();snapshot=o;delete snapshot.demo6;snapshot.trial=true;if(snapshot.biz)snapshot.biz.lesson=false;openPage('restore','file')}catch{toast('备份格式不符合当前版本')}
+  try{if(f.size>8e6)throw Error();let o=JSON.parse(await f.text());if(!P.valid(o))throw Error();snapshot=o;delete snapshot.demo6;snapshot.trial=true;if(snapshot.office)snapshot.office.task=null;if(snapshot.biz)snapshot.biz.lesson=false;openPage('restore','file')}catch{toast('备份格式不符合当前版本')}
  }
 }
 function sandbox(){panel('开发商沙盘',note('沙盘从 3 亿元模拟资金和一套曼哈顿产权房开始，可以到任意城市开工。快进只在沙盘有效，所有经营数据与常规档分开。再次进入会读取上次沙盘进度。'),'独立试玩 · 不参榜',btn('back','取消')+btn('trial','进入沙盘','primary'))}
 function credits(){
  let m=District.plots[s.city],meta=m.scene.meta;
- panel('地图与制作说明',`<details><summary>二房东手记 · 主视觉</summary>${note('立体建筑会随签约、装修和退租改变。居民沿用粗墨线、白脸、点状五官和纯色服装。')}</details><h3>${CITY[s.city].name} · ${CITY[s.city].place}</h3>${note('根据 OpenStreetMap 的 '+meta.size+' 米街区快照简化水系和道路。地块、绿化、楼宇、价格及租约均为游戏设计。')}
+ panel('地图署名与制作说明',`<details><summary>二房东手记 · 主视觉</summary>${note('立体建筑会随签约、装修和退租改变。居民沿用粗墨线、白脸、点状五官和纯色服装。')}</details><h3>${CITY[s.city].name} · ${CITY[s.city].place}</h3>${note('根据 OpenStreetMap 的 '+meta.size+' 米街区快照简化水系和道路。地块、绿化、楼宇、价格及租约均为游戏设计。')}
  <a href="${m.city.seasons[0].note.url}" target="_blank" rel="noopener">本地建筑参考 · ${m.city.seasons[0].note.source} ↗</a>
  <hr><p class="note">城市和植被美术参考 <a href="https://april-zhu.com/pocketcity" target="_blank" rel="noopener">Pocket City 与 Pocket Nature · April Zhu</a>。界面参考 Tinycharts 与 Corner Cafe 示例。地图数据 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a>。街道和水系几何数据随游戏嵌入。</p><details><summary>完整署名与许可</summary><pre>${esc($('license').textContent)}</pre></details>`,'城市手记 · 地图来源')
 }
@@ -196,10 +196,17 @@ function restore(kind){
  panel(kind==='file'?'将备份载入沙盘':'恢复云存档',note('即将载入第 '+num(snapshot.month+1)+' 月、净资产 '+cash(E.worth(snapshot))+' 的存档。'+(kind==='file'?'外部备份只在沙盘打开，避免影响月租榜。此操作将替换原沙盘。':'此操作将替换本机常规存档。')),'存档确认',btn('back','取消')+btn('load','确认载入','primary'))
 }
 function reset(){panel('重新开局',note('这会清除当前'+(s.trial?'沙盘':'常规经营')+'的所有本地进度。另一个档位会保留。可先在设置中导出备份。'),'请确认',btn('back','保留进度')+btn('restart','清除并重开','danger'))}
-function away(income,seconds){panel('欢迎回来',`<h3>离开期间，租金已入账</h3><div class="stats">${metric('结算时长',until(seconds))}${metric('到账净租金',cash(income))}${metric('当前现金',cash(s.money))}</div>${note('离线最多累计 16 小时。施工队也按实际结算时长推进工程。')}`,'自动经营',btn('close','回到街区','primary'))}
-const renderers={career,gear6,loadouts7,complete7,guide,other,contacts,neighbors:contacts,seek4,human,pairs9,choose:pick4,receipt4,leave4,swap4,relic,affix,trends,deed,club,proposal,collection,negotiate,typeview,letter,market,assets,book,cities,view:view4,manage:id=>detail(id,true),improve,sell,build,start,deliver,album,rank,daily,settings,credits,odds,sandbox,reset,climate,cloud,restore,away};
+function collect10(){
+ const found=s.office?.found||0,task=s.office?.task;
+ const report=E.sync(s),count=(s.office?.found||0)-found;
+ report.staff=count?('管家找到 '+count+' 组 · 已付 '+cash(task.price*count)):'';
+ if(task&&!s.office.task&&s.office.notice===2)report.staff+=(count?'。':'')+'委托已停止，未完成的组不扣费';
+ return report
+}
+function away(income,seconds,staff=''){panel('欢迎回来',`<h3>离开期间，租金已入账</h3><div class="stats">${metric('结算时长',until(seconds))}${metric('到账净租金',cash(income))}${metric('当前现金',cash(s.money))}</div>${staff?'<p class="success10">'+staff+'</p>':''}${note('离线最多累计 16 小时。')}`,'自动经营',btn('close','回到街区','primary'))}
+const renderers={office10,branch10,boost10,career,gear6,loadouts7,complete7,guide,other,contacts,neighbors:contacts,seek4,human,pairs9,choose:pick4,receipt4,leave4,swap4,relic,affix,trends,deed,club,proposal,collection,negotiate,typeview,letter,market,assets,book,cities,view:view4,manage:id=>detail(id,true),improve,sell,build,start,deliver,album,rank,daily,settings,credits,odds,sandbox,reset,climate,cloud,restore,away};
 function swap(next){
- s=V.enter(next);contactList=contactPage=0;document.body.classList.add('tour');receipt=null;workReceipt=null;refitCamera=null;tab='types';featured=0;sheetIndex=0;soldSnapshot=null;searchMode=0;highlight=[];trackCash=-1;oldDelivery='';historyTime=Date.now();E.sync(s);E.update(s);P.save(s);layer='offer';marketFilter='all';cityFilter=-1;page=0;assetSort='new';closePage();mount();P.sync(s)
+ officeSeen10='';s=V.enter(next);contactList=contactPage=0;document.body.classList.add('tour');receipt=null;workReceipt=null;refitCamera=null;tab='types';featured=0;sheetIndex=0;soldSnapshot=null;searchMode=0;highlight=[];trackCash=-1;oldDelivery='';historyTime=Date.now();E.sync(s);E.update(s);P.save(s);layer='offer';marketFilter='all';cityFilter=-1;page=0;assetSort='new';closePage();mount();P.sync(s)
 }
 function makeTrial(){
  let a=E.newGame(Date.now(),Date.now(),true);a.money=300000000;a.city=4;a.peak=a.money;a.month=141;a.log=[];E.log(a,'沙盘启动资金',a.money);
@@ -214,7 +221,7 @@ async function action(cmd){
  if(k==='career'){openPage('career');return}
  if(k==='save')return toggleStar8(id);
  if(showing&&k!=='skip5')return;
- if(gearCommand7(k,id)||workCommand7(k,id,y))return;
+ if(operate10(k,id)||gearCommand7(k,id)||workCommand7(k,id,y))return;
  if(handle4(k,id,y))return;
  if(k==='listPage'){sheetIndex+=id;refresh(false);return}
  if(k==='albumPage'){albumIndex+=id;refresh(false);return}
@@ -294,16 +301,16 @@ async function action(cmd){
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(b&&!b.disabled)action(b.dataset.do).catch(err=>{console.error(err);toast('操作没有完成，请重新打开面板')})});
 function accrue(explain=false){
  if(s.trial&&s.stamp>Date.now()){const n=Date.now();if(historyTime)E.sync(s,s.stamp+Math.max(0,n-historyTime));historyTime=n}
- else {let x=E.sync(s);historyTime=Date.now();if(explain&&x.seconds>120&&x.income>1&&!modal.open)openPage('away',x.income,x.seconds)}
+ else {let x=collect10();historyTime=Date.now();if(explain&&(x.staff||x.seconds>120&&x.income>1)&&!modal.open)openPage('away',x.income,x.seconds,x.staff)}
  hud();
  if(modal.open&&['build','deliver','start','sell','book','cities'].includes(screenName)&&Date.now()-renderAt>4600){
    if(screenName==='deliver')$('share')?.oninput();else if(screenName!=='book')refresh()
    renderAt=Date.now()
  }
 }
-const directPreview=['#gear','#renovate','#city','#assets','#match'].includes(location.hash);
-let offline=E.sync(s);E.update(s);if(!directPreview){P.save(s);P.sync(s)}mount();
-if(!directPreview&&offline.seconds>120&&offline.income>1)openPage('away',offline.income,offline.seconds);
+const directPreview=['#gear','#renovate','#city','#assets','#match','#office','#branch','#medals'].includes(location.hash);
+let offline=collect10();E.update(s);if(!directPreview){P.save(s);P.sync(s)}mount();
+if(!directPreview&&(offline.staff||offline.seconds>120&&offline.income>1))openPage('away',offline.income,offline.seconds,offline.staff);
 enterDraw5(directPreview);window.addEventListener('hashchange',enterDraw5);
 setInterval(()=>{if(!document.hidden)accrue()},750);
 setInterval(()=>P.save(s),10000);

@@ -22,7 +22,7 @@ const Platform=(()=>{
    if(s.history.length>32||s.history.some(a=>!Array.isArray(a)||a.length!==2||!nat(a[0])||!nat(a[1])))return false;
    if(s.log.length>38||s.log.some(a=>!Array.isArray(a)||a.length!==3||!nat(a[0])||!txt(a[1])||!Number.isSafeInteger(a[2])))return false;
    if(s.offers.length!==5||s.offers.some((a,i)=>!Array.isArray(a)||a.length>12||a.some(p=>p.c!==i))||s.jobs.length>5||s.saved.length>3)return false;
-   Engine.Town.attach(s);Market.attach(s);if(!Venture.validate(s)||!Market.validate(s))return false;
+   Engine.Town.attach(s);Market.attach(s);if(!Venture.validate(s)||!Market.validate(s)||!Office.valid(s))return false;
    const ids=new Set(),add=v=>{if(!v||!nat(v,s.id)||ids.has(v))return false;ids.add(v);return true};
    const home=(p,own)=>{
     if(!p||!add(p.id)||!txt(p.name)||!nat(p.c,4)||!nat(p.t,TYPE.length-1)||!nat(p.r,4)||!nat(p.slot,8)||!nat(p.mode,2)||!nat(p.lv,Engine.Town.max(p))||!['own','sub','dev'].includes(p.kind))return false;

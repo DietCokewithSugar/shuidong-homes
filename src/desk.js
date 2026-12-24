@@ -57,15 +57,33 @@ function navigation(){
  $('funds').querySelectorAll('button').forEach(b=>b.dataset.do=v?'book':'guide')
 }
 function other(){
- const names=[['guide','经营路线','book'],['book','收支账本','cash'],['daily','街区手记','mark'],['career','成长手册','cup'],['settings','经营设置','gear']];
+ const names=[['guide','经营路线','book'],['book','收支账本','cash'],['daily','街区手记','mark'],['career','成就背包','cup'],['settings','经营设置','gear']];
+ if(Office.open(s))names.unshift(['office10','我的门店','shop']);
  if(G.active(s))names.splice(4,0,['gear6:-1','随身装备','star']);
  if(V.permit(s))names.push(['trends','市场行情','chart'],['collection','独家房契','key']);
  if(s.owned.length)names.push(['cities','切换城市','city'],['rank','月租榜','cup']);
  if(E.builder(s))names.unshift(['build','楼盘开发','build']);
  panel('经营工具','<div class="toolsGrid">'+names.map(([k,n,icoName])=>btn(k,ico(icoName)+n,'toolTile')).join('')+'</div><div class="lockRow">'+ico('lock')+nextLock()+'</div>',levelTitle(),btn('close','回到首页','primary'))
 }
-function signature4(){return [Math.floor(s.month),V.permit(s),s.signed,CITY.filter(c=>s.peak>=c.open).length,T.ready(s),aim()[0]].join('|')}
+let officeSeen10='';
+function signature4(){return [Math.floor(s.month),V.permit(s),s.signed,CITY.filter(c=>s.peak>=c.open).length,T.ready(s),aim()[0],s.office?.found,s.office?.notice,s.office?.task?.left,Office.ready(s),s.money>=Office.next(s)?.cost].join('|')}
 function tourTick(){
+ officeTick10();
+ const o=s.office;
+ if(o){
+  const version=[o.found,o.notice,o.task?.left].join('/');
+  if(officeSeen10!==version){
+   const had=officeSeen10;officeSeen10=version;
+   if(had&&o.notice){
+    P.save(s);
+    if(screenName==='office10')go('office10');
+    if(['pairs9','market','contacts'].includes(screenName))refresh();
+    if(!modal.open)toast(o.notice===2?'委托停止，本组未扣款':'管家找到一套房和一位租客')
+   }
+  }
+  if(screenName==='branch10'&&Office.ready(s)&&$('sheet').querySelector('[data-do^="renew10:"]:disabled'))refresh()
+ }
+
 
  if($('earned4'))Numbers8.text($('earned4'),cash(s.earned));
 
@@ -167,10 +185,10 @@ function receipt4(){
  const gap=1-p.paid/p.benchmark,b=E.bill(p),own=E.own(p);
  const rare=[p.tags.length===3?'三词条珍藏':'',gap>=.12?'捡漏 · 省 '+pc(gap):''].filter(Boolean);
  const rank=receipt.level?['','解锁稀有','稀有概率提升','解锁典藏','解锁传世','传世概率提升','在租档位满级'][receipt.level]:'';
- const first=receipt.loot?kitLink7('获得装备 ×'+receipt.loot):btn('career',ico('cup')+'Lv.'+G.level(s)+'　+'+receipt.xp+' XP　'+(receipt.done.length?G.milestones[receipt.done[0]][0]:'成长手册'),'quickLine');
+ const first=receipt.loot?kitLink7('获得装备 ×'+receipt.loot):btn('career',ico('cup')+'Lv.'+G.level(s)+'　+'+receipt.xp+' XP　'+(receipt.done.length?G.milestones[receipt.done[0]][0]:'成就背包'),'quickLine');
  panel(own?'购入成功':'签约成功',outcome7(own?'已开始收租':'租客已入住',(own?'房款':'签约金')+'已付 '+full(p.paid)+(receipt.bonus?' · 奖励 +'+full(receipt.bonus):''))+
   income7(b,'本房月净租')+renter7(p,p.client)+
-  (receipt.add!==b.net?'<div class="summary7">扣除公司管理费后每月净增 '+full(receipt.add)+'</div>':'')+
+  (receipt.add!==b.net?'<div class="summary7">合计每月净增 '+full(receipt.add)+'</div>':'')+
   room7(p,p.client)+first+
   (rare.length?'<div class="promotion5">'+rare.join('　·　')+'</div>':''),label(p)+' · 第 '+s.signed+' 份合同',
   (rank?'<div class="reward8" role="status">'+ico('star')+rank+'</div>':'')+

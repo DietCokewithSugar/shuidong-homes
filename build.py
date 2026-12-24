@@ -12,7 +12,7 @@ for i in range(5):
 tpl=src('frame.html')
 services=P/'services.local.json'
 if not services.exists():services=P/'services.default.json'
-logic='\n'.join(src(x+'.js') for x in ['config','economy','model','numbers','miniatures','street','district','services','ink','neighborhood','showcase','pairs','desk','opening','estate','career','workshop','interface'])
+logic='\n'.join(src(x+'.js') for x in ['config','economy','model','numbers','miniatures','street','district','services','ink','neighborhood','showcase','pairs','desk','opening','estate','career','workshop','management','interface'])
 if '--web' in sys.argv:
  logic=logic.replace('const api=()=>globalThis.tap;', 'const api=()=>undefined;')
 elif services.exists():
@@ -24,7 +24,7 @@ elif services.exists():
  logic=logic.replace("const SERVICES={board:'',achievements:{},ads:false};",'const SERVICES='+j(cfg)+';')
 notice='\n'.join([get(P/'docs/PocketCity-LICENSE.txt'),get(P/'docs/CornerCafe-NOTICE.txt'),get(P/'docs/CornerCafe-LICENSE.txt')])
 
-for token,value in [('STYLE',get(P/'art/shuidong.css')+'\n'+src('game.css')+'\n'+src('neighborhood.css')+'\n'+src('showcase.css')+'\n'+src('desk.css')+'\n'+src('opening.css')+'\n'+src('estate.css')+'\n'+src('career.css')+'\n'+src('workshop.css')+'\n'+src('gameplay.css')+'\n'+src('numbers.css')),('CITIES',j(scenes)),('BLOCKS',src('blocks.json')),('LOGIC',logic),('NOTICE',notice)]:
+for token,value in [('STYLE',get(P/'art/shuidong.css')+'\n'+src('game.css')+'\n'+src('neighborhood.css')+'\n'+src('showcase.css')+'\n'+src('desk.css')+'\n'+src('opening.css')+'\n'+src('estate.css')+'\n'+src('career.css')+'\n'+src('workshop.css')+'\n'+src('gameplay.css')+'\n'+src('numbers.css')+'\n'+src('management.css')),('CITIES',j(scenes)),('BLOCKS',src('blocks.json')),('LOGIC',logic),('NOTICE',notice)]:
  tpl=tpl.replace('<!--'+token+'-->',value)
 for name in ('people',):
  image=base64.b64encode((P/'art'/(name+'.webp')).read_bytes()).decode()

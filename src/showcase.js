@@ -90,7 +90,7 @@ function detail(id){
  panel(label(p),body,CITY[p.c].name+' · '+bidType(p)+' · 收租中',btn('sell:'+id,ask?'卖出房产':'退租结清')+btn('improve:'+p.id,p.lv>=T.max(p)?'查看装修':'装修提租','primary'));hud()
 }
 function incomeBar(b){
- const segments=[['净租',b.net,'#488467'],['上家租金',b.up,'#dbaf66'],['空置',b.vacancy,'#c67e5e'],['税费',b.tax,'#9a83a2'],['维护',b.service,'#989c94'],['管理',b.admin||0,'#547c92']].filter(q=>q[1]>0);
+ const segments=[['净租',b.net-(b.dividend||0),'#488467'],['分红',b.dividend||0,'#a18c39'],['上家租金',b.up,'#dbaf66'],['空置',b.vacancy,'#c67e5e'],['税费',b.tax,'#9a83a2'],['维护',b.service,'#989c94'],['管理',b.admin||0,'#547c92']].filter(q=>q[1]>0);
  return '<div class="incomeBar" role="img" aria-label="'+segments.map(q=>q[0]+num(q[1])).join('，')+'">'+segments.map(([n,v,c])=>'<i title="'+n+' '+full(v)+'" style="flex:'+v+';background:'+c+'"></i>').join('')+'</div><div class="legend">'+segments.map(([n,v,c])=>'<span><i style="background:'+c+'"></i>'+n+'</span>').join('')+'</div>'
 }
 function affix(k){

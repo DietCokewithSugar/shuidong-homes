@@ -312,11 +312,11 @@ const Engine=(()=>{
  const own=p=>p.kind!=='sub';
  // Progressive operating overhead applies to the excess only. Per-home profit stays comparable across listings.
  const adminFee=n=>round(Math.max(0,n-150000)*.28+Math.max(0,n-1500000)*.16+Math.max(0,n-3000000)*.16);
- const pooled=n=>n-adminFee(n);
+ const pooled=(n,s)=>Office.apply(n-adminFee(n),Office.rate(s));
  function totals(s){
   const a={gross:0,vacancy:0,net:0,guest:0,club:0,tax:0,up:0,service:0,units:0,own:0,deposit:0};
   for(let p of s.deals){let b=bill(p);for(let k of ['net','gross','vacancy','tax','service','up','guest','club'])a[k]+=b[k];a.units+=p.units;if(own(p))a.own+=p.units;else a.deposit+=p.deposit}
-  a.before=a.net;a.admin=adminFee(a.before);a.net-=a.admin;return a
+  a.before=a.net;a.admin=adminFee(a.before);a.net=pooled(a.before,s);a.dividend=a.net-(a.before-a.admin);return a
  }
  function record(s,p){
   Market.collect(s,p);
@@ -400,6 +400,16 @@ const Engine=(()=>{
  }
  function elapse(s,seconds){
   if(!(seconds>0&&Number.isFinite(seconds)))return 0;
+  let total=0;
+  while(s.office?.task&&seconds>0){
+   const task=s.office.task,dt=Math.min(seconds,task.delay);
+   total+=accrueRent(s,dt);seconds-=dt;task.delay-=dt;
+   if(task.delay<=0)Office.deliver(s)
+  }
+  return total+accrueRent(s,seconds)
+ }
+ function accrueRent(s,seconds){
+  if(!(seconds>0&&Number.isFinite(seconds)))return 0;
   Town.step(s,seconds);let dt=seconds;
   let net=totals(s).net,old=s.month;
   if(s.signed)for(let end of [18,60,140,Infinity]){
@@ -434,7 +444,7 @@ const Engine=(()=>{
   else{let n=Math.floor(totals(s).net*.08);if(!n)return false;earn(s,n,'自选补给')}
   s.ads++;update(s);return true
  }
- return {Town,Market,adminFee,pooled,newGame,gen,draw,refresh,listed,reserve,bill,ask,best,quote,totals,value,idx,worth,goalStats,thresholds,update,claim,acquire,remove,improve,upgrade,plan,builder,begin,sellEstimate,deliver,elapse,sync,work,tickCost,stamp,daily,benefit,own,record,REST,log,earn}
+ return {Town,Market,adminFee,pooled,newGame,gen,draw,refresh,listed,reserve,bill,ask,best,quote,totals,value,idx,worth,goalStats,thresholds,update,claim,acquire,remove,improve,upgrade,plan,builder,begin,sellEstimate,deliver,elapse,sync,work,tickCost,stamp,daily,benefit,own,record,REST,log,earn,pay}
 })();
 // 0.6. A lead always costs money. Only the signed pair generates rental income.
 // Permanent, global career. Every reward has a monotonic source; no counter advances on reload.
@@ -450,7 +460,7 @@ const Growth=(()=>{
  ];
  const stats=s=>[s.signed,s.biz.record,+(s.town.saved>0),s.refits,s.biz.record,s.folio.wins,s.owned.length,s.cities.length,Object.keys(s.types).length,+Object.values(s.types).some(x=>x>=3),s.biz.record,+s.owned.includes(4),s.delivered.length,s.cities.length,Object.keys(s.types).length];
  const level=s=>gates.filter(n=>(s.growth?.xp||0)>=n).length;
- const active=s=>!!s.signed&&s.biz.record>=2&&level(s)>=3;
+ const active=s=>!!s.signed&&(s.biz.record>=2||!!s.office?.stars)&&level(s)>=3;
  function roll(s,id){
   const u=Market.mix(s.folio.seed^Math.imul(id,7723871)),v=Market.mix(u^3481),a=u%100;
   const kind=((id-1)%3+Market.mix(s.folio.seed)%3)%3,extra=(kind+1+((v>>>5)%2))%3;
@@ -682,4 +692,82 @@ const Venture=(()=>{
  return {enter,start,levels,rank,floor,rate,units,channels,weights,premium,fit,extra,available,pool,host,idle,permit,fee,discount,reason,search,assign,link,drop,validate,tick}
 })();
 
-if(typeof module!=='undefined'&&module.exports)module.exports={Engine,Venture,Growth,CITY,TYPE,GOALS,PLANS,PERMITS};
+// The portfolio receives dividends after management fees. Staff only source leads.
+const Office=(()=>{
+ const levels=[
+  {name:'街角小店',need:2,cost:1200,rate:5},
+  {name:'邻里门店',need:4,cost:4200,rate:10},
+  {name:'街区总店',need:6,cost:12000,rate:16},
+  {name:'城市旗舰店',need:10,cost:36000,rate:24}
+ ];
+ const blank=()=>({level:0,stars:0,task:null,found:0,notice:0});
+ const state=s=>s.office||blank(),open=s=>!!s.biz&&!s.trial&&(s.biz.record>=2||!!s.office?.stars);
+ const percent=(level,stars)=>(levels[level-1]?.rate||0)+25*stars;
+ const rate=s=>s?.office?percent(s.office.level,s.office.stars):0;
+ const apply=(net,r)=>net+Math.round(net*r/100);
+ const next=s=>levels[state(s).level];
+ function buy(s,level){
+  const o=state(s),info=next(s);
+  if(!open(s)||!info||o.level!==level||s.biz.record<info.need||!s.deals.length||
+     !Engine.pay(s,info.cost,info.name))return false;
+  s.office=o;o.level++;Engine.update(s);return true
+ }
+ const interval=level=>[0,0,45,30,20][level],price=s=>Venture.fee(s,0,0)+Venture.fee(s,1,0);
+ const room=s=>Math.max(0,12-Math.max(s.offers[s.city].length,Venture.idle(s).length));
+ function order(s,n){
+  const o=state(s),cost=price(s);
+  if(!open(s)||o.level<2||o.task||![1,3].includes(n)||!s.deals.length||!cost||room(s)<n||s.money<cost*n)return false;
+  o.task={c:s.city,qty:n,left:n,price:cost,period:interval(o.level),delay:interval(o.level)};
+  o.notice=0;return true
+ }
+ function stop(s){
+  if(!s.office?.task)return false;
+  s.office.task=null;s.office.notice=0;return true
+ }
+ function deliver(s){
+  const o=s.office,t=o?.task;
+  if(!t||t.delay>0)return false;
+  const previous=s.city;
+  try{
+   s.city=t.c;
+   // Check both sides before drawing or charging either. Never discard a player's card.
+   if(!s.deals.length||!room(s)||price(s)!==t.price||s.money<t.price||
+      Venture.reason(s,0,0)||Venture.reason(s,1,0)){
+    o.notice=2;o.task=null;return false
+   }
+   Venture.search(s,0,0);Venture.search(s,1,0);
+   o.found++;o.notice=1;
+   if(--t.left===0)o.task=null;else t.delay=t.period;
+   return true
+  }finally{s.city=previous}
+ }
+ const cap=5;
+ const ready=s=>open(s)&&s.office?.level>=3&&s.office.stars<cap&&s.biz.record>=8&&s.earned>=30000;
+ function branch(s){
+  if(!ready(s))return null;
+  const stars=s.office.stars+1,seed=Market.mix(s.seed^Math.imul(stars,19337))||91;
+  const fresh=Venture.start(seed,s.stamp);
+  fresh.office={...blank(),stars};
+  // Keep the collection and equipment identity, without resurrecting old contracts.
+  const copy=v=>JSON.parse(JSON.stringify(v));
+  fresh.id=Math.max(fresh.id,s.id);fresh.folio=copy(s.folio);fresh.folio.wins=fresh.folio.dry=0;
+  for(const card of [...Object.values(fresh.folio.best),...Object.values(fresh.folio.stamps)])card.month=0;
+  fresh.types=copy(s.types);fresh.growth=copy(s.growth);
+  fresh.biz.lesson=s.biz.lesson;if(s.demo6)fresh.demo6=true;
+  for(const k of ['weather','sound','days','first','dayClaims','visits','ads','badges'])fresh[k]=copy(s[k]);
+  Engine.earn(fresh,6000*stars,'招牌启动金');Engine.update(fresh);return fresh
+ }
+ function valid(s){
+  if(s.office===undefined)return true;
+  const o=s.office,int=(a,max)=>Number.isSafeInteger(a)&&a>=0&&a<=max;
+  if(!o||!s.biz||!int(o.stars,cap)||!int(o.level,levels.length)||!int(o.found,Number.MAX_SAFE_INTEGER)||
+     !int(o.notice,2)||o.level&&!(s.biz.record>=levels[o.level-1].need))return false;
+  const t=o.task;if(t===null)return true;
+  return !!t&&o.level>=2&&int(t.c,CITY.length-1)&&s.peak>=CITY[t.c].open&&
+   [1,3].includes(t.qty)&&int(t.left,t.qty)&&t.left>0&&[45,30,20].includes(t.period)&&t.period>=interval(o.level)&&
+   Number.isFinite(t.delay)&&t.delay>0&&t.delay<=t.period&&t.price===price({...s,city:t.c})
+ }
+ return {levels,state,open,rate,percent,apply,next,buy,interval,price,room,order,stop,deliver,ready,branch,valid,cap}
+})();
+
+if(typeof module!=='undefined'&&module.exports)module.exports={Engine,Venture,Growth,Office,CITY,TYPE,GOALS,PLANS,PERMITS};

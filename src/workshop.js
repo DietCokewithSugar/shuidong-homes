@@ -38,7 +38,7 @@ function jobOptions7(p){
   const u=E.improve(s,p,k);
   if(!u)return {k,name};
   const bill=E.bill(u.p),diff=bill.net-old.net;
-  return {k,name,u,bill,diff,inc:E.pooled(total.before+diff)-total.net,link:p.tags.some(t=>t%6===k),pair:M.pairs(u.p)>M.pairs(p),match:bill.guest>old.guest}
+  return {k,name,u,bill,diff,inc:E.pooled(total.before+diff,s)-total.net,link:p.tags.some(t=>t%6===k),pair:M.pairs(u.p)>M.pairs(p),match:bill.guest>old.guest}
  })
 }
 function rise7(before,after,done=false){
@@ -68,7 +68,7 @@ function improve(id){
  }).join('');
  const recovery=inc>0?'约 '+Math.ceil(u.cost/inc)+' 个月回本':'暂无回本期';
  const desc='<div class="summary7"><b>'+TRAITS[k]+' '+p.attrs[k]+' → '+t.attrs[k]+'</b><span>'+effect+'</span></div>';
- const payout=inc!==opt.diff?'扣管理费后实增 '+delta7(inc)+'/月':'月租实收 '+full(rent7(b))+' → '+full(rent7(bill));
+ const payout=inc!==opt.diff?'合计净增 '+delta7(inc)+'/月':'月租实收 '+full(rent7(b))+' → '+full(rent7(bill));
  panel('装修预览',rise7(b.net,bill.net)+bench7(p,t,k,refitBefore,false)+desc+
   '<div class="jobs7">'+slots+'</div><div class="payoff7"><span>'+payout+'</span><b>'+recovery+'</b></div>'+
   '<details><summary>装修搭配</summary>'+M.styles.map((v,i)=>flex(M.theme[i],v.map(n=>M.works[n]).join(' ＋ '),v.every(n=>t.ren.includes(n))?'green':'')).join('')+note('安装占用一个装修位，回本期已扣管理费。')+'</details>'+jobHistory7(p),
@@ -80,7 +80,7 @@ function complete7(){
  const change=b.guest-old.guest;
  panel('装修成功',outcome7(M.works[k]+'已完工','已支付 '+full(cost)+' · '+TRAITS[k]+' '+before.attrs[k]+' → '+p.attrs[k])+
   rise7(old.net,b.net,true)+bench7(before,p,k,refitBefore,true)+
-  '<div class="payoff7"><span>月租实收 '+full(rent7(old))+' → '+full(rent7(b))+'</span><b>'+(inc!==b.net-old.net?'扣费后 '+delta7(inc)+'/月':inc>0?'约 '+Math.ceil(cost/inc)+' 月回本':'')+'</b></div>'+
+  '<div class="payoff7"><span>月租实收 '+full(rent7(old))+' → '+full(rent7(b))+'</span><b>'+(inc!==b.net-old.net?'合计净增 '+delta7(inc)+'/月':inc>0?'约 '+Math.ceil(cost/inc)+' 月回本':'')+'</b></div>'+
   renter7(p,p.client,'',change>0?'新达成偏好':'已入住')+
   (q.reward?'<div class="promotion5">章节奖励 +'+full(q.reward)+'</div>':'')+
   (loot?kitLink7('获得装备 ×'+loot):'')+

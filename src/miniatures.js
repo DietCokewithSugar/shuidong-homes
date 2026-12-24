@@ -5,7 +5,57 @@ const Props=(()=>{
  const paints=['b27549','54896d','437f9b','966480','c15f3e'];
  const light=['e2c197','b5d4a3','92c4d3','e3afaf','ffd479'];
  const {sin,cos,PI}=Math;
+ // Enamel pins with bevelled brass, a pair of folded ribbons and a raised pictogram.
+ function medal(i){
+  const m=new Mini.Mesh(),gold='ffce56',edge='794325',ivory='fff4c9';
+  const hue=['cc6642','38846c','4c80a2','a95e72','477d83','815486','ba5b38','326f98','429269','9c4972','4d67a1','b3703c','487867','784981','c34d35'][i];
+  const rim=(r,z,r2,z2,c,n=32)=>{
+   const p=(j,d,h)=>[d*sin(2*PI*j/n),-.45-d*cos(2*PI*j/n),h];
+   for(let j=0;j<n;j++)m.f(c,.94+.17*cos(2*PI*j/n+.55),p(j,r,z),p(j+1,r,z),p(j+1,r2,z2),p(j,r2,z2))
+  };
+  const line=(x,y,a,b,w,c=ivory,z=.75)=>{
+   const angle=Math.atan2(b-y,a-x);
+   m.locate((x+a)/2,(y+b)/2-.45,0,1,angle);
+   m.box(0,0,z,Math.hypot(b-y,a-x)+w*.42,w,.2,c);m.locate(0,0)
+  };
+  for(const d of [-1,1]){
+   m.locate(d*1.34,2,-.6,1,-.33*d);
+   m.box(0,0,0,1.96,2.75,.22,'a43e2e');
+   m.box(0,0,.23,1.42,2.76,.04,'e76549');
+   m.f('c64b30',1,[-.98,1.34,.1],[.98,1.34,.1],[.98,2.6,.1],[-.98,1.9,.1]);
+  }
+  m.locate(0,0);
+  rim(3.67,-.48,3.67,.14,edge);rim(3.67,.14,3.5,.42,gold);rim(3.5,.42,3,.48,'ffe499');
+  rim(3,.48,2.8,.62,edge);rim(2.8,.62,0,.62,hue);rim(3.45,.43,3.26,.53,gold);
+  m.disk(0,-.45,-.48,3.67,3.67,edge,32);
+  for(let j=0;j<12;j++)m.disk(3.22*sin(j*PI/6),-.45+3.22*cos(j*PI/6),.55,.106,.106,ivory);
+  const trace=(path,w=.42,c=ivory)=>{
+   for(let k=2;k<path.length;k+=2)line(path[k-2],path[k-1],path[k],path[k+1],w,c)
+  };
+  const ring=(x,y,r,w=.39,c=ivory)=>{let a=[];for(let j=0;j<=16;j++)a.push(x+r*sin(j*PI/8),y+r*cos(j*PI/8));trace(a,w,c)};
+  const rect=(x,y,w,h,c=ivory)=>m.box(x,y-.45,c===hue?.75:.67,w,h,.16,c);
+  const home=(x,y,k)=>{trace([x-1.65*k,y,x,y-1.5*k,x+1.65*k,y],.44*k,gold);rect(x,y+.69*k,2.42*k,1.56*k);rect(x,y+k,.78*k,1.04*k,hue)};
+  switch(i){
+   case 0:ring(-.83,-.89,.89,.61);trace([-.16,-.22,1.58,1.54],.63);line(1.4,1.4,.78,2,.49);break;
+   case 1:home(-.95,-.61,.64);home(.73,.43,.82);break;
+   case 2:line(-1.6,1.55,1,-1,.53,gold);line(-.1,-1.94,1.91,.04,1);line(-1.64,.38,-.3,1.71,.39);break;
+   case 3:trace([-1.5,.3,-.81,-1.51,.8,-1.51,1.5,.3,-1.5,.3]);line(0,.32,0,1.74,.36,gold);line(-.96,1.8,.96,1.8,.45);break;
+   case 4:case 10:for(let j=-1;j<=1;j++){const h=[1.9,3.58,2.61][i===4?j+1:1-j];rect(j*1.19,1.49-h/2,.88,h,j===0?gold:ivory);rect(j*1.19,2-h,.35,.41,hue)}break;
+   case 5:trace([-2,-.56,-1.26,-1.57,1.26,-1.57,2,-.56,0,1.79,-2,-.56,2,-.56]);trace([-.95,-.56,0,1.73,.95,-.56],.25,gold);break;
+   case 6:home(0,0,1.14);break;
+   case 7:ring(0,0,1.91);line(-.96,1.13,.96,-1.13,.52,gold);trace([-.08,-.82,.96,-1.13,.9,-.17],.35,gold);break;
+   case 8:rect(0,0,3.41,3.15);rect(0,0,2.6,2.38,hue);trace([-.05,-1.11,-.05,.3,1.1,.3],.36,gold);break;
+   case 9:trace([-1.76,-1.08,-1.29,1.05,1.29,1.05,1.76,-1.08,.76,.1,0,-1.52,-.76,.1,-1.76,-1.08],.47,gold);line(-1.1,1.62,1.1,1.62,.25);break;
+   case 11:case 13:ring(0,0,1.94);line(-1.86,0,1.86,0,.31);trace([0,-1.76,-.86,0,0,1.76,.86,0,0,-1.76],.32,i===13?gold:ivory);break;
+   case 12:trace([-.86,1.81,-.86,-1.86,.28,-.93]);line(-1.8,-.91,1.85,-.91,.42,gold);trace([1.44,-.91,1.44,.89,.69,.89],.36);break;
+   default:trace([-1,-1.66,1,-1.66,.88,.02,0,.8,-.88,.02,-1,-1.66],.46,gold);
+    for(const d of [-1,1])trace([d,-1.23,d*1.89,-1.23,d*1.7,-.21,d*.77,.35],.3);
+    line(0,.62,0,1.74,.55);line(-.92,1.74,.92,1.74,.44)
+  }
+  return {data:m.seal(),yaw:-.12,pitch:1.17,mid:.1,span:9.12}
+ }
  function create(kind,r){
+  if(kind===9)return medal(r);
   const m=new Mini.Mesh(),box=m.box.bind(m),line=m.stripe.bind(m),c=paints[r],trim=r>1?brass:light[r];
   // Rotational solids along X (pens, handles) or Z (lenses, clasps).
   function spindle(x,y,z,r1,r2,len,col,up=false,n=16){

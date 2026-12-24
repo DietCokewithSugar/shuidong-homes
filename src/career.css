@@ -21,13 +21,13 @@ body.tour{background:radial-gradient(circle,#d6cbb47d .78px,transparent 1px) 0 0
 #map6.pan6 #atlas{cursor:move}#atlas:active{cursor:grabbing}
 #map6[data-weather=night]{background:radial-gradient(ellipse,#314158c7,transparent 70%)}#map6[data-weather=night] :is(#atlas,#life9){filter:sepia(.26) hue-rotate(163deg) brightness(.72)}
 #map6[data-weather=rain] :is(#atlas,#life9){filter:saturate(.6) brightness(.91)}
-#place6,#page6,.ctrl6,.credit6,.help6{position:absolute;display:flex;align-items:center;gap:7px;z-index:1}
+#place6,#page6,.ctrl6,.help6{position:absolute;display:flex;align-items:center;gap:7px;z-index:1}
 #place6{top:12px;left:2.55%;font-size:14px;color:#68614f}#place6 b{font-size:20px;color:#322d23}#place6 span{background:#f8f4e7ed;border-radius:12px;padding:4px 7px}
 #page6{top:12px;right:12px;background:#fffcf1;border-radius:16px;font-size:14px}#page6 button{font-size:24px;width:34px}
 .ctrl6{bottom:13px;right:13px;gap:0;background:#fffdf3ef;border:1.4px solid #433e31;border-radius:30px;box-shadow:var(--shade6)}
 .ctrl6 button{height:42px;min-width:40px;font-size:21px;font-weight:bold;padding:3px}
 #pan6,#reset6{font-size:13px}#pan6{padding:0 12px;border-right:1px dashed #b2a38b}.pan6 #pan6{color:#2c7a5c}
-.credit6,.help6{left:2.6%;bottom:8px;color:#746750;font:11px var(--ui);padding:2px 5px;background:#fff9eb}
+.help6{left:2.6%;bottom:8px;color:#746750;font:11px var(--ui);padding:2px 5px;background:#fff9eb}
 .help6{bottom:29px;font:13px var(--ui)}
 #pointer6{display:grid;place-items:center;position:absolute;transform:translate(-50%,-100%);width:34px;height:34px;border:1.5px solid #343a30;border-radius:50% 50% 50% 4px;rotate:-45deg;transform-origin:0 0;background:#ffdc75;box-shadow:0 2px 0 #4a37163b;animation:pinIn .45s ease-out}
 #pointer6[hidden]{display:none}#pointer6 i{width:19px;height:19px;transform:rotate(45deg)}
@@ -69,7 +69,7 @@ body.tour{background:radial-gradient(circle,#d6cbb47d .78px,transparent 1px) 0 0
  .startDesk #showcase{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
  #map6{border-radius:14px}#place6{top:3px;left:0;font-size:12px}#place6 b{font-size:16px}#place6 span{padding:2px 5px}#place6 button{min-height:31px;padding:3px 7px;font-size:12px}
  #page6{top:0;right:0;font-size:12px}#page6 button{width:29px}
- .help6,.credit6{font-size:10px;left:0;bottom:5px}.help6{bottom:18px;font-size:11px}
+ .help6{font-size:10px;left:0;bottom:5px}.help6{bottom:18px;font-size:11px}
  .ctrl6{bottom:6px;right:3px}.ctrl6 button{height:34px;min-width:33px;font-size:18px}#reset6,#pan6{font-size:12px}#pan6{padding-inline:8px}
  #actions6{width:min(100%,580px);margin:auto;padding:12px 15px 10px;border-radius:20px}
  #actions6 h1{font-size:22px;margin:6px 0 1px}#actions6 p{font-size:13px;line-height:1.45}
