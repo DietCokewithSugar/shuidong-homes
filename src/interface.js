@@ -97,7 +97,7 @@ function assetList(){
  panel('资产簿',`<div class="stats">${metric('净资产',cash(E.worth(s)))}${metric('产权 / 转租',a.own+' / '+(a.units-a.own))}${metric('月净租金',cash(a.net))}</div>
  <div class="between wrap filterline">${sortBar([[-1,'全部'],...CITY.map((c,i)=>[i,c.name]).filter(([i])=>s.cities.includes(i))],cityFilter,'assetfilter')}
  <select id="asort" aria-label="资产排序">${[['new','最新签约'],['net','月租最高'],['value','价值最高'],['rare','品质最高']].map(([v,t])=>'<option value="'+v+'" '+(assetSort===v?'selected':'')+'>'+t+'</option>').join('')}</select></div>
- <div class="lotGrid">${items.slice(page*size,(page+1)*size).map(p=>dealRow(p,true)).join('')||note('这里暂时没有房产。去房源簿签约，签下的房子会自动开始收租。')}</div>
+ <div class="assetRows5">${items.slice(page*size,(page+1)*size).map(p=>ownedRow5(p,true)).join('')||note('这里暂时没有房产。去房源簿签约，签下的房子会自动开始收租。')}</div>
  ${pages>1?flex(btn('page:-1','上一页','chip',!page),'<span class="small">'+(page+1)+' / '+pages+'</span>　'+btn('page:1','下一页','chip',page===pages-1)):''}`,'组合管理',btn('book',ico('chart')+'收支账本')+btn('market','去找房'+ico('right'),'primary'),true);
  $('asort').onchange=e=>{assetSort=e.target.value;page=0;refresh(false)}
 }

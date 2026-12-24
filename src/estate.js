@@ -23,15 +23,26 @@ function propertyMain5(c){
  const n=localHomes5(c).length,count=T.local(s,c);
  return `<div class="estate5"><div class="miniMap5">${cityScene5(c,0)}</div>${btn('assets','<b>'+CITY[c].name+' · 在租 '+count+' 套</b><span>'+(n>6?'显示最近 6 处 · ':'')+'全部房产'+ico('next')+'</span>','address5')}</div>`
 }
+function ownedRow5(p,showCity=false){
+ const tenant=p.client?.name??(p.guest!=null?NEIGHBORS[p.guest][0]:E.own(p)?'自动出租':'待配对');
+ const portrait=p.client?face(p.client.face):p.guest!=null?face(p.guest):'<span class="emptyTenant5">'+iconPerson()+'</span>';
+ const labelValue=E.own(p)?'当前可售':'可退押金',value=E.value(s,p),rent=E.bill(p).net;
+ return `<button class="ownedRow5" data-do="manage:${p.id}" aria-label="${label(p)}，租客${esc(tenant)}，${labelValue}${full(value)}，月净租${full(rent)}">
+ <span class="ownedVisual5">${house(p,'ownedModel5')}</span>
+ <span class="ownedInfo5"><span class="ownedHeading5"><strong>${esc(p.name)}</strong>${rarityStamp(p)}</span>
+ <small class="ownedKind5">${showCity?CITY[p.c].name+' · ':''}${E.own(p)?p.kind==='dev'?'自建产权 · '+p.units+' 套':'永久产权':'转租合同'} · ${homeType(p)}</small>
+ <span class="ownedFacts5"><span class="ownedTenant5">${portrait}<span><small>入住租客</small><b>${esc(tenant)}</b></span></span>
+ <span><small>${labelValue}</small><b>${cash(value)}</b></span><span><small>月净租</small><b class="green">+${cash(rent)}</b></span></span></span></button>`
+}
 function assets(){
- const c=s.city,all=localHomes5(c),pages=Math.max(1,Math.ceil(all.length/6));
+ const c=s.city,all=localHomes5(c),size=lotsPerPage(),pages=Math.max(1,Math.ceil(all.length/size));
  block5=Math.max(0,Math.min(pages-1,block5));
  const cities=CITY.map((t,i)=>[i,t.name]).filter(([i])=>i===c||!!s.owned.length&&s.peak>=CITY[i].open);
  const own=all.filter(E.own).reduce((a,p)=>a+p.units,0),sub=T.local(s,c)-own,net=all.reduce((x,p)=>x+E.bill(p).net,0);
  panel(CITY[c].name+' · 我的房产',`${cities.length>1?'<div class="switchCity5">'+cities.map(([i,t])=>btn('city5:'+i,t,'chip '+(i===c?'on':''))).join('')+'</div>':''}
  <div class="total5"><span>转租 <b>${sub}</b> 套${own||s.owned.length?'　产权 <b>'+own+'</b> 套':''}</span><span>月净租 <b>${cash(net)}</b></span></div>
- <div class="cityPlan5">${cityScene5(c,block5,true)}</div>${paging(block5,pages,'block5')}
- <div class="hint5">${all.length?'点房子管理 · 金额为每月净租，未扣公司管理费':'签约后，房子会出现在这里'}</div>`,FRONTAGES[c]+' · '+all.length+' 处',btn('assetList',ico('book')+'全部清单')+btn('seek4:0',ico('home')+'找房','primary'),true)
+ <div class="assetRows5">${all.slice(block5*size,(block5+1)*size).map(p=>ownedRow5(p)).join('')||note('签约后，房子会出现在这里。')}</div>${paging(block5,pages,'block5')}
+ <div class="hint5">点房屋查看详情 · 月净租尚未分摊公司管理费</div>`,FRONTAGES[c]+' · '+all.length+' 处',btn('assetList',ico('book')+'跨城清单')+btn('seek4:0',ico('home')+'找房','primary'),true)
 }
 function estateAction5(k,id,j){
  if(k==='skip5'){finish5();return true}
