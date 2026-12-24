@@ -553,6 +553,7 @@ const Venture=(()=>{
  const permit=s=>s.biz.permit||s.trial;
  function tick(s){if(s.biz)init(s);if(s.biz&&(s.owned.length||s.subbed>=2&&s.earned>=1000))s.biz.permit=true}
  const pool=(s,c=s.city)=>s.biz.people.filter(x=>x.c===c),host=(s,id)=>s.deals.find(h=>h.client?.id===id),idle=(s,c=s.city)=>pool(s,c).filter(x=>!host(s,x.id));
+ const pick=(s,p,id=0)=>{const people=idle(s,p.c);return people.find(x=>x.id===id)||people.sort((a,b)=>extra(p,b)-extra(p,a))[0]};
  function available(s){return Engine.listed(s).filter(p=>p.kind==='sub'||permit(s))}
  const money=(s,k,j)=>Math.round(costs[k][j]*[1,3,9,14,26][s.city]);
  const discount=(s,j)=>j===2?[0,0,15,30,40,45,45][rank(s)]:0;
@@ -668,7 +669,7 @@ const Venture=(()=>{
   }
   return ![...s.offers.flat(),...s.saved,...s.town.leads,...s.jobs.map(j=>j.home)].some(p=>p.client)
  }
- return {enter,start,levels,rank,floor,rate,units,channels,weights,premium,fit,extra,available,pool,host,idle,permit,fee,discount,reason,search,assign,link,drop,validate,tick}
+ return {enter,start,levels,rank,floor,rate,units,channels,weights,premium,fit,extra,available,pool,host,idle,pick,permit,fee,discount,reason,search,assign,link,drop,validate,tick}
 })();
 
 if(typeof module!=='undefined'&&module.exports)module.exports={Engine,Venture,Growth,CITY,TYPE,GOALS,PLANS,PERMITS};

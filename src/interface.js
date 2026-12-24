@@ -59,7 +59,7 @@ function refresh(preserve=true){if(!modal.open)return;let y=$('panelBody').scrol
  const opened=Array.from($('panelBody').querySelectorAll('details'),el=>el.open);
  go(screenName,...locationArgs);if(preserve){$('panelBody').querySelectorAll('details').forEach((el,i)=>el.open=opened[i]??el.open);$('panelBody').scrollTop=y}}
 function back(){let last=prev.pop();if(!last)return closePage();go(last[0],...last[1]);$('panelBody').scrollTop=last[2]}
-function closePage(){endOpening();prev=[];screenName='';if(modal.open)modal.close();$('toast').style.display='none';draw()}
+function closePage(){endOpening();prev=[];screenName='';preferredPair=null;if(modal.open)modal.close();$('toast').style.display='none';draw()}
 modal.addEventListener('cancel',e=>{e.preventDefault();if(showing)finish5();else back()});
 modal.onclick=e=>{if(e.target===modal){let b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closePage()}};
 function mount(){

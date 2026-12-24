@@ -67,7 +67,7 @@ function paging(pageNumber,pages,cmd){
  if(pages<2)return '';
  return '<div class="pageTurns">'+btn(cmd+':-1',ico('back')+'上页','chip',!pageNumber)+'<b>'+(pageNumber+1)+' / '+pages+'</b>'+btn(cmd+':1','下页'+ico('next'),'chip',pageNumber===pages-1)+'</div>'
 }
-function bestTenant(p){return p.kind==='sub'?V.idle(s,p.c).sort((a,b)=>V.extra(p,b)-V.extra(p,a))[0]:null}
+function bestTenant(p){return p.kind==='sub'?V.pick(s,p):null}
 function dealRow(p,owned=false){
  let q=owned?{cash:E.value(s,p),net:E.bill(p).net}:E.investment(s,p,bestTenant(p)),mark=s.saved.includes(p),g=owned?0:M.gap(s,p);
  let tag=p.signature!=null?'独家':p.urgent&&!owned?'急售':owned&&p.client?esc(p.client.name):bidType(p);

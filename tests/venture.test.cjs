@@ -121,3 +121,15 @@ test('Importing the legacy v4 slot initializes the peak from rented units and pr
  a.equal(loaded.biz.record,2);a.deepEqual(loaded.deals,s.deals);a.deepEqual(loaded.offers,s.offers);a.deepEqual(loaded.biz.people,s.biz.people);
  platform.save(loaded);a.equal(platform.read('property_journal_v4'),older);a.deepEqual(platform.load(),loaded)
 });
+
+test('A listing prefers the best idle tenant unless the player explicitly selects another',()=>{
+ const s=V.start(1,0);s.money=1000000;
+ const p=V.search(s,0,0);for(let i=0;i<5;i++)a.ok(V.search(s,1,0));
+ const options=V.idle(s).sort((a,b)=>V.extra(p,b)-V.extra(p,a)),best=options[0],other=options.at(-1);
+ a.ok(V.extra(p,best)>V.extra(p,other));
+ a.equal(V.pick(s,p),best);a.equal(V.pick(s,p,other.id),other);
+ a.equal(V.pick(s,p,-1),best);
+ a.equal(E.investment(s,p,V.pick(s,p)).net,E.investment(s,p,best).net);
+ a.ok(sign(s,p,other));a.notEqual(V.pick(s,p,other.id)?.id,other.id);
+ a.ok(P.valid(copy(s)));
+});

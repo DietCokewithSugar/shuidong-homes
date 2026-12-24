@@ -1,7 +1,7 @@
 // The desk shows only one next objective. Both sides of a new lease can be sourced first.
 const V=Venture;
-let target=0,candidate=0,contactPage=0,contactList=0,receipt=null,deskCode='',lastLine='',flash=null,housePage=0;
-const leads=()=>V.available(s), freePeople=()=>V.idle(s), person=id=>s.biz.people.find(x=>x.id===id), picked=(p)=>freePeople().find(x=>x.id===candidate)||freePeople().sort((a,b)=>V.extra(p,b)-V.extra(p,a))[0];
+let target=0,candidate=0,preferredPair=null,contactPage=0,contactList=0,receipt=null,deskCode='',lastLine='',flash=null,housePage=0;
+const leads=()=>V.available(s), freePeople=()=>V.idle(s), person=id=>s.biz.people.find(x=>x.id===id), picked=p=>V.pick(s,p,preferredPair?.home===p.id?preferredPair.client:0);
 const levelTitle=()=>s.trial?'开发商沙盘':E.builder(s)?'开发商':s.owned.length?'产权房东':'二房东';
 const currentLease=()=>leads().find(h=>h.id===target&&h.kind==='sub')||leads().filter(h=>h.kind==='sub').sort((a,b)=>+(E.ask(s,b)<=s.money)-+(E.ask(s,a)<=s.money))[0];
 const pctRate=x=>+(x/10).toFixed(1)+'%';
@@ -177,7 +177,7 @@ function handle4(k,id,y){
   if(id===1){candidate=q.id;contactPage=contactList=0}else{target=q.id;sheetIndex=0;mode=E.best(q)}
   commit(null,'');prev=[];perform5(q,id);return true
  }
- if(k==='view'){let p=leads().find(t=>t.id===id);if(!p)return true;target=id;mode=E.best(p);openPage('view',id);return true}
+ if(k==='view'){let p=leads().find(t=>t.id===id);if(!p)return true;preferredPair=null;target=id;mode=E.best(p);openPage('view',id);return true}
  if(k==='closeDeal'){
   if(screenName!=='view'||locationArgs[0]!==id)return true;
   const before=E.totals(s).net,oldRank=V.rank(s),oldXP=s.growth.xp,oldDone=s.growth.done.length,oldDrops=s.growth.drops;
@@ -188,7 +188,7 @@ function handle4(k,id,y){
  }
  if(k==='planPair'){
   const p=leads().find(t=>t.id===id),x=person(j);if(!p||!x)return true;
-  candidate=j;target=id;mode=E.best(V.assign({...p},x));openPage('view',id);return true
+  candidate=j;preferredPair={home:id,client:j};target=id;mode=E.best(V.assign({...p},x));openPage('view',id);return true
  }
  if(k==='replace4'){
   if(V.link(s,id,j)){closePage();commit('租客已入住','new')}return true
