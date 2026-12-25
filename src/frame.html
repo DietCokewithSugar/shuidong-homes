@@ -5,16 +5,27 @@
 <style><!--STYLE--></style></head>
 <body class="tour">
 <header id="hud6">
- <button id="player6" data-do="guide"></button>
- <div id="funds"><button data-do="guide"><small>可用资金</small><strong id="balance"></strong></button><button data-do="guide"><strong><span id="per11"></span><small>/秒</small></strong><small>月净租 <span id="income6"></span></small></button></div>
+ <button id="player6" disabled></button>
+ <button id="funds" data-do="book">
+  <span class="fund13"><small>可用资金</small><strong id="balance"></strong></span>
+  <span class="fund13" id="income6"><small id="rentLabel12">净收益</small><strong><span id="per11"></span><small>/秒</small></strong></span>
+ </button>
  <div id="tools6"><button data-do="settings" aria-label="设置与存档"><i data-ico="gear"></i></button></div>
 </header>
 <section id="showcase" aria-label="二房东经营台">
  <div id="map6">
+  <svg class="sky12" viewBox="0 0 400 116" fill="none" aria-hidden="true">
+   <g fill="#fffdf6" stroke="#c4b99e" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M23 87h73c-1-6-6-9-12-8-1-9-8-14-16-13-9 0-15 6-17 12-4-4-12-4-16 3-6-2-11 1-12 6Z"/>
+    <path d="M15 93h36m17-1h13M299 49h78c-2-5-8-9-15-8-3-9-11-16-21-16-10 0-17 6-20 14-8-3-18 1-22 10ZM350 55h34m-88-1h13"/>
+   </g>
+   <path d="M239 83q7-2 12 4 1-6 9-8m-51-18q5 0 8 4 2-5 8-6m40 4q4-2 8 2 1-4 6-5" stroke="#9c957f" stroke-width="1.6" stroke-linecap="round"/>
+  </svg>
   <canvas id="atlas" tabindex="0" aria-label="城市街区"></canvas>
   <canvas id="life9" aria-hidden="true"></canvas>
   <button id="pointer6" hidden aria-label="管理选中的房产"><i data-ico="key"></i></button>
-  <div id="placeTop11"><button id="where6" data-do="guide"></button><div id="place6"></div></div><button id="gift11" data-do="away" hidden></button><div id="page6"></div>
+  <div id="placeTop11"><button id="where6" data-do="cities"></button><div id="place6"></div></div><button id="gift11" data-do="away" hidden></button><div id="broker13"></div><div id="page6"></div>
+  <button id="tour12" hidden data-do="tour12"></button>
   <div class="ctrl6">
    <button id="pan6" aria-label="在平移与旋转之间切换" data-do="cam:pan">旋转</button>
    <button aria-label="缩小" data-do="cam:down">−</button><button id="reset6" aria-label="复位" data-do="cam:home">100%</button><button aria-label="放大" data-do="cam:up">＋</button>

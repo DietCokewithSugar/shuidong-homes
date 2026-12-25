@@ -67,7 +67,7 @@ test('Equipment slots are global, rolls use their own sequence, local contacts s
  let s=V.start(333,1);s.money=1e12;for(let i=0;i<9;i++)pair(s);
  let seed=s.seed;s.biz.record=200;s.growth.xp=3940;E.update(s);
  a.equal(seed,s.seed);a.ok(s.growth.drops>60);a.equal(s.growth.bag.length,18);
- let g=copy(s.growth);s.city=4;V.enter(s);a.deepEqual(s.growth,g);a.equal(V.pool(s).length,0);a.equal(V.pool(s,0).length,9);
+ let g=copy(s.growth);s.city=2;V.enter(s);a.deepEqual(s.growth,g);a.equal(V.pool(s).length,0);a.equal(V.pool(s,0).length,9);
  a.ok(P.valid(copy(s)));let bad=copy(s);bad.growth.bag.push(1);a.ok(!P.valid(bad));bad=copy(s);bad.growth.worn[0]=999;a.ok(!P.valid(bad));
  a.ok(!G.equip(s,999));a.ok(!G.equip(s,-1))
 });
@@ -79,10 +79,10 @@ test('v5 archives migrate once with matching rental income, contacts, pity, gear
  const gear=copy(r.growth);x.P.save(r);a.equal(x.P.read('property_journal_v5'),old);a.deepEqual(x.V.enter(x.P.load()).growth,gear);
  const demo=copy(r);demo.demo6=true;demo.money+=1000;x.P.save(demo);a.equal(x.P.load().money,s.money)
 });
-test('All five cities × 16 properties × seven looks × both LODs have finite 3D meshes, renovation visibly changes geometry',()=>{
+test('All four cities × 16 properties × seven looks × both LODs have finite 3D meshes, renovation visibly changes geometry',()=>{
  const Mini=Function('document',fs.readFileSync('src/model.js','utf8')+';return Mini')({createElement:()=>({addEventListener(){}})});
  let peak=0;
- for(let c=0;c<5;c++)for(let t=0;t<16;t++)for(let lod of [true,false]){
+ for(let c=0;c<4;c++)for(let t=0;t<16;t++)for(let lod of [true,false]){
   const fingerprints=new Set();
   for(let i=-1;i<6;i++){
    const m=new Mini.Mesh();Mini.building(m,{c,t,ren:i<0?[]:[i]},lod);
@@ -97,7 +97,7 @@ test('Broker discount stays above the ad price, all search prices match wallet c
  const s=V.start(778,1);s.money=s.peak=1e10;s.biz.permit=true;
  for(const [i,n] of V.levels.entries()){
   s.biz.record=n;a.equal(V.discount(s,2),[0,0,15,30,40,45,45][i]);
-  for(let c=0;c<5;c++)for(let k=0;k<3;k++){
+  for(let c=0;c<4;c++)for(let k=0;k<3;k++){
    s.city=c;s.offers[c]=[];s.biz.people=[];
    const cost=V.fee(s,k,2),old=s.money;a.ok(cost>V.fee(s,k,1));a.ok(V.search(s,k,2));a.equal(old-s.money,cost)
   }

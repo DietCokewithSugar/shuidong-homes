@@ -1,6 +1,6 @@
-// The roster is grouped in threes by city. Images use the original full-size sprite atlases.
+// Stable household IDs share the original hand-drawn atlas.
 const T=Engine.Town;
-const roster=c=>[3*c,3*c+1,3*c+2];
+const roster=c=>HOUSEHOLDS[c];
 const sheetTile=(i,kind,cl='')=>`<span aria-hidden="true" class="tile ${kind} ${cl}" style="--x:${i%4*100/3}%;--y:${Math.floor(i/4)*100/3}%;--hy:${[.55,34.1,66.7,100][Math.floor(i/4)]}%;--gy:${[2,35.8,68.4,100][Math.floor(i/4)]}%"></span>`;
 const face=(i,cl='')=>sheetTile(i<0?15:i,'face',cl);
 const room=(i,cl='',p)=>house(p||{t:i},cl);
@@ -19,13 +19,13 @@ function incomePulse(){
  const elapsed=Math.floor(s.month);if(trackCash<0||elapsed<trackCash)trackCash=elapsed;
  if(elapsed!==trackCash){
    if(!s.quiet&&!modal.open&&elapsed-trackCash===1&&s.deals.length&&!document.hidden&&window.matchMedia('(prefers-reduced-motion: no-preference)').matches){
-    const r=document.createElement('div');r.className='income';r.textContent='收租 +'+cash(E.totals(s).net);$('map6').appendChild(r);
+    const r=document.createElement('div');r.className='income';r.textContent='收租中 '+gain11(E.perSecond(s));$('map6').appendChild(r);
     setTimeout(()=>r.remove(),1750)
    }
    trackCash=elapsed
  }
 }
-function nearTick(){neighborhoodFlag();incomePulse()}
+function nearTick(){neighborhoodFlag();incomePulse();Streets13.tick()}
 
 function club(){
  const c=s.city,ready=Math.min(3,T.local(s,c)),selected=s.town.projects[c];
@@ -34,11 +34,11 @@ function club(){
 
  ${note('本城同时在租 3 套，就可以共建一处公共空间。选定后长久保留。')}
  ${CLUBS[c].map((t,k)=>`<div class="project">${flex('<strong>'+t+'</strong>',selected?selected===k+1?badge('已建成','q1'):badge('未选用'):btn('proposal:'+(k+1),'查看方案','chip',ready<3))}
- ${note(k===0?'商业活力带动出租。本城所有在营及新签房源增加基础租金的 2.6%。当前每月可多收 '+cash(selected===1?-netChange(-a):netChange(a))+'。':'提供工具与共享空间。本城每次装修费用降低 30%，每套房可装修 4 项。')}</div>`).join('')}`,'街区共建 · '+CITY[c].name,btn('assets','看房产','primary'));hud()
+ ${note(k===0?'商业活力带动出租。本城所有在营及新签房源增加基础租金的 2.6%。当前 '+gain11(selected===1?ownedRate13(a):E.gain(s,a))+'。':'提供工具与共享空间。本城每次装修费用降低 30%，每套房可装修 4 项。')}</div>`).join('')}`,'街区共建 · '+CITY[c].name,btn('assets','看房产','primary'));hud()
 }
 function proposal(k){
- const c=s.city;
- panel(CLUBS[c][k-1],note('一次投入 '+full(T.pledge(c))+'。'+(k===1?'本城每套房每月增加 2.6% 基础租金。':'本城改造费降低 30%，每套上限增加到 4 项。')+'建成后不能改成另一方案。'),'共建确认 · '+CITY[c].name,btn('back','再想想')+payBtn('fund:'+k,'确认共建',T.pledge(c)));hud()
+ const c=s.city,add=s.deals.filter(p=>p.c===c).reduce((t,p)=>t+Math.round(p.base*.026)*p.units,0);
+ panel(CLUBS[c][k-1],note('一次投入 '+full(T.pledge(c))+'。'+(k===1?'本城每套房每月增加 2.6% 基础租金。':'本城改造费降低 30%，每套上限增加到 4 项。')+'建成后不能改成另一方案。'),'共建确认 · '+CITY[c].name,btn('back','再想想')+(k===1?trade11('fund:'+k,'确认共建',T.pledge(c),E.gain(s,add)):payBtn('fund:'+k,'确认共建',T.pledge(c))));hud()
 }
 function collection(){
  const t=s.town;
@@ -46,12 +46,12 @@ function collection(){
  body+=CITY.map((c,j)=>{
  if(s.peak<c.open||j>0&&!s.owned.length)return '';
  const known=roster(j).filter(n=>t.found.includes(n)||leadBy(n));
- return `<div class="between shelf"><h3>${c.name} · ${FRONTAGES[j]}</h3><small>${known.filter(n=>t.found.includes(n)).length}/3 份</small></div><div class="album contracts">${known.map(n=>{
+ return `<div class="between shelf"><h3>${c.name} · ${FRONTAGES[j]}</h3><small>${known.filter(n=>t.found.includes(n)).length}/${roster(j).length} 份</small></div><div class="album contracts">${known.map(n=>{
  const q=NEIGHBORS[n],got=t.found.includes(n);
- return btn(got?'deed:'+n:s.city===j?'view:'+leadBy(n).id:'travel:'+n,room(q[6])+`<b>${q[5]}</b>${badge(got?'已收藏':'待买入',got?'q4':'q1')}`,'collect gained')
+ return btn(got?'deed:'+n:s.city===j?'view:'+leadBy(n).id:'travel:'+n,house({c:j,t:q[6]})+`<b>${q[5]}</b>${badge(got?'已收藏':'待买入',got?'q4':'q1')}`,'collect gained')
  }).join('')}</div>`
  }).join('');
- panel('独家房契　'+t.found.length+'/15',body,'城市收藏',btn('album','建筑图鉴')+btn('seek4:2','找产权房','primary'),true)
+ panel('独家房契　'+t.found.length+'/'+NEIGHBORS.length,body,'城市收藏',btn('album','建筑图鉴')+btn('seek4:2','找产权房','primary'),true)
 }
 
 function negotiate(id){
@@ -63,7 +63,7 @@ function negotiate(id){
  <h3>你的还价${G.boost(s).total[2]?badge('议价 +'+G.boost(s).total[2]+' 点 · 已计入','q1'):''}</h3><div class="bids">${CUTS.map((k,n)=>btn('bid:'+id+':'+n,`<span class="grow"><b>${full(T.cost(s,p,k))}</b><small>少付 ${k}% · ${full(a-T.cost(s,p,k))}</small></span><span class="offerMeter"><strong>${chances[n]}% 接受</strong>${prog(chances[n],100)}</span>${ico('next')}`,'bid')).join('')}</div>
  ${note('限一次，没谈成仍可原价签约。')}`,label(p),btn('back','返回'));hud()
 }
-function deltaRows(b){return (b.guest?flex('住户加租','+'+full(b.guest),'green'):'')+(b.club?flex('街区共建增收','+'+full(b.club),'green'):'')}
+function deltaRows(b){return (b.guest?flex('住户加租','+'+full(b.guest),'green'):'')+(b.club?flex('街区共建增收','+'+full(b.club),'green'):'')+(b.street?flex('邻里组合加租','+'+full(b.street),'green'):'')}
 function typeview(i){
  const r=s.types[i],owned=s.deals.filter(p=>p.t===i),local=leads().filter(p=>p.t===i);
  panel(homeType(s.folio.best[i]||{t:i}),`<div class="dealArt">${house(s.folio.best[i]||{t:i},'showroom')}<div>${r==null?badge('未签约'):badge('最高 · '+RAR[r],'q'+r)}<h3>${GRADE[TYPE[i][1]]}</h3><p>${s.folio.best[i]?.starter?'老街上的起步房，翻新后更好出租。':ROOM_NOTES[i]}</p></div></div>
@@ -73,6 +73,7 @@ function typeview(i){
 }
 function townAction(k,id,y){
  const i=Number(y);
+ if(k==='bubble13'){Streets13.claim(id);return true}
  if(k==='bid'){
   const outcome=T.haggle(s,id,i);if(!outcome)return true;
   back();commit(outcome.cut?'谈妥了，少付 '+full(outcome.less):'房东坚持原价，仍可签约',outcome.cut?'new':'tap');return true
@@ -102,8 +103,8 @@ function deed(i){
  const body=`<div class="deed"><div class="between"><small>${CITY[c].name}　·　${FRONTAGES[c]}</small><small>第 ${pad(n)} 份</small></div>
  <div class="engraving">${room(q[6],'print',house||{t:q[6],c})}<div class="stampSeal">独家<br>房契</div></div>
  <h2>${q[5]}</h2><small>${TYPE[q[6]][0]}　·　${q[7]} m²　·　${house?'持有中':'已转手'}</small><p>${q[9]}</p>
- <div class="between"><strong>签约价　${full(cost)}</strong><span>${face(i)} ${q[0]}</span></div></div>
+ <div class="between"><strong>签约价　${full(cost)}</strong><span>${face(i%15)} ${q[0]}</span></div></div>
  `;
- panel('独家房契',body,'收藏　'+s.town.found.length+' / 15',btn('collection','房契册')+(house?btn('manage:'+house.id,'管理房产','primary'):btn('close','回到街区','primary')))
+ panel('独家房契',body,'收藏　'+s.town.found.length+' / '+NEIGHBORS.length,btn('collection','房契册')+(house?btn('manage:'+house.id,'管理房产','primary'):btn('close','回到街区','primary')))
 }
 

@@ -3,24 +3,30 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
 const engine=process.argv[3]?fs.readFileSync(process.argv[3],'utf8'):fs.readFileSync('src/economy.js','utf8');
 const {Engine:E,Venture:V,Office:O,P}=Function('module',fs.readFileSync('src/config.js','utf8')+'\n'+engine+'\n'+fs.readFileSync('src/services.js','utf8')+'\nreturn {...module.exports,P:Platform}')({exports:{}});
 const policy=process.argv[5]||'base';
-assert.ok(['base','courses','auto'].includes(policy));
+assert.ok(['base','courses','auto','welcome'].includes(policy));
 function round(s,channel,pace){
  const marks=[],advance=t=>{E.elapse(s,t);seconds+=t};
  let seconds=0,waiting=0,most=0;
  const afford=(quote)=>{
   const from=seconds;
   while(s.money<quote()){
-   const rate=E.totals(s).net/E.tickCost(s);
+   const rate=E.perSecond(s);
    assert.ok(rate>0&&seconds<86400*3,'cannot fund the next step');
    advance(Math.max(1,Math.ceil((quote()-s.money)/rate)))
   }
   most=Math.max(most,seconds-from);waiting+=seconds-from
  };
  while(!O.ready(s)){
+  if(policy==='welcome'&&V.gift(s)){
+   advance(4);const gift=V.redeem(s);marks.push(seconds);
+   const u=E.improve(s,gift,4);
+   advance(12);afford(()=>u.cost);assert.ok(E.upgrade(s,gift.id,4));
+   while(E.claim(s)){}
+  }
   const step=O.next(s);
   if(step&&s.biz.record>=step.need&&O.state(s).level<3){
    advance(4);afford(()=>step.cost);assert.ok(O.buy(s,O.state(s).level));
-   if(policy!=='base'){
+   if(policy==='courses'||policy==='auto'){
     const batch=O.quote(s,3);
     if(s.office.level<=2){
      advance(2);afford(()=>batch.cost);assert.ok(O.train(s,3,batch.k))

@@ -1,0 +1,90 @@
+// Active player benchmark. Looks only at visible prices, base rent and milestones.
+const E=require('../src/empire.js'),assert=require('node:assert/strict');
+const routes={
+ income:[0,0,0,0,1,1,3,1,1,3,3,3,2,2,2,2,4,4,4,4],
+ auto:[3,3,3,3,2,2,2,0,0,0,0,1,1,1,1,2,4,4,4,4],
+ rare:[1,1,1,1,4,4,4,4,0,0,0,0,2,2,2,2,3,3,3,3],
+ mix:[0,3,1,0,0,0,1,3,3,3,1,1,2,2,2,2,4,4,4,4]
+};
+function play(s,delay=4){
+ const events=[],mark={},types=[],target=E.goal(s);
+ let last=0,longest=0;
+ while(!E.award(s)){
+  const top=E.maxType(s),cash=s.money,city=s.offices.length-1;
+  if(types[top]==null)types[top]=s.time;
+  if(!mark.agent&&s.offices[0].team.length)mark.agent=s.time;
+  if(!mark.city&&city)mark.city=s.time;
+  let done='',best=null;
+  const offer=(cost,gain,doIt,tag)=>{
+   if(cost<=cash&&(!best||gain/cost>best.score))best={score:gain/cost,doIt,tag}
+  };
+  if(E.open(s,city+1))done='city';
+  else if(E.agentOpen(s)&&s.offices[city].team.length===0&&cash>=E.hireCost(s,city)){
+   E.hire(s,city);done='agent'
+  }else if(s.offices[city].team.length&&cash>4*E.pay[s.offices[city].team[0]+1]&&E.promote(s,city,0))done='promote';
+  else{
+   for(let c=0;c<s.offices.length;c++){
+    for(let t=top;t>=Math.max(0,top-3);t--){
+     const single=E.price(s,c,t);
+     if(cash<single)continue;
+     const n=cash>9*single&&E.owned(s)>=5?5:1,price=E.quote(s,c,t,n);
+     offer(price,E.boost(s,c,t)*n,()=>E.buy(s,c,t,n),'buy');
+     const h=s.offices[c].h[t];
+     if(h&&h.n>=E.step(h.lv)){
+      const a=E.upgrade(s,c,t);
+      offer(a.cost,a.gain,()=>E.improve(s,c,t),'renovate')
+     }
+    }
+   }
+   if(best){assert.ok(best.doIt());done=best.tag}
+  }
+  if(done){events.push(done);longest=Math.max(longest,s.time-last);last=s.time}
+  E.advance(s,delay);
+  if(s.time>36000)throw Error('stalled '+s.earned+' / '+target)
+ }
+ assert.ok(E.valid(s));
+ return {t:s.time,mark,types,actions:events.length,longest,n:E.owned(s),auto:s.automatic,cities:s.offices.length,rate:Math.floor(E.rate(s))}
+}
+function sequence(seed,route,rounds,delay){
+ let s=E.start(seed,0);const runs=[];
+ for(let i=0;i<rounds;i++){
+  s.auto=s.auto.map((_,n)=>s.skills[3]>n);
+  runs.push(play(s,delay));
+  const skills=[0,0,0,0,0];
+  for(const j of routes[route].slice(0,s.points+E.award(s)))skills[j]++;
+  s=E.rebirth(s,skills);assert.ok(E.valid(s))
+ }
+ return runs
+}
+function passive(seed){
+ const s=E.start(seed,0);
+ for(let i=0;i<3;i++){E.buy(s,0,0);E.advance(s,4)}
+ while(!E.hire(s,0)){E.advance(s,4);assert.ok(s.time<300)}
+ const hired=s.time;
+ // Remain idle after hiring. Check at a 400 ms screen update interval.
+ const saved=JSON.parse(JSON.stringify(s));
+ for(let i=0;!E.award(s);i++){E.advance(s,.4);assert.ok(i<144000)}
+ const off=Math.round((s.time-hired)*1000);
+ E.settle(saved,off);E.collect(saved);
+ assert.ok(E.valid(saved)&&E.owned(s)===E.owned(saved)&&s.seed===saved.seed);
+ assert.ok(Math.abs(s.money-saved.money)<.01);
+ return {t:Math.round(s.time),hired,n:E.owned(s),auto:s.automatic}
+}
+function pct(values,p=.5){
+ const a=values.sort((x,y)=>x-y),i=(a.length-1)*p,k=Math.floor(i);
+ return Math.round(a[k]+(a[Math.ceil(i)]-a[k])*(i-k))
+}
+if(require.main===module){
+ const n=+process.argv[2]||30,r=+process.argv[3]||8,d=+process.argv[4]||4;
+ for(const name of (process.argv[5]?[process.argv[5]]:Object.keys(routes))){
+  const runs=Array.from({length:n},(_,i)=>sequence((95133+i*240601)>>>0,name,r,d));
+  if(n===1)console.log(JSON.stringify(runs[0].slice(0,2)));
+  const quantile=(i,key,p=.5)=>pct(runs.map(a=>a[i][key]),p);
+  console.log(name,JSON.stringify(Array.from({length:r},(_,i)=>[quantile(i,'t',.1),quantile(i,'t'),quantile(i,'t',.9),...['actions','longest','n','auto','cities'].map(k=>quantile(i,k))])))
+ }
+ if(!process.argv[5]){
+  const idle=Array.from({length:n},(_,i)=>passive((95133+i*240601)>>>0));
+  console.log('passive',JSON.stringify([.1,.5,.9].map(p=>pct(idle.map(x=>x.t),p))),pct(idle.map(x=>x.n)),pct(idle.map(x=>x.auto)))
+ }
+}
+module.exports={play,sequence,passive};

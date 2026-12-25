@@ -226,3 +226,15 @@
  #modal[data-page=improve] .bench7 .house5{max-width:112px}
  #modal[data-page=improve] .bench7 .radar5{max-height:110px}
 }
+#modal :is(.income7,.rise7,.payoff7,.job7,.renter7){font-variant-numeric:tabular-nums}
+#modal .income7{flex-wrap:wrap}
+#modal .income7 b{font-size:clamp(14px,4.3vw,20px)}
+#modal .income7 strong{font-size:clamp(20px,5.9vw,29px)}
+#modal .rise7 :is(b,strong,em){white-space:nowrap}
+@media(max-width:420px){
+ #modal .rise7{padding:9px 8px;gap:4px}
+ #modal .rise7 strong{font-size:clamp(16px,4.8vw,20px)}
+ #modal .rise7 b{font-size:clamp(14px,4.2vw,17px)}
+ #modal .rise7 em{font-size:clamp(13px,3.9vw,16px);padding:5px}
+ #modal .renter7 .guest7 b{font-size:14px}
+}

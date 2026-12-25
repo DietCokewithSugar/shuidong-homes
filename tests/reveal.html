@@ -19,6 +19,10 @@ for(let el of frames5){
   let stage=doc.querySelector('.pull5');
   if(!stage.classList.contains('ql'+i)||!stage.querySelector('.skip5'))err.push('品质/跳过');
   const hero=stage.querySelector('.tower5,.portraitMedal5').getBoundingClientRect();
+  if(k===1){
+   const face=stage.querySelector('.actor5'),ink=getComputedStyle(face),frame=getComputedStyle(face.parentElement);
+   if(!ink.maskImage.includes('data:image/svg+xml')||ink.mixBlendMode!=='normal'||frame.backgroundColor!=='rgba(0, 0, 0, 0)'||frame.boxShadow!=='none')err.push([el.width,i,'头像背景']);
+  }
   if(hero.width<100||hero.height<100||hero.right>el.width+1||hero.bottom>el.height+1)err.push([el.width,k,i,'模型尺寸']);
   play(doc,'skip5');
   if(!doc.querySelector('#modal[data-page=theatre]'))err.push('预览退出');

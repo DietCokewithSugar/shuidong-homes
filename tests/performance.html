@@ -11,7 +11,7 @@ go.onclick=async()=>{
  try{
  const d=el.contentDocument;
  report();
- for(let i=0;i<5;i++){w.fill6(i);await r();await r();report()}
+ for(let i=0;i<4;i++){w.fill6(i);await r();await r();report()}
  const c=d.getElementById('atlas');
  let pre=info(),start=performance.now(),paints=[],last=pre.lastDraw;
  for(let i=0;i<18;i++){w.rotate6();await r();const t=info().lastDraw;if(t!==last){paints.push(info().cost);last=t}}

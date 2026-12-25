@@ -23,7 +23,6 @@ header .tools{gap:9px}.tools .tool span{display:none}.tools button,.sq,.tool{pad
 .tile.court{background-image:none;background-size:contain;background-position:50%;background-repeat:no-repeat;mix-blend-mode:normal}
 .tile.court.renew{background-image:none}
 .tile.room:not(.court){background-color:#fff;background-clip:content-box;mask-image:linear-gradient(90deg,transparent,black 2%,black 98%,transparent);mix-blend-mode:multiply}
-.tile.face{border-radius:6%;clip-path:inset(1.6% .3% 0)}
 .quotePage{width:100%;max-width:495px;justify-self:center;padding:10px 0}
 .houseHead,.nameRow,.features,.figures,.tourActions,.picks,.ribbon,.taskRow,.tape,.barCash{display:flex;align-items:center}.houseHead,.nameRow,.ribbon{justify-content:space-between}.houseHead .row{font-size:15px;gap:12px;color:#5b5b4b;font-weight:550}
 .level{font-size:13px;line-height:1.4;padding:3px 9px;border-radius:7px;white-space:nowrap;font-weight:700;display:inline-block;background:#ece9df;color:#655e4d}

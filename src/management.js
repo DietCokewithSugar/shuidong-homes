@@ -38,22 +38,22 @@ function shopModel10(l){
 }
 function office10(message=''){
  if(!Office.open(s))return back();
- const o=Office.state(s),l=o.level,t=o.task,n=Office.next(s),a=E.totals(s);
+ const o=Office.state(s),l=o.level,t=o.task,n=Office.next(s),rate=E.perSecond(s);
  const bonus=Office.rate(s),level=l?Office.levels[l-1].name:'水东街租铺';
- const shop='<div class="shop10">'+shopModel10(l)+'<div><b>'+level+'　Lv.'+l+'</b><small>月净租</small><strong>'+full(a.net)+'</strong><span>分红 +'+bonus+'%</span></div></div>';
+ const shop='<div class="shop10">'+shopModel10(l)+'<div><b>'+level+'　Lv.'+l+'</b><small>当前总收益</small><strong>'+gain11(rate)+'</strong><span>分红 +'+bonus+'%</span></div></div>';
  const note10=message?'<div class="success10" role="status">'+ico('check')+message+'</div>':'';
  let upgrade='';
  if(n){
-  const sample=Office.apply(a.before-a.admin,Office.percent(l+1,o.stars)+2*(o.trained||0));
+  const inc=E.gain(s,0,Office.percent(l+1,o.stars)+2*(o.trained||0),l+1);
   const gap=Math.max(0,n.need-s.biz.record);
-  const effect=l===0?'开启门店分红':l===1?'解锁管家':l===2?'管家 30 秒 / 组':'管家 20 秒 / 组';
+  const effect=l===0?'开启门店分红':l===1?'管家自动带看 · 佣金为每秒租金的 60%':l===2?'管家 30 秒 / 组':'管家 20 秒 / 组';
   const cost=gap?'在租峰值 '+s.biz.record+' / '+n.need+' 套':!s.deals.length?'先出租一套房':'升级 ¥'+compact11(n.cost);
-  upgrade='<div class="up10"><div>'+flex('<b>'+n.name+'</b>','月净租 '+delta7(sample-a.net),'upHead10')+
+  upgrade='<div class="up10"><div>'+flex('<b>'+n.name+'</b>','升级后 '+gain11(rate+inc),'upHead10')+
     '<small>'+effect+'</small></div>'+
     (gap||!s.deals.length?prog(s.biz.record,n.need)+'<small class="lock11">'+ico('lock')+cost+'</small>':
     '<div class="track10">'+prog(s.money,n.cost).replace('class="progress"','class="progress" data-goal10="'+n.cost+'"')+
      '<small data-goaltext10="'+n.cost+'"></small></div>'+
-     '<button data-do="buy10:'+l+'" class="primary trade11" data-buy10="'+n.cost+'"><b>'+cost+'</b><small>'+gain11(E.gain(s,0,Office.percent(l+1,o.stars)+2*(o.trained||0)))+'</small></button>')+'</div>'
+     '<button data-do="buy10:'+l+'" class="primary trade11" data-buy10="'+n.cost+'"><b>'+cost+'</b><small>'+gain11(inc)+'</small></button>')+'</div>'
  }
  let team='';
  if(l>=2){
@@ -68,20 +68,20 @@ function office10(message=''){
    (!t&&(!qty||!s.deals.length)?'<small>'+(!qty?'房源或租客已满':'先出租一套房')+'</small>':'')+'</div>'
  }
  const courses=l?btn('training11',ico('star')+'管家培训 <strong>Lv.'+(o.trained||0)+' / '+l*3+(o.auto?' · 自动':'')+'</strong>','legacy10 train11'):'';
- const inherit=l>=3&&o.stars<Office.cap?btn('branch10',ico('star')+'招牌传承 <strong>'+(Office.ready(s)?'可开新店':s.biz.record<8?'在租峰值 '+s.biz.record+'/8 套':'<span data-need10>累计收租 '+full(Math.floor(s.earned))+' / 3万</span>')+'</strong>','legacy10'):'';
+ const inherit=l>=3&&o.stars<Office.cap?btn('branch10',ico('star')+'招牌传承 <strong>'+(Office.ready(s)?'可开新店':s.biz.record<8?'在租峰值 '+s.biz.record+'/8 套':'<span data-need10>累计收租 '+cash(s.earned)+' / ¥30K</span>')+'</strong>','legacy10'):'';
  const pair=Match9.homes(s).length&&V.idle(s).length;
- panel('我的门店',note10+shop+upgrade+courses+team+inherit,'',(pair?btn('pairs9','配对签约','primary'):btn('close','回到街区','primary')),false,o.stars?'<b class="count10">★ '+o.stars+'</b>':'');
+ panel('我的门店',note10+shop+upgrade+courses+Broker13.panel()+team+inherit,'',(pair?btn('pairs9','配对签约','primary'):btn('close','回到街区','primary')),false,o.stars?'<b class="count10">★ '+o.stars+'</b>':'');
  officeTick10()
 }
 function officeTick10(){
  const o=s.office,t=o?.task;
  const earned=screenName==='branch10'&&document.querySelector('[data-take10]');
  if(earned){
-  Numbers8.text(earned,full(Math.min(30000,Math.floor(s.earned)))+' / ¥30,000');
+  Numbers8.text(earned,cash(Math.min(30000,s.earned))+' / ¥30K');
   document.querySelector('.branch10 .progress:last-child b').style.width=Math.min(100,s.earned/300)+'%';
  }
  const need=screenName==='office10'&&document.querySelector('[data-need10]');
- if(need)Numbers8.text(need,Office.ready(s)?'可开新店':'累计收租 '+full(Math.floor(s.earned))+' / 3万');
+ if(need)Numbers8.text(need,Office.ready(s)?'可开新店':'累计收租 '+cash(s.earned)+' / ¥30K');
  if(t){
   for(const el of document.querySelectorAll('[data-seconds10]'))Numbers8.text(el,Math.ceil(t.delay)+' 秒');
   const bar=document.querySelector('[data-timer10]');if(bar)bar.value=t.period-t.delay
@@ -106,9 +106,9 @@ function branch10(){
  if(o.level<3||o.stars>=Office.cap)return back();
  const next=o.stars+1;
  panel('招牌传承','<div class="shop10">'+shopModel10(4)+'<div><b>招牌 '+o.stars+' 星 → '+next+' 星</b><small>下次开局</small><strong>'+full(18800+6000*next)+'</strong><span>永久分红 +'+25*next+'%</span><span>多套转租附加费 −40%</span></div></div>'+
-  '<div class="branch10">'+flex('在租峰值',Math.min(8,s.biz.record)+' / 8 套')+prog(s.biz.record,8)+flex('累计收租','<span data-take10>'+full(Math.min(30000,Math.floor(s.earned)))+' / ¥30,000</span>')+prog(s.earned,30000)+'</div>'+
+  '<div class="branch10">'+flex('在租峰值',Math.min(8,s.biz.record)+' / 8 套')+prog(s.biz.record,8)+flex('累计收租','<span data-take10>'+cash(Math.min(30000,s.earned))+' / ¥30K</span>')+prog(s.earned,30000)+'</div>'+
   '<div class="keep10"><b>保留</b>等级、成就、装备、房型和词条图鉴</div>'+
-  '<div class="lose10"><b>重置</b>资金、房产、租客、房源、门店、培训、委托、城市和工程</div>'+
+  Broker13.stars()+'<div class="lose10"><b>重置</b>资金、房产、租客、房源、门店、培训、委托、联营、城市和工程</div>'+
   '<p class="warning10">开新店将结束本轮经营，无法撤销。</p>','',btn('back','继续本轮')+btn('confirm11','开新店','danger',!Office.ready(s)))
 }
 function operate10(k,id){
@@ -125,9 +125,9 @@ function operate10(k,id){
   swap(start);sound('new');toast('新店开张 · 永久分红 +'+25*id+'%');return true
  }
  if(screenName!=='office10')return true;
- const before=E.totals(s).net;
+ const before=E.perSecond(s);
  if(k==='buy10'&&Office.buy(s,id)){
-  commit(null,'new');go('office10','升级成功 · 月净租 '+delta7(E.totals(s).net-before));return true
+  commit(null,'new');go('office10','升级成功 · '+gain11(E.perSecond(s)-before));return true
  }
  if(k==='hire10'&&Office.order(s,id)){
   commit(null,'tap');go('office10','已派出管家 · 最多花 '+cash(id*s.office.task.price));return true

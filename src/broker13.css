@@ -1,0 +1,12 @@
+.perk13{padding:12px;color:#20553d;background:#e5efda;border-radius:12px;line-height:1.5;margin:12px 0}
+.gift13{background:#d6e9ee;border:1px solid #61808b;border-radius:18px;display:grid;grid-template-columns:58% auto;align-items:center;gap:4px;padding:8px}
+.gift13 .hero{width:100%;height:148px}
+.gift13 h3{margin:10px 0 4px}
+.gift13 b{color:#15543d}
+.agency13{display:grid;gap:9px}
+.modes13{display:flex;gap:6px;margin-bottom:8px}
+.modes13 button{flex:1;min-height:44px;font-size:14px;padding:6px}
+.modes13 button.on{color:#fff;background:#17553e;box-shadow:inset 0 0 0 2px #17553e,inset 0 0 0 3px #fff}
+
+/* Interactive features in the classic detail sheet need room on short screens. */
+#modal[data-page=view] button.feature,button.feature[data-do^="affix:"]{min-height:44px;min-width:44px}

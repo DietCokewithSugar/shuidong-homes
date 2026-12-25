@@ -1,12 +1,13 @@
 const G=Growth;
 function profile6(){
  const l=G.level(s),g=s.growth,n=G.gates[l],a=G.gates[l-1]||0;
- const id=s.signed>0?'career':'guide';
+ const id=s.signed>0?'career':'';
  const tt=[id,l,g.xp,g.drops,g.seen,levelTitle()].join('-'),el=$('player6');
  if(el.dataset.key===tt)return;
- el.dataset.key=tt;el.dataset.do=id;
+ el.dataset.key=tt;el.disabled=!id;
+ if(id)el.dataset.do=id;else delete el.dataset.do;
  Numbers8.html(el,face(7,'avatar6')+'<span><b>'+levelTitle()+'</b><small>Lv.'+l+'</small>'+prog(g.xp-a,(n||a+1)-a)+'</span>'+(g.drops>g.seen?'<em></em>':''));
- el.setAttribute('aria-label',levelTitle()+' '+l+' 级 · '+(s.signed?'成就背包':'经营路线'))
+ el.setAttribute('aria-label',levelTitle()+' '+l+' 级 · '+(s.signed?'成就背包':'首签后开放成就'))
 }
 function funds6(){
  bar11();profile6();gift11()
@@ -99,6 +100,9 @@ function bonus6(){
  const b=G.boost(s);
  return '<div class="stats">'+b.total.map((v,i)=>metric(['好房','好租客','议价'][i],'+'+v+(i===2?' 点':'%'))).join('')+'</div><details><summary>加成怎么算</summary>'+['等级','成就','装备','上限'].map((t,i)=>flex(t,b[['lv','badge','gear','cap'][i]].map((v,k)=>v+(k===2?' 点':'%')).join('　'))).join('')+note('好房和好租客按相对比例提升已开放的稀有及以上概率，包括产权房。议价点数按 100%、65%、35% 折算为三档成功率增加的百分点，四舍五入。')+'</details>'
 }
+// The three search offers are fixed fees up to ¥20.8K. Keep every digit of
+// the quote in the button's small price column, without zero padding.
+const seekPrice13=cost=>cost>=1000?cost/1000+'K':String(cost);
 function showDesk(){
  const [title,,act,cta]=aim(),c=s.city,can=V.permit(s),first=!s.signed,p=currentLease(),x=freePeople().length;
  const local=localHomes5(c),seek=act.startsWith('seek4:');
@@ -106,20 +110,21 @@ function showDesk(){
  const choices=[[0,can?'转租':'找房',house({t:0,c,r:0,starter:true},'findHome9')],[1,'找人',face(1)]];
  if(can)choices.push([2,'产权房',house({t:10,c,r:3},'findHome9')]);
  const actions=choices.map(([k,n,art])=>{
-  const amount=V.fee(s,k,0);
-  return btn('seek4:'+k,'<span class="art10">'+art+'</span><span class="amount10" data-seek11="'+k+'" data-length="'+String(amount).length+'"><b>¥'+amount+'<em>起</em></b><small>'+n+'</small></span>','find6 find6'+k+(act==='seek4:'+k&&!welcome?' next6':'')).replace('<button ','<button aria-label="'+n+' ¥'+amount+' 起" ')
+  const amount=V.fee(s,k,0),price=seekPrice13(amount);
+  return btn('seek4:'+k,'<span class="art10">'+art+'</span><span class="amount10" data-seek11="'+k+'" data-length="'+price.length+'"><b>¥'+price+'<em>起</em></b><small>'+n+'</small></span>','find6 find6'+k+(act==='seek4:'+k&&!welcome?' next6':'')).replace('<button ','<button aria-label="'+n+' ¥'+amount+' 起" ')
  }).join('');
+ $('map6').dataset.city=c;
  $('where6').innerHTML=ico('pin')+CITY[c].name+(s.owned.length?ico('switch'):'');
- $('where6').dataset.do=s.owned.length?'cities':'guide';
+ $('where6').dataset.do='cities';
  Numbers8.html($('place6'),'<span><b>'+FRONTAGES[c]+'</b>　'+(local.length?T.local(s,c)+' 套在租':'尚未签约')+'</span>'+(s.trial||s.biz.lesson?btn('return',s.demo6?'预览 · 回原档':'回原档','chip'):'')+(!P.storage()?badge('临时档'):''));
  const rescue=!s.deals.length&&s.money<8100&&s.signed?btn('rescue','临时接单 +¥580','quickLine'):'';
  const goal=act==='pairs9'?Match9.homes(s).length+' 套房 · '+x+' 位租客':title;
- const progress=first||act==='pairs9'?'':can?newsStrip(c):s.subbed>=2?'已收租 <b id="earned4">'+cash(s.earned)+'</b>':'';
+ const progress=first||act==='pairs9'?'':can?(act==='chain12'?'':nextInvestment12(c)||newsStrip(c)):s.subbed>=2?'已收租 <b id="earned4">'+cash(s.earned)+'</b>':'';
  Numbers8.html($('actions6'),`<div class="intro6">
   <div class="goal9"><h1>${esc(goal)}</h1>${act==='office10'?'':goalOffice10()}${btn('guide',ico('book')+'目标','how6')}</div>
   ${seek?'':btn(act,ico(act==='office10'?'shop':'key')+cta,'primary decide6')}${rescue}
   </div><div class="pick6">${actions}</div><div class="tail6">${progress}</div>`);
- seekTick11();dots11();District.models();
+ tickTour12();seekTick11();dots11();District.models();
  District.update(s);deskCode=signature4()
 }
 function preview6(){

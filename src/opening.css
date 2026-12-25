@@ -13,7 +13,7 @@
 .world5{position:relative;width:min(99cqw,103cqh,820px);aspect-ratio:1;container-type:inline-size;display:grid;place-items:center}
 .prize5,.halo5,.rays5,.sparks5,.ring5,.shine5{pointer-events:none;position:absolute;inset:0;display:grid;place-items:center;opacity:0}
 .tower5.modelSheet{width:var(--zoom)}.prize5{z-index:1;filter:drop-shadow(0 13px 12px #22140430)}
-.portraitMedal5{display:grid;place-items:end center;width:70%;aspect-ratio:1;background:#fffcf3;box-shadow:0 0 0 6px var(--metal),0 0 0 13px #fff4;border-radius:50%;overflow:hidden}.tile.face.actor5{width:96%;mix-blend-mode:normal}
+.prize5:has(.portraitMedal5){z-index:4}.portraitMedal5{display:grid;place-items:center;width:70%;aspect-ratio:1}.tile.face.actor5{width:96%}
 .rays5{inset:-60%;background:repeating-conic-gradient(#fffbde70 0deg,transparent 8deg, transparent 19deg);mask-image:radial-gradient(closest-side,#0001,#000 49%,transparent 95%)}
 .ring5{inset:3%;border-radius:100%;border:1.6px solid var(--metal);box-shadow:0 0 26px color-mix(in srgb,var(--metal) 50%,transparent),inset 0 0 26px color-mix(in srgb,var(--metal) 25%,transparent)}
 .ring5:after{content:'';position:absolute;inset:-3%;border-radius:50%;border:2px dashed var(--metal)}
@@ -47,3 +47,19 @@
 @media(max-height:630px){.pullFooter5{gap:5px;margin-bottom:0}.pull5{padding-top:10px;padding-bottom:12px}.pullTitle5 h2{margin:1px auto}.pullTop5{font-size:12px}.surprises5{min-height:26px}}
 @media(max-height:480px) and (min-aspect-ratio:13/10){.pull5{grid-template-columns:55% 45%;grid-template-rows:auto 1fr 1fr}.pullTop5{grid-area:1/1/2/3}.stage5{grid-area:2/1/4/2}.pullTitle5{align-self:end}.pullFooter5{align-self:start;gap:8px;padding-top:15px}.token5{min-width:4em;font-size:12px;padding:4px 6px}.surprises5{gap:4px}}
 .calm5 *{animation:none!important;transition:none!important}.calm5.opened5 .prize5{opacity:1}.calm5.opened5 .packet5{display:none}
+
+/* A first lease shows only the tenant's preference. The complete chart is optional. */
+.focus13{min-width:0;padding-left:10px;color:#244f41;line-height:1.4}
+.focus13 b,.focus13 small,.focus13 span{display:block}
+.focus13 b{font-size:clamp(14px,4.2vw,17px);margin:4px 0}
+.focus13 strong{font-size:25px}
+.focus13 small,.focus13 span{font-size:13px;color:#635b4b}
+.focus13 .progress{margin:3px 0 6px;position:relative;max-width:175px}
+.focus13 .progress:after{content:"";position:absolute;left:70%;top:-2px;height:9px;width:2px;background:#7b4f1d}
+#modal[data-page=view] .traits13 .radar5{display:block;margin:0 auto}
+#modal[data-page=view] details.traits13 summary{min-height:44px}
+@media(max-width:360px),(max-height:660px){
+ .focus13 small,.focus13 span{font-size:12px}
+ .focus13 b{margin:1px 0;font-size:14px}
+ .focus13 strong{font-size:21px}
+}

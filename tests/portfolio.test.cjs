@@ -15,7 +15,7 @@ test('The house estimate on a sublet is independent of the deposit and does not 
 });
 test('Portfolio estimates include city, renovation and all units exactly once',()=>{
  const s=V.start(5,1);
- for(let c=0;c<5;c++){
+ for(let c=0;c<4;c++){
   const p=E.gen(s,c,9,'dev',1,2);p.units=16;p.lv=2;p.ren=[1,2];
   const price=Math.round(16*p.app*M.index(s,c,0,p.t)*(1.03+M.benefits(p).price));
   a.equal(M.appraisal(s,p),price);a.equal(M.fair(s,p),price)

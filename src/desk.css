@@ -44,9 +44,9 @@ header button[hidden],.startDesk nav{display:none!important}.startDesk #funds{ma
 .person4>.face,.person4>.lotThumb{width:55px}.person4 .end b,.person4 .end small{color:#27634b}.person4 .grow{min-width:0}.person4 span{white-space:normal}.person4 .end{flex:none}
 .reveal4,.portrait4,.result4{position:relative;justify-content:center;gap:6%;min-height:140px;border-radius:14px;text-align:left;padding:7px 8px;animation:reveal4 .32s ease-out}
 @keyframes reveal4{from{transform:translateY(10px) scale(.95);opacity:.3}to{transform:none;opacity:1}}
-:is(.reveal4,.result4,.portrait4).tier2{background:linear-gradient(130deg,#d9e9e6,#f3f5e9)}
-:is(.reveal4,.result4,.portrait4).tier3{background:linear-gradient(130deg,#e4d8f3,#f8f1e4);box-shadow:inset 0 0 0 1px #8f7e91}
-:is(.reveal4,.result4,.portrait4).tier4{background:radial-gradient(ellipse at 15% 20%,#fff8d8,#f2ce77);box-shadow:inset 0 0 0 1.5px #8b662c,inset 0 0 0 5px #fff7d0}
+:is(.reveal4,.result4).tier2{background:linear-gradient(130deg,#d9e9e6,#f3f5e9)}
+:is(.reveal4,.result4).tier3{background:linear-gradient(130deg,#e4d8f3,#f8f1e4);box-shadow:inset 0 0 0 1px #8f7e91}
+:is(.reveal4,.result4).tier4{background:radial-gradient(ellipse at 15% 20%,#fff8d8,#f2ce77);box-shadow:inset 0 0 0 1.5px #8b662c,inset 0 0 0 5px #fff7d0}
 .reveal4 h3,.result4 h3{margin:6px 0 9px;font-size:18px}
 .reveal4 .magnify4,.result4 .print{width:min(45%,25vh,200px)}.portrait4 .hero4{width:min(42%,185px)}.reveal4 .features,.result4 .features,.spotlight .features{justify-content:flex-start;flex-wrap:wrap;max-width:unset}
 .price4,.profit4{padding:9px 0;font-size:15px}.price4 b,.profit4 b{font:700 24px var(--ui);margin-left:6px}.profit4 b{color:#176043}
@@ -85,3 +85,31 @@ header button[hidden],.startDesk nav{display:none!important}.startDesk #funds{ma
  @keyframes unearth{from{box-shadow:inset 0 0 0 2px #ad813bb3, inset 0 0 42px #ffd365cc}to{box-shadow:inset 0 0 0 1px #99752c45}}
 }
 @media(max-width:365px){.route4 strong{font-size:16px}.routes4:has(.route4:nth-child(3)) strong{font-size:14px;gap:3px}.routes4:has(.route4:nth-child(3)) svg{width:16px}.routes4:has(.route4:nth-child(3)) small{font-size:12px}}
+#modal .sheetFoot button.quick13{flex-direction:column;gap:1px;min-height:52px;padding:5px 8px;line-height:1.35;min-width:44px}
+#modal .sheetFoot button.quick13 b{font-size:15px}
+#modal .sheetFoot button.quick13 small{font-size:12px;color:inherit;letter-spacing:0;font-weight:500}
+#modal .sheetFoot button.quick13:enabled small{color:#ffedb6}
+#modal .sheetFoot button.quick13:disabled{background:#e5e0ce;color:#674e3f;opacity:1}
+#modal[data-page=receipt4] .sheetFoot>button{width:100%;min-width:0}
+#modal .rate13{gap:4px;margin:1px 0 6px;font-variant-numeric:tabular-nums}
+#modal .rate13 small{display:block;font-weight:500;line-height:1.4;font-size:13px}
+#modal .rate13 strong{font-size:clamp(18px,6vw,25px);white-space:nowrap}
+#modal:is([data-page=view],[data-page=human]) .quickLine{min-height:44px}
+@media(max-width:366px){
+ #modal .rate13{padding:6px 9px}
+ #modal .rate13 small{font-size:12px}
+ #modal .sheetFoot button.quick13 b{font-size:14px}
+ #modal .sheetFoot button.quick13 small{font-size:11px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #modal[data-page=receipt4] .house5{animation:houseIn13 .38s ease-out both}
+ body:not(.quiet11) #modal[data-page=receipt4] .modelColumn5::before,
+ body:not(.quiet11) #modal[data-page=receipt4] .modelColumn5::after{
+  content:"¥";font-size:13px;line-height:19px;text-align:center;color:#7b5113;font-weight:700;
+  position:absolute;z-index:1;right:8%;top:38%;width:21px;height:21px;border-radius:50%;border:1px solid #b27921;
+  background:#ffda6b;box-shadow:0 2px #ae781c;pointer-events:none;animation:coin13 .9s .16s ease-out both
+ }
+ body:not(.quiet11) #modal[data-page=receipt4] .modelColumn5:after{right:68%;animation-delay:.3s}
+ @keyframes houseIn13{0%{transform:translateY(8px) scale(.82)}70%{transform:scale(1.035)}100%{transform:none}}
+ @keyframes coin13{from{transform:scale(.7);opacity:0}25%{opacity:1}to{opacity:0;transform:translateY(-35px)}}
+}

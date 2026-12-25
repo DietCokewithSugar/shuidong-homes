@@ -1,0 +1,62 @@
+<!doctype html><meta charset=utf-8><title>收租街小屏验收</title>
+<style>body{display:flex;gap:10px;margin:0;background:#ccd3bf}iframe{border:none;flex:none}aside{position:fixed;bottom:0;right:0;max-width:450px;padding:8px;background:white}button{padding:8px}</style>
+<iframe width="390" height="844" src="street-test.html?390"></iframe>
+<iframe width="360" height="640" src="street-test.html?360"></iframe>
+<iframe width="320" height="568" src="street-test.html?320"></iframe>
+<aside><button onclick="set('start')">开局</button><button onclick="set('agents')">中介</button><button onclick="set('skyline')">后期</button><button onclick="set('talents')">天赋</button><button onclick="set('away')">离线</button><button onclick="set('villa')">传世</button><button onclick="run()">回归</button><p id="out">准备中</p></aside>
+<script>
+const frames=Array.from(document.querySelectorAll('iframe')),out=document.querySelector('#out');
+const set=k=>frames.forEach(f=>f.contentWindow.scenario(k));
+if(location.search==='?wide'){
+ frames.forEach((f,i)=>{f.width=[844,740,667][i];f.height=[390,360,320][i]});document.body.style.flexWrap='wrap'
+}
+window.onload=()=>{out.textContent='准备好';set('start')};
+function run(){
+ let num=0;const err=new Set();
+ for(const frame of frames){
+  const w=frame.contentWindow,doc=frame.contentDocument,el=id=>doc.getElementById(id);
+  try{
+   function check(label){
+    num++;
+    const screen=el('veil').hidden?doc.body:el('dialog');
+    for(const b of screen.querySelectorAll('button,select,input,a,#head,#wallet,.row,.foot,.stem,.content')){
+     const {width,height}=b.getBoundingClientRect();
+     if(!width||!height)continue;
+     const btn=b.matches('button,select,input,a');
+     if(btn&&(height<43.7||width<43.7)||b.scrollWidth>b.clientWidth+3){
+      err.add([frame.width,label,b.dataset.act||b.id||b.className,Math.round(width),Math.round(height),b.scrollWidth-b.clientWidth].join('/'))
+     }
+    }
+   }
+   function click(id){
+    const root=el('veil').hidden?doc.body:el('dialog');
+    const b=root.querySelector('[data-act="'+id+'"]');
+    if(!b||b.disabled)throw Error(id+' disabled or missing');
+    b.click();check(id)
+   }
+   const test=(value,what)=>{if(!value)throw Error(what)};
+   const s=w.scenario('start');check('start');
+   for(let i=0;i<3;i++)click('buy:0:1');
+   test(s.offices[0].h[0].n===3,'buy');
+   s.money=22000;s.earned=19000;
+   click('tab:agents');click('hire');click('budget');
+   el('budget').value=45;el('target').value=1;el('reserve').value=120;click('apply');
+   test(s.reserve===120&&s.offices[0].budget===45&&s.offices[0].target===1,'budget');
+   click('staff:0');s.offices[0].team[0]=1;const before=s.money;click('promote:0');test(s.money>=before&&s.offices[0].team[0]===1,'stale quote');click('promote:0');click('expand');click('working');
+   click('tab:houses');click('buy:0:1');click('buy:0:1');click('qty:5');click('buy:0:5');
+   click('house:0');click('renovate:0');test(s.offices[0].h[0].lv===1,'level');
+   click('tab:cities');click('open:1');test(s.city===1,'city');click('tab:cities');click('visit:0');
+   click('tab:album');click('odds');click('close');click('settings');click('help');click('close');
+   w.scenario('skyline');check('late');click('qty:10');click('house:9');click('close');
+   for(const key of ['agents','album','cities','talents'])click('tab:'+key);
+   w.scenario('talents');check('tree');click('node:0:0');click('node:0:1');click('node:3:0');
+   click('prepare');click('tree:3');click('prepare');click('planAuto:0');click('rebirth');
+   test(el('cash').textContent.includes('1.32'),'rebirth funds');
+   click('buy:0:1');click('tab:talents');click('tech');test(doc.querySelector('[data-act="auto:0"]').textContent==='已开启','tech toggle');click('auto:0');click('close');
+   const a=w.scenario('away');check('away');click('close');click('away');click('take');test(!a.gift,'collect');
+   w.scenario('villa');check('villa');click('close');
+  }catch(e){err.add(frame.width+' '+String(e))}
+ }
+ out.textContent=(err.size?'失败 '+err.size+' '+[...err].slice(0,16).join(' • '):'通过')+' 共 '+num+' 个界面';
+}
+</script>

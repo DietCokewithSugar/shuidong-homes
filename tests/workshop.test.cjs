@@ -2,7 +2,7 @@
 const fs=require('node:fs'),a=require('node:assert/strict'),test=require('node:test');
 const code=name=>fs.readFileSync('src/'+name+'.js','utf8');
 const {E,V,G,P,options}=Function('module',['config','economy','services'].map(code).join('\n')+
- '\nconst M=Market,E=Engine;let s;\n'+code('workshop')+
+ '\nconst M=Market,E=Engine,V=Venture;let s;\n'+code('workshop')+
  '\nreturn {E,V:Venture,G:Growth,P:Platform,options(state,p){s=state;return jobOptions7(p)}}')({});
 const copy=x=>JSON.parse(JSON.stringify(x));
 function portfolio(seed,n){
@@ -18,11 +18,11 @@ test('Preview is free, each of six renovation quotes matches actual payment, pro
   const s=portfolio(seed,1),p=s.deals[0],start=copy(s);
   const jobs=options(s,p);a.deepEqual(s,start);
   for(const j of jobs){
-   const run=copy(s),before=E.totals(run).net,cash=run.money;
+   const run=copy(s),before=E.perSecond(run),cash=run.money;
    a.ok(E.upgrade(run,p.id,j.k));const after=E.bill(run.deals[0]);
-   a.equal(before+j.inc,E.totals(run).net);a.equal(cash-run.money,j.u.cost);
+   a.ok(Math.abs(before+j.inc-E.perSecond(run))<1e-8);a.equal(cash-run.money,j.u.cost);
    a.equal(j.bill.net,after.net);a.ok(j.diff>0);
-   a.deepEqual(run.deals[0].jobs7,[{k:j.k,before:E.bill(p).net,after:after.net,cost:j.u.cost}]);
+   a.deepEqual(run.deals[0].jobs7,[{k:j.k,before:E.bill(p).net,after:after.net,cost:j.u.cost,per13:E.gain(s,j.diff)}]);
    const snapshot=copy(run);a.ok(!E.upgrade(run,p.id,j.k));a.deepEqual(run,snapshot);
    a.ok(P.valid(snapshot))
   }
@@ -32,7 +32,7 @@ test('Applying a quoted upgrade deducts progressive overhead only from portfolio
  const s=portfolio(9,2),p=s.deals[0],k=p.client.f;p.attrs[k]=58;
  s.deals[1].base=290000;
  const opt=options(s,p)[k];a.ok(opt.match);a.ok(opt.inc<opt.diff);a.ok(opt.inc>0);
- const before=E.totals(s).net;a.ok(E.upgrade(s,p.id,k));a.equal(E.totals(s).net-before,opt.inc);
+ const before=E.perSecond(s),monthly=E.totals(s).net;a.ok(E.upgrade(s,p.id,k));a.ok(Math.abs(E.perSecond(s)-before-opt.inc)<1e-8);a.ok(E.totals(s).net-monthly<opt.diff);
  a.equal(E.bill(s.deals[0]).guest,opt.bill.guest)
 });
 test('A v6 apartment can add new work without inventing historic rent and survives reload with a full workshop',()=>{

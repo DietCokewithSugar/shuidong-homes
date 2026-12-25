@@ -74,18 +74,18 @@ function dealRow(p,owned=false){
  ${house(p,'lotThumb')}<span class="grow"><span class="lotName"><b>${esc(p.name)}</b> ${rarityStamp(p)}${mark?'<span class="saved8">'+ico('star')+'</span>':''}</span>
  <small>${owned?CITY[p.c].name+' · ':''}${tag} · ${homeType(p)} · ${p.area}㎡</small>
  ${p.tags.length?'<span class="rareLine">'+p.tags.map(k=>(k>5?'★ ':'')+M.tags[k]).join(' · ')+'</span>':''}</span>
- <span class="end"><b class="green">+${cash(q.net)}/月</b><small>${owned?(E.own(p)?"可售":"押金"):(E.own(p)?"购入":"签约")} ${cash(q.cash)}</small>${owned?'<small>装修 '+p.lv+'/'+T.max(p)+'</small>':g>=.12?'<strong class="hot">低 '+pc(g)+'</strong>':g<-.02?'<small>高 '+pc(-g)+'</small>':''}</span></button>`
+ <span class="end"><b class="green">${gain11(owned?ownedRate13(q.net):E.gain(s,q.net))}</b><small>${owned?(E.own(p)?"可售":"押金"):(E.own(p)?"购入":"签约")} ${cash(q.cash)}</small>${owned?'<small>装修 '+p.lv+'/'+T.max(p)+'</small>':g>=.12?'<strong class="hot">低 '+pc(g)+'</strong>':g<-.02?'<small>高 '+pc(-g)+'</small>':''}</span></button>`
 }
 function detail(id){
  const p=s.deals.find(h=>h.id===id);
  if(!p)return back();
- const b=E.bill(p),paid=p.paid+(p.renCost||0),ask=E.own(p);
- const stats='<div class="stats">'+metric('累计投入',cash(paid))+metric(ask?'现在可售':'可退押金',cash(E.value(s,p)))+metric('净年回报',pc(b.net*12/paid))+'</div>';
- const info=note(ask?'年税率 '+pc(CITY[p.c].tax)+'，估值随行情变动。转售扣 3.3%，非自建房受持有期限制。':'退租取回 '+full(p.deposit)+'，租客回到人脉簿。');
- const earned=(p.jobs7||[]).reduce((a,x)=>a+x.after-x.before,0);
- const body=income7(b,'本房月净租')+renter7(p,p.client,'choose:'+id)+profile5(p,p.client,true)+
+ const gift=p.id===s.biz.gift13;
+ const b=E.bill(p),paid=(gift?0:p.paid)+(p.renCost||0),ask=E.own(p);
+ const stats='<div class="stats">'+metric('累计投入',cash(paid))+metric(ask?'现在可售':'可退押金',cash(E.value(s,p)))+metric('装修费用',cash(p.renCost||0))+'</div>';
+ const info=note(ask?'年税率 '+pc(CITY[p.c].tax)+'，估值随行情变动。转售扣 3.3%，非自建房受持有期限制。':gift?'街坊赠租，签约免费。退租时租客回到人脉簿。':'退租取回 '+full(p.deposit)+'，租客回到人脉簿。');
+ const body=income7(b,p)+renter7(p,p.client,'choose:'+id)+profile5(p,p.client,true)+
   (p.client?preference5(p,p.client):'')+
-  (p.lv?'<div class="summary7"><b>已装修 '+p.lv+' / '+T.max(p)+'</b><span>'+(earned?'已记录月增 '+delta7(earned):'')+'</span></div>'+fitted(p)+jobHistory7(p):'')+
+  (p.lv?'<div class="summary7"><b>已装修 '+p.lv+' / '+T.max(p)+'</b></div>'+fitted(p)+jobHistory7(p):'')+
   stats+accounting7(p,b,info);
  panel(label(p),body,CITY[p.c].name+' · '+bidType(p)+' · 收租中',btn('sell:'+id,ask?'卖出房产':'退租结清')+btn('improve:'+p.id,p.lv>=T.max(p)?'查看装修':'装修提租','primary'));hud()
 }

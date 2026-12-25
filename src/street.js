@@ -38,9 +38,33 @@ const Street9=(()=>{
   }
   return out
  }
+ // Curved bow, two folded sails or a launch cabin. +X points down the route.
+ function boat(m,sail,color){
+  const hull=[[-3,-1.15],[1.5,-1.34],[3.8,0],[1.5,1.34],[-3,1.15]];
+  for(const [i,[x,y]] of hull.entries()){
+   const [u,v]=hull[(i+1)%hull.length];
+   m.f('fff6d4',1,[0,0,.96],[x,y,.96],[u,v,.96]);
+   m.f(color,.94,[x*.84,y*.84,0],[u*.84,v*.84,0],[u,v,.96],[x,y,.96])
+  }
+  if(sail){
+   m.box(.18,0,.95,.14,.14,6,'976546');
+   m.f(color,1,[.07,.12,6.9],[-1.1,.45,1.6],[.07,.12,1.52]);
+   m.f(color,.82,[.07,.12,6.9],[-2.76,0,1.69],[-1.1,.45,1.6]);
+   m.f('fffaea',1,[.43,0,6.33],[.55,0,1.55],[3.26,.12,1.24])
+  }else{
+   m.box(-.42,0,.96,3.12,2.14,1.22,'446e78');m.box(-.42,0,2.18,3.51,2.32,.3,color)
+  }
+ }
  function decorations(g,routes,t){
   const m=new Mini.Mesh();
   for(const {x,y,heading,tone} of traffic(routes,t,g.h)){
+   if(g.ferry){
+    if(Math.abs(x-8.5*cos(heading))>g.h || Math.abs(y-8.5*sin(heading))>g.h)continue;
+    m.locate(x,y,-2+sin(t*2+tone)*.11,1.32,heading);
+    boat(m,false,tone%2?'ff9453':'fff9d6');
+    for(const v of [-1,1])m.stripe(-2.46,v,-6.4,v*1.8,.04,.52,'c6f5e8');
+    continue
+   }
    m.locate(x,y,.22,1.16,heading);
    m.box(0,0,0,4.65,2.13,.52,'5a504b');
    m.box(0,0,.48,4.92,2.26,.95,['e16149','ffcf58','fff8dd','45889c','ef9e61'][tone]);
@@ -57,9 +81,9 @@ const Street9=(()=>{
   }
   for(const [i,b] of g.boats.entries()){
    const wave=sin(t*1.56+i*2.1);
-   m.locate(b.x,b.y,-2.02+wave*.14,b.l/7,b.a*.01745+.037*wave);
-   m.box(0,0,0,2.64,6.6,.97,'ab6142');m.box(0,0,.9,2.74,6.21,.35,'fff5cb');
-   m.box(0,.6,1.25,2.3,3.1,1.5,'4e7981');m.box(0,.6,2.75,2.55,3.4,.34,'f4c054')
+   const sail=!!g.ferry||b.anchor;
+   m.locate(b.x,b.y,-2+wave*.1,b.l*(sail?1.13:1)/7,b.a*.01745+Math.PI/2+.037*wave);
+   boat(m,sail,sail?(i%2?'ffb035':'ef674a'):['efaf46','ffefbf','d56944','f5b129'][i%4])
   }
   return m.seal()
  }

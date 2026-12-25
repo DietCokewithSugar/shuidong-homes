@@ -8,9 +8,9 @@ test('Two directions × nine fee pairs × 100 seeds, no free lead or rent withou
  for(let k=0;k<2;k++)for(let j=0;j<3;j++)for(let t=0;t<3;t++)for(let i=1;i<=100;i++){
   let s=V.start(i*1337,0);
   a.equal(V.available(s).length+V.pool(s).length,0);a.equal(V.search(s,2,j),null);a.equal(E.refresh(s,0),false);
-  let u=V.search(s,k,j);a.ok(u);a.equal(E.elapse(s,200),0);
+  let u=V.search(s,k,j);a.ok(u);a.equal(E.elapse(s,200),200);
   let v=V.search(s,1-k,t),p=k?v:u,x=k?u:v;a.ok(v);
-  a.equal(s.money,18800-V.fee(s,k,j)-V.fee(s,1-k,t));a.equal(E.elapse(s,100),0);
+  a.equal(s.money,19000-V.fee(s,k,j)-V.fee(s,1-k,t));a.equal(E.elapse(s,100),100);a.equal(s.earned,0);
   a.equal(sign(s,p),false);a.equal(sign(s,p,x),true);a.equal(sign(s,p,x),false);
   const b=E.bill(p);a.ok(b.net>0);a.equal(b.net,b.gross-b.vacancy+b.guest-b.up-b.service);a.equal(E.elapse(s,8),b.net);
   a.equal(s.subbed,1);a.equal(V.permit(s),false);a.ok(P.valid(copy(s)));
@@ -48,10 +48,11 @@ test('60,000 independent non-pity samples, channel rates within 1.5 percentage p
   a.ok(Math.abs(hits/10000-[.06,.23,.50][j])<.015,String(hits));console.log('group',k,j,hits)
  }
 });
-test('A tenant preference adds exactly 2.5 points on passing 70. Refit never destroys the catalogue',()=>{
+test('A tenant preference multiplies net rent by 1.5 on passing 70. Refit never destroys the catalogue',()=>{
  let s=V.start(707,1),p=first(s),x=p.client;const rate=V.premium(x);p.attrs[x.f]=69;
  a.equal(E.bill(p).guest,Math.round(p.base*rate/1000));a.ok(E.upgrade(s,p.id,x.f));
- p=s.deals[0];a.equal(E.bill(p).guest,Math.round(p.base*(rate+25)/1000));a.ok(E.remove(s,p.id));
+ p=s.deals[0];const base=E.bill({...p,client:null,guest:null}).net+Math.round(p.base*rate/1000);
+ a.equal(E.bill(p).net,Math.round(base*1.5));a.ok(E.remove(s,p.id));
  a.equal(s.folio.best[p.t].id,p.id);a.equal(s.folio.best[p.t].lv,1);a.equal(s.types[p.t],p.r);a.ok(P.valid(copy(s)))
 });
 test('Saved main game cannot be overwritten by a new-player session, even after reload',()=>{
@@ -65,7 +66,7 @@ test('Legacy v3 keeps real contracts, pinned leads and net cash flow and discard
  a.ok(updated.biz.legacy);a.ok(P.valid(updated))
 });
 test('Every channel respects quality gates, including the eighth draw. Track only peak active units.',()=>{
- const ranks=[0,1,2,4,8,15,30],expected=[[0,0,0],[20,60,150],[100,300,700],[200,700,1600],[350,1200,2700],[500,1800,4000],[600,2300,5000]];
+ const ranks=[0,1,2,4,8,15,30],expected=[[20,60,150],[20,60,150],[100,300,700],[200,700,1600],[350,1200,2700],[500,1800,4000],[600,2300,5000]];
  a.deepEqual(V.levels,ranks);
  for(const [i,active] of ranks.entries()){
   let s=V.start(17299+i,2);s.money=1e9;s.biz.record=active;s.biz.permit=true;
@@ -76,7 +77,7 @@ test('Every channel respects quality gates, including the eighth draw. Track onl
     for(let rep=0;rep<50;rep++){
      s.biz.pity[k]=7;s.biz.people=[];s.offers[0]=[];
      const p=V.search(s,k,j);a.ok(p.r>=V.floor(s));
-     if(!i){a.equal(p.r,1);if(k===0){a.ok(p.starter);a.ok(p.t<=1);a.ok(!p.tags.some(t=>t>=6))}}
+     if(!i){a.ok(p.r===1||p.r===2);if(k===0&&p.r===1){a.ok(p.starter);a.ok(p.t<=1);a.ok(!p.tags.some(t=>t>=6))}}
      if(active<4)a.ok(p.r<3);if(active<8)a.ok(p.r<4);
      if(p.r>=3&&k!==1){a.ok(p.tags.filter(t=>t>=6).length>=p.r-2);a.equal(new Set(p.tags.map(x=>x%6)).size,p.tags.length)}
     }

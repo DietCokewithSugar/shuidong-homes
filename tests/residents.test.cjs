@@ -33,16 +33,17 @@ test('A cash referral pays once and keeps the same address at full price',()=>{
  assert.equal(s.money-old,2300);assert(!T.intro(s,0,2));assert.equal(s.money-old,2300);assert(P.valid(s));
  const invalid=structuredClone(s);invalid.town.leads[0].signature=3;assert(!P.valid(invalid))
 });
-test('All 15 introductions and all city choices work including listings, construction and upgrades',()=>{
+test('All 18 introductions and all city choices work including listings, construction and upgrades',()=>{
  for(const scheme of [1,2]){
   const s=start();s.money=1e11;E.update(s);
-  for(let c=0;c<5;c++){
+  for(let c=0;c<4;c++){
    s.city=c;assert(!T.fund(s,c,scheme));let entries=E.listed(s).slice(0,3);
    for(let i=0;i<3;i++){
-    let p=entries[i];p.attrs.fill(94);assert(buy(s,p));assert(T.invite(s,p.id,c*3+i))
+    let p=entries[i];p.attrs.fill(94);assert(buy(s,p));assert(T.invite(s,p.id,[0,6,12,15][c]+i))
    }
    E.elapse(s,550);
-   for(let i=0;i<3;i++){let lead=T.intro(s,c*3+i,1);assert(lead);assert(buy(s,lead))}
+   for(let i=0;i<3;i++){let lead=T.intro(s,[0,6,12,15][c]+i,1);assert(lead);assert(buy(s,lead))}
+   if(c===1||c===2)for(let i=0;i<3;i++){const id=(c===1?3:9)+i;assert(T.invite(s,entries[i].id,id));E.elapse(s,550);assert(buy(s,T.intro(s,id,1)))}
    let pending=E.listed(s)[0];E.reserve(s,pending.id);
    let initial=E.improve(s,entries[0],1);assert(T.fund(s,c,scheme));assert(!T.fund(s,c,3-scheme));
    assert.equal(pending.club,scheme);assert(E.refresh(s));assert(E.listed(s).every(p=>p.club===scheme));
@@ -50,8 +51,8 @@ test('All 15 introductions and all city choices work including listings, constru
    for(let i=0;i<3;i++)assert(E.upgrade(s,entries[0].id,i));assert.equal(E.upgrade(s,entries[0].id,3),scheme===2);
    assert(P.valid(s));assert.equal(led(s).club>0,scheme===1);
   }
-  assert.equal(s.town.found.length,15);assert.deepEqual(s.town.projects,Array(5).fill(scheme));
-  for(let c=0;c<5;c++){s.city=c;assert(E.begin(s,0));assert.equal(s.jobs.at(-1).home.club,scheme)}
+  assert.equal(s.town.found.length,18);assert.deepEqual(s.town.projects,Array(4).fill(scheme));
+  for(let c=0;c<4;c++){s.city=c;assert(E.begin(s,0));assert.equal(s.jobs.at(-1).home.club,scheme)}
   assert(P.valid(s))
  }
 });
@@ -64,7 +65,7 @@ test('Enhanced searches charge exactly two or three tickets and protect the requ
 test('Progressive management overhead has no cliff, the ledger reconciles and idle accrual matches it',()=>{
  for(const [value,cost] of [[149999,0],[150000,0],[250000,28000],[1500000,378000],[1600000,422000]])assert.equal(E.adminFee(value),cost);
  for(let n=0;n<2000000;n+=37)assert(E.pooled(n+1)>=E.pooled(n));
- const s=start();s.money=1e11;E.update(s);s.city=4;
+ const s=start();s.money=1e11;E.update(s);s.city=2;
  for(let p of E.listed(s).slice(3))assert(buy(s,p));
  const a=led(s);assert(a.admin>0);assert.equal(a.before,a.gross-a.up-a.vacancy-a.service-a.tax+a.guest+a.club);
  assert.equal(a.net,a.before-a.admin);assert.equal(E.elapse(s,8),a.net);assert(P.valid(s))

@@ -34,7 +34,7 @@ async function run(){
   for(const b of d.querySelectorAll('#nav button,#hud6 button,#actions6 button,.ctrl6 button,#where6')){
    const box=b.getBoundingClientRect();if(box.width>0&&(box.width<43.9||box.height<43.9||box.right>+el.width+.5||box.bottom>+el.height+.5))throw Error('点击区域 '+b.dataset.do+' '+[box.width,box.height,box.right,box.bottom]);
   }
-  for(const q of d.querySelectorAll('#funds button'))if(q.scrollWidth>q.clientWidth+1)throw Error('资源栏 '+q.textContent);
+  for(const q of d.querySelectorAll('#funds .fund13'))if(q.scrollWidth>q.clientWidth+1)throw Error('资源栏 '+q.textContent);
   if(!hud.querySelector('#per11')||hud.scrollWidth>hud.clientWidth+1)throw Error('资源溢出');
   if(buttons.length!==count)throw Error('探索入口数量');
   for(const b of buttons){
@@ -44,27 +44,32 @@ async function run(){
   }
  }
  await d.fonts.ready;actions(2);
+ await go('cities');
+ if(d.querySelectorAll('.city12:disabled').length!==3||btn('chain12'))throw Error('开局锁定城市');
+ await close();
  await go('guide');await close();await go('settings');await go('credits');
  if(d.querySelector('.credit6')||!d.querySelector('#panelBody a[href*="openstreetmap.org/copyright"]'))throw Error('地图署名');
  await close();
  let j=frames.indexOf(el),first=+(j===1);
  await go('seek4:'+first);await go('roll4:'+first+':'+j);
- await go('seek4:'+(1-first));await go('roll4:'+(1-first)+':'+j);
- await go('pairs9:');await go(first?'guest9:':'room9:');await go('review9');
+ await go('quick13:'+(1-first));
+ if(!d.querySelector('.net9 strong')||!d.querySelector('.renter7'))throw Error('未自动配对');
  if(!d.querySelector('.sheetHead #star8'))throw Error('缺少星标');
  await go('save:');if(!d.querySelector('#star8[aria-pressed=true]')||btn('leave4:'))throw Error('星标保护');
  await go('save:');await go('leave4:');await go('back');
- if(!d.querySelector('.profile5 .radar5'))throw Error('找不到雷达图');await go('closeDeal:');
+ if(!d.querySelector('.focus13')||!d.querySelector('details.traits13:not([open]) .radar5'))throw Error('首单偏好与属性');await go('closeDeal:');
  if(!d.querySelector('[data-page=receipt4] .renter7')||!d.querySelector('.stamp7'))throw Error('缺少签约回执');
  const banner=()=>{const m=d.querySelector('.sheetFoot .reward8'),b=btn('improve:');
  if(!m||m.nextElementSibling!==b||m.getBoundingClientRect().bottom>b.getBoundingClientRect().top||b.getBoundingClientRect().bottom>+el.height)throw Error('奖励未贴近装修');
  return m.textContent};
- if(banner()!=='解锁稀有')throw Error('首签奖励');
+ if(banner()!=='优选概率提升')throw Error('首签奖励');
  await go('improve:');await go('tryfit:4');await go('compare7:0');await go('compare7:1');
  const rent=d.querySelector('.rise7 strong').textContent;
  await go('up:');
  if(d.querySelector('[data-page=complete7] .rise7 strong')?.textContent!==rent)throw Error('租金与预览不一致');
  await go('done7:');if(!d.querySelector('.log7'))throw Error('没有装修记录');await close();
+ await go('tour12');
+ if(btn('tour12'))throw Error('带看重复领取');
  await go('assets');
  const row=d.querySelector('.homeRow8');
  if(row?.children.length!==4||!row.querySelector('canvas.geo6')||!row.querySelector('.tenant8 .face')||!row.querySelector('.value8')||!row.querySelector('.rent8')||d.querySelector('#sheet .district5'))throw Error('房产列表不完整');
@@ -73,7 +78,7 @@ async function run(){
  await go('contacts');await go('human:');if(btn('leave4:'))throw Error('不能告别已入住的租客');await close();
  await go('seek4:1');await go('roll4:1:0');
  if(!d.querySelector('.sheetFoot .danger.goodbye8')||btn('leave4:').textContent!=='再见')throw Error('再见按钮');
- await go('leave4:');await go('back');await go('seek4:0');await go('roll4:0:0');await go('pairs9:');await go('guest9:');await go('review9');await go('negotiate:');await go('bid:');await go('closeDeal:');
+ await go('leave4:');await go('back');await go('seek4:0');await go('roll4:0:0');if(!d.querySelector('details.lots13'))throw Error('缺少选址');await go('negotiate:');await go('bid:');await go('closeDeal:');
  if(banner()!=='稀有概率提升')throw Error('第二次签约奖励');await close();
  await go('career');await go('gear6:');if(!d.querySelector('.turn7')||d.querySelectorAll('.beltItem7').length!==3)throw Error('装备模型缺失');await go('wear6:');await go('wear6:');await close();await go('cam:up');await go('cam:home');await go('settings');await close();await go('other');await go('book');await close();await go('settings');if(btn('lesson'))await go('lesson');await go('return');if(!btn('assets'))throw Error('原档未恢复');
  const income=()=>d.getElementById('income6').getAttribute('aria-label'),main=income();
@@ -119,9 +124,21 @@ async function run(){
  const norm=v=>v.replace(/[ ·]/g,'');
  if(!norm(d.querySelector('#sheet').textContent).includes(norm(room))||!d.querySelector('.renter7').textContent.includes(person))throw Error('签约回执');
  await go('pairs9');
- if(grid('room9').length!==1||grid('guest9').length!==1||btn('review9')||grid('room9')[0].dataset.do===house.dataset.do||grid('guest9')[0].dataset.do===who.dataset.do)throw Error('签约后配对未更新');
- await go('guest9:');await go('room9:');await go('review9');await go('closeDeal:');await close();await go('return');
+ if(!d.querySelector('.net9 strong')||!d.querySelector('.renter7')||btn('review9'))throw Error('剩余一房一客未直达核对页');
+ await go('closeDeal:');await close();await go('return');
  if(income()!==main||!w.verifyPortfolio7())throw Error('配对影响原档');
+ await demo('#cities');
+ if(d.querySelectorAll('.city12').length!==4||!d.querySelector('.future12').textContent.includes('瑞士'))throw Error('四城地图集');
+ await go('visit:3');actions(3);
+ if(w.inspect6().name!=='马尔代夫'||!btn('chain12'))throw Error('海岛入口');
+ await go('settings');await go('credits');await close();
+ await go('chain12');await go('routes12');await go('link12:2:3');
+ if(!btn('routes12').textContent.includes('曼哈顿'))throw Error('互送客源');
+ await go('store12:1');await go('invest12:1:3:3');
+ if(!d.querySelector('.forecast12').textContent.includes('已满级'))throw Error('联营连升');
+ await go('store12:3');await go('delegate12:3');await go('delegate12:3');
+ await close();await go('return');
+ if(income()!==main||!w.verifyPortfolio7())throw Error('联营试玩影响存档');
  await demo('#assets');
  if(d.querySelectorAll('.homeRow8').length!==10)throw Error('清单第一页');
  if(!el.contentWindow.verifyPrices8())throw Error('价格动效或模型更新');

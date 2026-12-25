@@ -24,20 +24,20 @@ test('Discovery, protection, variability and 8th search guarantee',()=>{
  assert(P.valid(s))
 });
 test('Ownership, tax, locked city and immediate resale',()=>{
- let s=start();s.city=4;s.money=1e8;assert(!buy(s,E.listed(s)[3]));assert(!E.begin(s,0));
+ let s=start();s.city=2;s.money=1e8;assert(!buy(s,E.listed(s)[3]));assert(!E.begin(s,0));
  s.city=0;let p=E.listed(s)[3],m=s.money;assert(buy(s,p));assert.equal(led(s).tax,Math.round(p.app*C[0].tax/12));
  assert(E.remove(s,p.id));assert(s.money<m);assert(P.valid(s));
 });
 test('Per-city crews, partial delivery, all sale, all hold, no duplicate payout',()=>{
- let s=start();s.money=9e9;E.update(s);s.city=4;assert(buy(s,E.listed(s)[3]));s.month=141;
- for(let c=0;c<5;c++){s.city=c;assert(E.begin(s,1));assert(!E.begin(s,2))}assert(P.valid(s));
+ let s=start();s.money=9e9;E.update(s);s.city=2;assert(buy(s,E.listed(s)[3]));s.month=141;
+ for(let c=0;c<4;c++){s.city=c;assert(E.begin(s,1));assert(!E.begin(s,2))}assert(P.valid(s));
  let j=s.jobs[0];assert(!E.deliver(s,j.id,4));E.elapse(s,2040*60);assert(!E.deliver(s,j.id,13));assert(!E.deliver(s,j.id,-1));
  let m=s.money,v=E.sellEstimate(s,j);assert(E.deliver(s,j.id,4));assert.equal(s.money-m,8*v);assert.equal(s.deals[0].units,4);assert(!E.deliver(s,j.id,4));
- for(let j of [...s.jobs])assert(E.deliver(s,j.id,j.c%2?0:j.count));assert.equal(s.delivered.length,5);assert.equal(led(s).units,29);assert(P.valid(s))
+ for(let j of [...s.jobs])assert(E.deliver(s,j.id,j.c%2?0:j.count));assert.equal(s.delivered.length,4);assert.equal(led(s).units,17);assert(P.valid(s))
 });
 test('A preview of a locked district survives reload and cannot authorize a trade',()=>{
  const s=start();assert(buy(s,E.listed(s)[2]));
- for(let city of [1,2,3,4]){
+ for(let city of [1,2,3]){
   s.city=city;assert(s.peak<C[city].open);
   assert(P.valid(s));P.save(s);let t=P.load();assert.deepEqual(t,s);
   assert(!buy(t,E.listed(t)[0]));assert.equal(t.deals.length,1)

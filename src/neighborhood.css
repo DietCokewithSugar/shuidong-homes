@@ -1,6 +1,6 @@
 /* Street correspondence, private inspections and the collector's edition */
 .tile{display:inline-block;background-position:var(--x) var(--y);background-size:400% 400%;flex:none;aspect-ratio:1;width:56px;mix-blend-mode:multiply;vertical-align:middle}
-.face{background-image:url("SPRITE_people");border-radius:50%}
+.face{background-image:url("SPRITE_people");mix-blend-mode:normal;--portrait:url("SPRITE_mask") var(--x) var(--y)/400% 400% no-repeat;-webkit-mask:var(--portrait);mask:var(--portrait)}
 .room{background-image:none}
 .tile.large{width:100px}.tile.hero{width:142px}.tile.showroom{width:min(50%,218px)}
 #neighborFlag{position:absolute;bottom:96px;right:3%;max-width:94%;display:flex;align-items:stretch;background:#fffdf4fa;border-radius:13px;border:1px solid #7c8773;box-shadow:0 1.5px #97947a,0 6px 16px #544e3b13;z-index:2}
@@ -107,7 +107,7 @@
 .deed{font-family:var(--ui)}
 body>#toast{bottom:auto;top:19%;border-radius:22px;box-shadow:0 4px 14px #293b2521;text-align:center}
 @media(max-width:800px) and (orientation:portrait){body>#toast{bottom:auto;top:calc(141px + env(safe-area-inset-top));background:#1e453aec;min-width:max-content}}
-.builtCities{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 14px}
+.builtCities{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 14px}
 .cityBuild{display:flex;flex-direction:column;gap:3px;border-radius:8px;background:#f5f1e5;padding:9px 2px;border:1px solid #d4cdb7}
 .cityBuild.selected{outline:1.5px solid #39674c;border-color:#39674c;background:#fbfaf0}
 .cityBuild.built{background:#e6eddd}.cityBuild small{font-size:11px}.cityBuild.built small{color:#296444}

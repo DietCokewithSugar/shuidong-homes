@@ -1,11 +1,11 @@
 /* Thumb-zone controls and a continuous money counter in the scene and in sheets. */
-#hud6 #funds{font-variant-numeric:tabular-nums;padding:5px 0;display:grid;grid-template-columns:1.04fr 1fr;margin:0}
-#hud6 #funds button{min-height:48px;display:grid;align-content:center;justify-content:start;gap:1px}
-#hud6 #funds button small{font-size:13px;color:#625d51;font-weight:400}
-#hud6 #funds button strong{font-size:22px;display:flex;align-items:baseline;color:#245a49;line-height:1.2;letter-spacing:0}
+#hud6 #funds{font-variant-numeric:tabular-nums;padding:5px 0;display:grid;grid-template-columns:1.04fr 1fr;margin:0;gap:0;text-align:left}
+#hud6 #funds .fund13{min-height:48px;display:grid;align-content:center;justify-content:start;gap:1px}
+#hud6 #funds .fund13 small{font-size:13px;color:#625d51;font-weight:400}
+#hud6 #funds .fund13 strong{font-size:22px;display:flex;align-items:baseline;color:#245a49;line-height:1.2;letter-spacing:0}
 #hud6 #funds #balance{font-size:30px;color:#2e2a20;letter-spacing:-.035em}
-#hud6 #funds button strong>span:first-child{font-size:inherit;margin:0}
-#hud6 #funds #per11,#income6,#sum11,#flow11{display:inline-flex;letter-spacing:-.02em}
+#hud6 #funds .fund13 strong>span:first-child{font-size:inherit;margin:0}
+#hud6 #funds #per11,#sum11,#flow11{display:inline-flex;letter-spacing:-.02em}
 #hud6 #funds #per11+small{color:inherit;font-weight:700;margin-left:2px}
 #hud6 #tools6 button:last-child{width:46px;min-width:46px;height:46px;min-height:46px;display:grid;place-items:center;border-radius:16px;padding:0}
 #hud6 #tools6 button i{width:23px;height:23px}
@@ -64,9 +64,9 @@ button[data-new11]:before{content:'';position:absolute;right:4px;top:4px;width:9
 @media(max-width:860px),(max-height:560px){
  #hud6{grid-template-columns:50px minmax(0,1fr) 46px;align-items:center;gap:6px;padding:calc(7px + env(safe-area-inset-top)) 9px 2px}
  #hud6 #funds{min-width:0;min-height:60px;border-radius:16px;grid-template-columns:1fr 1fr}
- #hud6 #funds button{min-width:0;padding:0 0 0 clamp(6px,2.6vw,16px)}
- #hud6 #funds button small{font-size:clamp(12px,3.1vw,14px)}
- #hud6 #funds button strong{font-size:clamp(16px,4.7vw,22px)}
+ #hud6 #funds .fund13{min-width:0;padding:0 0 0 clamp(6px,2.6vw,16px)}
+ #hud6 #funds .fund13 small{font-size:clamp(12px,3.1vw,14px)}
+ #hud6 #funds .fund13 strong{font-size:clamp(16px,4.7vw,22px)}
  #hud6 #funds #balance{font-size:clamp(19px,5.9vw,29px)}
  #hud6 #funds #balance.wide11{font-size:clamp(16px,5.1vw,24px)}
  #hud6 #funds #per11.wide11{font-size:clamp(14px,4.35vw,20px)}
@@ -79,8 +79,8 @@ button[data-new11]:before{content:'';position:absolute;right:4px;top:4px;width:9
 }
 @media(max-width:366px){
  #hud6{padding-inline:5px;gap:4px;grid-template-columns:47px minmax(0,1fr) 44px}
- #hud6 #funds button{padding-left:5px}
- #hud6 #funds button small{font-size:11px}
+ #hud6 #funds .fund13{padding-left:5px}
+ #hud6 #funds .fund13 small{font-size:11px}
  #hud6 #player6{width:47px}
  #hud6 #tools6 button:last-child{width:44px;min-width:44px}
  #placeTop11:has(button.chip) #place6 span,#placeTop11:has(button.chip) #where6 i{display:none}
@@ -129,3 +129,7 @@ button[data-new11]:before{content:'';position:absolute;right:4px;top:4px;width:9
 #modal[data-page=view] .sheetFoot>button:only-child{max-width:100%}
 #modal[data-page=opening] .skip5{min-height:44px;min-width:44px}
 #modal .trade11[disabled]{opacity:1}
+#broker13:not(:empty){position:absolute;z-index:2;top:56px;left:5px}
+#gift11:not([hidden])+#broker13{top:108px}
+#broker13 button{min-height:44px;min-width:44px;border:1.5px solid #725528;border-radius:18px;padding:5px 12px;font-weight:700;background:#ffdf84;color:#543711;box-shadow:0 2px #805d28}
+@media(max-width:580px){#broker13 button{font-size:13px;max-width:142px}}

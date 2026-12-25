@@ -1,0 +1,67 @@
+#modal .city12,#modal .route12{display:grid;grid-template-columns:68px 1fr auto 18px;width:100%;gap:9px;align-items:center;padding:6px 10px 6px 5px;border:1px solid #c6bda5;border-radius:16px;text-align:left;color:#343125;background:#fffdf6;margin-bottom:8px;font-variant-numeric:tabular-nums}
+#modal .city12 .store12{width:68px;height:68px}
+#modal .city12 b{font-size:18px}
+#modal :is(.city12,.route12,.towns12 button,.venture12) small{display:block;font-size:13px;color:#6a604c}
+#modal .city12 span:last-of-type{text-align:right}
+#modal :is(.here12,.route12:disabled){background:#e0eed6;border-color:#709475;opacity:1}
+#modal .city12 strong,.route12 strong{font-size:14px;color:#1b664b}
+#modal .city12:disabled{opacity:1;background:#eee9dc}
+#modal .city12:disabled canvas{filter:grayscale(.75);opacity:.78}
+#modal .city12:disabled strong{color:#8e512a}
+#modal .city12 .progress{margin-top:3px;height:5px}
+.future12,.forecast12{display:flex;align-items:center;gap:5px;min-height:38px;color:#685e4c;font-size:14px}
+.future12{justify-content:center}
+.forecast12 b{margin-left:auto;color:#215943}
+.towns12{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#modal .towns12 button{display:block;padding:6px 0;border:1px solid #c4b89d;border-radius:12px;font-size:15px}
+#modal .towns12 [aria-pressed=true]{background:#ffdd85;box-shadow:inset 0 0 0 1px #805c2a;border-color:#805c2a}
+.venture12{display:grid;grid-template-columns:47% 1fr;align-items:center;margin-top:12px;padding:6px 10px 6px 0;background:#f6edce;border-radius:18px}
+#modal .venture12 .store12{width:100%;height:auto;max-width:180px;margin:auto;aspect-ratio:1}
+#modal .venture12 h3{font-size:20px;margin:0}
+.venture12 strong{font-size:21px;color:#205947;white-space:nowrap}
+#modal .venture12 .progress{margin-top:6px}
+#modal .route12{grid-template-columns:1fr auto;padding:10px 12px}
+.route12 b{display:flex;align-items:center;gap:6px}
+#modal[data-page=chain12] .trade11{flex:1}
+#modal[data-page=chain12] .sheetFoot .trade11:first-child{touch-action:none;user-select:none;-webkit-touch-callout:none;-webkit-user-select:none}
+#actions6 .track12{width:100%;min-height:44px;gap:7px;display:flex;font-size:13px;font-weight:700;color:#305840;background:#fefbf0;border:1px solid #b2a480;padding:5px 10px;border-radius:15px}
+#actions6 .track12 .progress{flex:1;height:7px;background:#e9debf}
+#actions6 .track12 i{width:15px}
+#actions6 .track12 span{white-space:nowrap;font-variant-numeric:tabular-nums}
+#modal[data-page=chain12] .trade11+.trade11:enabled{background:#ffda77;color:#483617;box-shadow:0 2px #7f5d31}
+#modal[data-page=chain12] .trade11+.trade11:enabled small{color:inherit}
+#modal[data-page=chain12] .legacy10{margin-block:12px}
+@media(max-width:359px){
+ #modal .city12{grid-template-columns:52px 1fr auto 16px;gap:5px;padding-inline:4px}
+ #modal .city12 .store12{width:52px;height:52px}
+ #modal .city12 b,#modal .venture12 h3{font-size:16px}
+ #modal :is(.city12,.route12,.towns12 button,.venture12) small{font-size:12px}
+ #modal .towns12 button,#modal .city12 strong,.forecast12{font-size:13px}
+ #modal[data-page=chain12] .trade11{padding-inline:3px}
+ .venture12 strong{font-size:18px}
+}
+#map6 #tour12:not([hidden]){position:absolute;left:4px;bottom:7px;display:flex;align-items:center;justify-content:center;min-height:45px;border:1px solid #705632;border-radius:24px;padding:0 12px;background:#ffdf84;color:#543711;font-size:14px;font-weight:bold;box-shadow:0 3px #634428;touch-action:manipulation;z-index:2}
+#map6 #tour12:disabled{color:#635e51;background:#ebe6d9;opacity:1;box-shadow:0 2px #aba48c}
+#map6{background:radial-gradient(ellipse at center,#f0e6c9 0%,transparent 70%)}
+#map6[data-city="3"]{background:radial-gradient(ellipse at center,#b8e9df 0%,transparent 70%)}
+#map6[data-weather=sun] #atlas{filter:drop-shadow(0 8px 5px #674b271c)}
+#map6 .sky12{display:none}
+@media(max-width:860px) and (min-height:695px) and (max-aspect-ratio:3/5){
+ .startDesk #map6[data-weather=sun] .sky12{display:block;position:absolute;top:8%;width:100%;opacity:.8;pointer-events:none}
+}
+@media(max-width:580px){
+ #page6:not(:empty){top:49px}
+ #map6:has(#page6:not(:empty)) #gift11{top:49px}
+}
+#modal .trade11 span:not([hidden]){text-wrap:balance}
+#modal .ledger .between{overflow-wrap:anywhere}
+#modal .ledger .between span:last-child{font-variant-numeric:tabular-nums}
+#modal[data-page=away] #panelBody .between{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media(max-width:380px){
+ #map6 #tour12:not([hidden]){padding:0 6px;font-size:12px;left:0}
+ #map6 .ctrl6{right:0;gap:0}
+ #map6 .ctrl6 button{padding-inline:4px}
+}
+@media(max-width:355px){
+ #map6 #tour12:not([hidden]){bottom:58px}
+}

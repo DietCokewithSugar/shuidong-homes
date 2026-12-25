@@ -24,7 +24,7 @@ const paths={
 };
 function ico(k){return `<i><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]||paths.next}"/></svg></i>`}
 const esc=x=>String(x??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-const num=x=>Math.floor(x).toLocaleString('en-US'),full=x=>'¥'+num(x),short=(x,n=2)=>Math.abs(x)>=1e8?+(x/1e8).toFixed(n)+'亿':Math.abs(x)>=1e5?+(x/1e4).toFixed(n)+'万':num(x),cash=x=>'¥'+short(x),pc=x=>(x*100).toFixed(1)+'%',pad=n=>('0'+n).slice(-2);
+const num=x=>Math.floor(x).toLocaleString('en-US'),full=x=>'¥'+num(x),cash=x=>'¥'+(x<0?'−':'')+compact11(Math.abs(x)),pc=x=>(x*100).toFixed(1)+'%',pad=n=>('0'+n).slice(-2);
 const btn=(d,t,c='linebtn',off=false)=>`<button class="${c}" data-do="${d}" ${off?'disabled':''}>${t}</button>`;
 const flex=(l,r,c='')=>`<div class="between ${c}"><span>${l}</span><span>${r}</span></div>`;
 const note=x=>`<p class="note">${x}</p>`, prog=(a,b)=>`<div class="progress"><b style="width:${Math.max(0,Math.min(a/b*100,100))}%"></b></div>`;
@@ -48,7 +48,7 @@ function sound(type='tap'){
 function toast(msg){clearTimeout(toastID);const t=$('toast');(modal.open?modal:document.body).appendChild(t);Numbers8.text(t,msg);t.style.display='block';toastID=setTimeout(()=>t.style.display='none',1850)}
 function panel(title,body,sub='',foot='',wide=false,tools=''){
  const focus=modal.open?document.activeElement?.dataset?.do:null;
- District.release();Numbers8.html($('sheet'),`<div class="sheetHead">${prev.length?btn('back',ico('back')+'<span class="srOnly">返回</span>','sq'):''}<div>${sub?'<div class="overline">'+sub+'</div>':''}<h2 id="dialogTitle">${title}</h2></div>${tools}<button id="dismiss" class="sq" aria-label="关闭" data-do="close">${ico('close')}</button></div><div class="content" id="panelBody">${body}</div>${foot?'<div class="sheetFoot">'+foot+'</div>':''}`,screenName);
+ delete $('sheet').dataset.chain;District.release();Numbers8.html($('sheet'),`<div class="sheetHead">${prev.length?btn('back',ico('back')+'<span class="srOnly">返回</span>','sq'):''}<div>${sub?'<div class="overline">'+sub+'</div>':''}<h2 id="dialogTitle">${title}</h2></div>${tools}<button id="dismiss" class="sq" aria-label="关闭" data-do="close">${ico('close')}</button></div><div class="content" id="panelBody">${body}</div>${foot?'<div class="sheetFoot">'+foot+'</div>':''}`,screenName);
  modal.dataset.page=screenName;modal.classList.toggle('wide',wide);if(!modal.open)modal.showModal();$('dismiss').focus({preventScroll:true});
  if(focus&&/^(mode|filter|sort|order8|gallery)/.test(focus))Array.from($('sheet').querySelectorAll('button')).find(b=>b.dataset.do===focus)?.focus({preventScroll:true});
  $('sheet').dataset.training11=String(s.office?.trained||0);bar11();dots11();updateTrades11();District.models();$('panelBody').scrollTop=0
@@ -89,58 +89,55 @@ function netChange(delta){
 function netRows(b){return flex('满租月租',full(b.gross))+flex('预计空置损失 · 出租率 '+pc(b.occ),'−'+full(b.vacancy))+flex(b.up?'上家月租':'房产税 · 按月摊销','−'+full(b.up||b.tax))+flex('物业与维护','−'+full(b.service))+deltaRows(b)+flex('<b>月净租金</b>','<b>+'+full(b.net)+'</b>','net')}
 function sell(id){
  let p=s.deals.find(x=>x.id===id);if(!p)return back();
- panel(E.own(p)?'确认卖出':'结束租约',note(label(p)+' 将从经营列表中移除。已取得的收藏会保留。'+(p.guest!=null?NEIGHBORS[p.guest][0]+'会搬出，回到人脉簿。':''))+'<div class="ledger">'+flex('现在可收回',full(E.value(s,p)))+flex('月净租减少',full(-netChange(-E.bill(p).net)))+flex('累计投入',full(p.paid+(p.renCost||0)))+'</div>','资产处置',btn('back','取消')+btn('dispose:'+id,'确认结清','danger'))
+ panel(E.own(p)?'确认卖出':'结束租约',note(label(p)+' 将从经营列表中移除。已取得的收藏会保留。'+(p.guest!=null?NEIGHBORS[p.guest][0]+'会搬出，回到人脉簿。':''))+'<div class="ledger">'+flex('现在可收回',full(E.value(s,p)))+flex('结清后收益变化',gain11(E.gain(s,-E.loss(s,p))))+flex('累计投入',full(p.paid+(p.renCost||0)))+'</div>','资产处置',btn('back','取消')+btn('dispose:'+id,'确认结清','danger'))
 }
 function graph(a,fmt,title){
  const x=k=>14+488*k/Math.max(1,a.length-1),hi=Math.max(1,...a),lo=Math.min(...a)*.95,y=k=>104-83*((a[k]-lo)/(hi-lo));
  return `<div class="graph">${flex(title,fmt(a.at(-1)),'small')}<svg viewBox="0 0 520 116" role="img" aria-label="${title}">${[20,61,103].map(i=>'<path stroke="#d1d4c7" stroke-dasharray="3 4" d="M10 '+i+'H510"/>').join('')}<polyline fill="none" stroke="#36654f" stroke-width="2.5" stroke-linejoin="round" points="${a.map((v,i)=>x(i)+','+y(i)).join(' ')}"/>${a.map((v,i)=>'<circle fill="'+(i===a.length-1?'#b34830':'#36654f')+'" cx="'+x(i)+'" cy="'+y(i)+'" r="'+(i===a.length-1?4:2)+'"><title>'+fmt(v)+'</title></circle>').join('')}</svg>${flex('起点 '+fmt(a[0]),'最高 '+fmt(hi),'small')}</div>`
 }
 function book(){
- let a=E.totals(s),c=CITY[s.city],flow=s.history.map(row=>row[1]);
+ const a=E.totals(s),c=CITY[s.city],flow=s.history.map(row=>row[1]);
+ if(Chain.grant(s)){
+  panel('收支账本','<div class="ledger">'+flex('可用现金',full(s.money))+flex('开业补贴',gain11(Chain.grant(s)))+flex('已领补贴',full(s.sideIncome||0))+flex('累计支出',full(s.spent))+'</div>'+note('签下首单后，开业补贴停止，租金每秒自动到账。'),'',btn('close','回到街区','primary'));
+  return
+ }
  panel('收支账本',`<div class="stats">${metric('可用现金',cash(s.money))}${metric('累计净租',cash(s.earned))}${metric('净资产峰值',cash(s.peak))}</div>
- <h3>每月收支</h3>${incomeBar(a)}<details><summary>逐项收支 · 月净租 ${cash(a.net)}</summary><div class="ledger">${flex('挂牌总租金',full(a.gross))}${flex('预计空置损失','−'+full(a.vacancy))}${flex('上家租金','−'+full(a.up))}${flex('房产税','−'+full(a.tax))}${flex('物业与维护','−'+full(a.service))}${deltaRows(a)}${a.admin?flex('公司管理费','−'+full(a.admin)):''}${a.dividend?flex('门店分红','+'+full(a.dividend),'green'):''}${flex('<b>月净租金</b>','+'+full(a.net),'net')}</div>
- ${note('所有房产合计月净租的前 15 万免管理费。15 万至 150 万的部分扣 28%，150 万到 300 万的部分扣 44%，再往上扣 60%。门店分红按扣费后净租计算。')}</details>
- ${flow.length>1?graph(flow,cash,'最近 '+flow.length+' 次月租变化'):''}
+ <h3>总收益 ${gain11(E.perSecond(s,a))}</h3><div class="ledger">${flex('租金',gain11(a.net/E.tickCost(s,a)))}${E.assisted(s)?flex('自动带看',gain11(.6*a.net/E.tickCost(s,a))):''}${Chain.open(s)?flex('城市联营',gain11(Chain.rate(s))):''}${flex('累计佣金、补贴和联营',full(s.sideIncome||0))}${flex('可用现金',full(s.money))}</div>
+ <details><summary>月度收支明细</summary>${incomeBar(a)}<div class="ledger">${flex('挂牌总租金',full(a.gross))}${flex('预计空置损失','−'+full(a.vacancy))}${flex('上家租金','−'+full(a.up))}${flex('房产税','−'+full(a.tax))}${flex('物业与维护','−'+full(a.service))}${deltaRows(a)}${a.admin?flex('公司管理费','−'+full(a.admin)):''}${a.dividend?flex('门店分红','+'+full(a.dividend),'green'):''}${flex('<b>月净租金</b>','+'+full(a.net),'net')}</div>
+ ${note('所有房产合计月净租的前 150K 免管理费。150K 至 1.5M 的部分扣 28%，1.5M 到 3M 的部分扣 44%，再往上扣 60%。门店分红按扣费后净租计算。当前每月约 '+speed11(E.tickCost(s,a))+' 秒。')}
+ ${flow.length>1?graph(flow,cash,'最近 '+flow.length+' 次月租变化'):''}</details>
  ${graph(Array.from({length:25},(_,i)=>E.idx(s,s.city,(i-24)*5)*100),x=>x.toFixed(1),c.name+' · 房价指数（过去 120 个游戏月）')}
- ${note('净资产按现金、产权房可售净值、可退保证金和在建成本合计。租金逐秒自动到账，离线最多结算 16 小时。当前每月约 '+speed11(E.tickCost(s))+' 秒。月租越高，新增租金折算为每秒收入的比例越低。')}
+ ${note('净资产按现金、产权房可售净值、可退保证金和在建成本合计。租金逐秒自动到账，离线最多结算 16 小时。单套收益按这套房带来的增收计算。各套适用的费率会随总租金变化，合计请看顶栏。')}
  <details><summary>最近流水</summary><div class="ledger">${s.log.map(([m,t,v])=>flex('<small>第 '+m+' 月</small>　'+esc(t),(v>=0?'+':'−')+full(Math.abs(v)),v>=0?'green':'')).join('')}</div></details>`,'第 '+num(s.month+1)+' 个游戏月',btn('assets','管理资产')+(s.owned.length?btn('cities','查看城市','primary'):btn('guide','经营路线','primary')))
-}
-function cities(){
- if(!s.owned.length)return guide();
- let body=note(nextLock())+'<div class="list">'+CITY.map((c,i)=>{
- let on=s.peak>=c.open,ind=E.idx(s,i);if(!on)return '';
- return `<button class="destination" data-do="visit:${i}"><div class="grow"><div class="row wrap"><h3>${c.name}</h3><em>${c.en}</em>${i===s.city?badge('当前','q1'):''}</div><small>${FRONTAGES[i]} · ${M.event(s,i).name}</small>${on?'':prog(s.peak,c.open)}</div>${spark(points(i))}<div class="end"><small>${on?'房价指数':'净资产门槛'}</small><br><b>${on?(100*ind).toFixed(1):cash(c.open)}</b></div>${ico(on?'next':'lock')}</button>`
- }).join('')+'</div>';
- panel('城市地图集',body,'净资产峰值　'+full(s.peak))
 }
 function build(){
  let c=s.city,plans=PLANS.map((_,k)=>E.plan(s,c,k)),busy=s.jobs.some(j=>j.c===c),can=E.builder(s);
- const journey=can?'<div class="between"><h3>五城营造</h3><small>已交付 '+new Set(s.delivered).size+' / 5 城</small></div><div class="builtCities">'+CITY.map((town,i)=>{
+ const journey=can?'<div class="between"><h3>四城营造</h3><small>已交付 '+new Set(s.delivered).size+' / 4 城</small></div><div class="builtCities">'+CITY.map((town,i)=>{
   const j=s.jobs.find(v=>v.c===i),done=s.delivered.includes(i);
-  return btn('siteCity:'+i,'<b>'+town.name+'</b><small>'+(j?j.due<=s.month?'待交付':'施工中':done?'已交付':'未开工')+'</small>','cityBuild '+(done?'built ':'')+(s.city===i?'selected':''))
+  return btn('siteCity:'+i,'<b>'+town.name+'</b><small>'+(j?!E.remaining(s,j)?'待交付':'施工中':done?'已交付':'未开工')+'</small>','cityBuild '+(done?'built ':'')+(s.city===i?'selected':''))
  }).join('')+'</div>':'';
- const jobs=s.jobs.map(j=>`<div class="project"><div class="between"><h3>${CITY[j.c].name} · ${j.name}</h3>${badge(j.due<=s.month?'待交付':'施工中')}</div>${worksite(j.months,s.month-j.start)}${flex(j.due>s.month?'剩余 '+Math.ceil(j.due-s.month)+' 个月':'可选择出售或留租',btn('deliver:'+j.id,'安排交付','linebtn',s.month<j.due))}</div>`).join('');
- panel('开发事务所',`${journey}${jobs}${btn('club',ico('city')+'共建'+FRONTAGES[c]+' · '+Math.min(3,T.local(s,c))+'/3 套在租'+ico('next'),'quickLine')}${can?note('每座城市有一支施工队，可跨城同时施工。交付时自行决定出售套数，剩余房产永久持有并出租。'):`<div class="project"><h3>取得开发资格</h3>${flex('购入曼哈顿产权房',s.owned.includes(4)?'已完成':'未完成')}${flex('净资产峰值',cash(s.peak)+' / '+cash(PERMITS))}${prog(s.peak,PERMITS)}<small>达标后，五城均可拿地开工。每城可同时施工 1 个项目。</small></div>`}
+ const jobs=s.jobs.map(j=>`<div class="project"><div class="between"><h3>${CITY[j.c].name} · ${j.name}</h3>${badge(!E.remaining(s,j)?'待交付':'施工中')}</div>${worksite(j.months,j.months-E.remaining(s,j))}${flex(E.remaining(s,j)?'剩余 '+(E.express(s)?until(E.remaining(s,j)*8):Math.ceil(E.remaining(s,j))+' 个月'):'可选择出售或留租',btn('deliver:'+j.id,'安排交付','linebtn',!!E.remaining(s,j)))}</div>`).join('');
+ panel('开发事务所',`${journey}${jobs}${btn('club',ico('city')+'共建'+FRONTAGES[c]+' · '+Math.min(3,T.local(s,c))+'/3 套在租'+ico('next'),'quickLine')}${can?note((E.express(s)?'四城联营加速 · 每 8 秒建造 1 个月。':'四城联营后，每 8 秒建造 1 个月。')+'每城一支施工队，可同时施工。'):`<div class="project"><h3>取得开发资格</h3>${flex('购入曼哈顿产权房',s.owned.includes(2)?'已完成':'未完成')}${flex('净资产峰值',cash(s.peak)+' / '+cash(PERMITS))}${prog(s.peak,PERMITS)}<small>达标后，四城均可拿地开工。每城可同时施工 1 个项目。</small></div>`}
  <div class="between"><h3>${CITY[c].name}地块</h3>${btn('cities','切换城市','chip')}</div>
  <div class="list">${plans.map((p,i)=>`<div class="option"><div class="between"><b>${p.name} · ${p.count} 套</b><b>${cash(p.cost)}</b></div>${flex(TYPE[p.t][0]+' · 工期 '+p.months+' 月','按现价售出约 '+cash(E.sellEstimate(s,p)*p.count),'small')}<div class="between"><small>地价 ${cash(p.cost*.42)} · 建安 ${cash(p.cost*.58)}</small>${btn('start:'+i,can?busy?'施工中':'项目预算':'未解锁','chip',!can||busy)}</div></div>`).join('')}</div>
  <small>售出按交付日市场价结算，扣 2.3% 销售费用。项目未交付前不收租。</small>`,'开发商 · 已交付 '+s.delivered.length+' 项',(!s.trial&&!can?btn('sandbox','试做开发商'):btn('assets','查看资产')))
 }
 function start(k){
  let p=E.plan(s,s.city,k);
- panel('确认开工',`<h3>${CITY[s.city].name} · ${p.name}</h3>${worksite(p.months,0)}<div class="ledger">${flex('地价及建造总成本',full(p.cost))}${flex('工期',p.months+' 个月')}${flex('全售净回款估算',full(E.sellEstimate(s,p)*p.count))}${flex('全持有月租估算',cash(netChange(Math.round(p.app*p.count*CITY[s.city].yield/12))))}</div>${note('开工时一次扣款，施工期间不可撤回。实际租售金额以交付时为准。')}`,'项目预算',btn('back','返回')+payBtn('ground:'+k,'拿地开工',p.cost));hud()
+ panel('确认开工',`<h3>${CITY[s.city].name} · ${p.name}</h3>${worksite(p.months,0)}<div class="ledger">${flex('地价及建造总成本',full(p.cost))}${flex('工期',p.months+' 个月'+(E.express(s)?' · '+until(p.months*8):''))}${flex('全售净回款估算',full(E.sellEstimate(s,p)*p.count))}${flex('全部自持预计增收',gain11(E.planGain(s,p)))}</div>${note('开工时一次扣款，施工期间不可撤回。实际租售金额以交付时为准。')}`,'项目预算',btn('back','返回')+payBtn('ground:'+k,'拿地开工',p.cost));hud()
 }
 function deliver(id){
  let j=s.jobs.find(j=>j.id===id);if(!j)return back();
  let body=`<h3>${CITY[j.c].name} · ${j.name}　${j.count} 套</h3>${worksite(j.months,j.months)}<p class="note">自持房合并为一栋</p><div id="keys"></div><input aria-label="留租套数" type="range" id="share" min="0" max="${j.count}" value="${j.count/2}"><div id="result" class="ledger"></div>`;
  panel('安排交付',body,'竣工验收',btn('back','取消')+btn('handover:'+id,'确认交付','primary'));
  $('keys').onclick=e=>{let b=e.target.closest('button[data-keep]');if(b){let v=+b.dataset.keep;$('share').value=+ $('share').value===v?v-1:v;preview()}};
- function preview(){let n=+$('share').value;$('keys').innerHTML=apartments(n,j.count);Numbers8.html($('result'),flex('出售 '+(j.count-n)+' 套',full(E.sellEstimate(s,j)*(j.count-n)))+flex('自持 '+n+' 套',full(netChange(E.bill(j.home,E.best(j.home)).net*n))+'/月')+flex('总建设成本',full(j.cost)))}
+ function preview(){let n=+$('share').value;$('keys').innerHTML=apartments(n,j.count);Numbers8.html($('result'),flex('出售 '+(j.count-n)+' 套',full(E.sellEstimate(s,j)*(j.count-n)))+flex('自持 '+n+' 套',gain11(E.gain(s,n?E.bill({...j.home,units:n},E.best(j.home)).net:0)))+flex('总建设成本',full(j.cost)))}
  $('share').oninput=preview;preview()
 }
 function album(){
  let ids=Object.keys(s.types).map(Number).sort((a,b)=>s.types[b]-s.types[a]||a-b),n=ids.length,b=tab==='types';
  let body=sortBar([['types','建筑 '+n+'/16'],['affixes','词条 '+Object.keys(s.folio.stamps).length+'/12'],['quest','进度']],tab,'gallery');
- if(b)body+=(V.permit(s)?btn('collection',ico('key')+'城市独家房契　'+s.town.found.length+' / 15'+ico('next'),'quickLine'):'')+'<div class="album homes">'+ids.slice(albumIndex*8,albumIndex*8+8).map(i=>{
+ if(b)body+=(V.permit(s)?btn('collection',ico('key')+'城市独家房契　'+s.town.found.length+' / '+NEIGHBORS.length+ico('next'),'quickLine'):'')+'<div class="album homes">'+ids.slice(albumIndex*8,albumIndex*8+8).map(i=>{
  let q=s.types[i],[name,g]=TYPE[i];return `<button data-do="typeview:${i}" class="collect">${house(s.folio.best[i]||{t:i},'albumPic')}<b>${homeType(s.folio.best[i]||{t:i})}</b><small>${GRADE[g]}</small>${badge(RAR[q],'q'+q)}</button>`
  }).join('')+'</div>'+paging(albumIndex,Math.ceil(n/8),'albumPage');
  else if(tab==='affixes')body+=trophyBook();
@@ -174,17 +171,17 @@ function settings(){
  <input id="importFile" hidden type="file" accept=".json,application/json">
  ${E.builder(s)&&!s.biz.lesson||s.trial?`<hr><h3>${s.trial?'沙盘时间':'开发商沙盘'}</h3>${note(s.trial?'可快进模拟经营。此档不会上传云端、提交榜单或触发广告。':'保留经营进度，另开沙盘试建项目和快进。')}
  <div class="row wrap">${s.trial?btn('advance:1','快进 1 小时')+btn('advance:12','快进 12 小时')+btn('advance:24','快进 1 天')+btn('return','回到常规经营','primary'):btn('sandbox','进入开发商沙盘')}</div>`:''}
- <hr>${flex(btn('credits','地图署名与制作说明','plain'),s.biz.lesson?'':btn('reset','重新开局','plain accent'))}`,'v0.11.0');
+ <hr>${flex(btn('credits','地图署名与制作说明','plain'),s.biz.lesson?'':btn('reset','重新开局','plain accent'))}`,'v0.12.0');
  $('importFile').onchange=async e=>{
   let f=e.target.files[0];if(!f)return;
   try{if(f.size>8e6)throw Error();let o=JSON.parse(await f.text());if(!P.valid(o))throw Error();snapshot=o;delete snapshot.demo6;snapshot.trial=true;if(snapshot.office){snapshot.office.task=null;snapshot.office.auto=false}if(snapshot.biz)snapshot.biz.lesson=false;openPage('restore','file')}catch{toast('备份格式不符合当前版本')}
  }
 }
-function sandbox(){panel('开发商沙盘',note('沙盘从 3 亿元模拟资金和一套曼哈顿产权房开始，可以到任意城市开工。快进只在沙盘有效，所有经营数据与常规档分开。再次进入会读取上次沙盘进度。'),'独立试玩 · 不参榜',btn('back','取消')+btn('trial','进入沙盘','primary'))}
+function sandbox(){panel('开发商沙盘',note('沙盘从 ¥300M 模拟资金和一套曼哈顿产权房开始，可以到任意城市开工。快进只在沙盘有效，所有经营数据与常规档分开。再次进入会读取上次沙盘进度。'),'独立试玩 · 不参榜',btn('back','取消')+btn('trial','进入沙盘','primary'))}
 function credits(){
  let m=District.plots[s.city],meta=m.scene.meta;
- panel('地图署名与制作说明',`<details><summary>二房东手记 · 主视觉</summary>${note('立体建筑会随签约、装修和退租改变。居民沿用粗墨线、白脸、点状五官和纯色服装。')}</details><h3>${CITY[s.city].name} · ${CITY[s.city].place}</h3>${note('根据 OpenStreetMap 的 '+meta.size+' 米街区快照简化水系和道路。地块、绿化、楼宇、价格及租约均为游戏设计。')}
- <a href="${m.city.seasons[0].note.url}" target="_blank" rel="noopener">本地建筑参考 · ${m.city.seasons[0].note.source} ↗</a>
+ panel('地图署名与制作说明',`<details><summary>二房东手记 · 主视觉</summary>${note('立体建筑会随签约、装修和退租改变。居民沿用粗墨线、白脸、点状五官和纯色服装。')}</details><h3>${CITY[s.city].name} · ${CITY[s.city].place}</h3>${s.city===3?note('珊瑚湾为原创度假岛，栈桥、水屋与航线均为游戏设计。'):note('根据 OpenStreetMap 的 '+meta.size+' 米街区快照简化水系和道路。地块、绿化、楼宇、价格及租约均为游戏设计。')}
+ ${m.city.seasons.length?`<a href="${m.city.seasons[0].note.url}" target="_blank" rel="noopener">本地建筑参考 · ${m.city.seasons[0].note.source} ↗</a>`:''}
  <hr><p class="note">城市和植被美术参考 <a href="https://april-zhu.com/pocketcity" target="_blank" rel="noopener">Pocket City 与 Pocket Nature · April Zhu</a>。界面参考 Tinycharts 与 Corner Cafe 示例。地图数据 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a>。街道和水系几何数据随游戏嵌入。</p><details><summary>完整署名与许可</summary><pre>${esc($('license').textContent)}</pre></details>`,'城市手记 · 地图来源')
 }
 function climate(){panel('街区天气','<div class="weather">'+Object.keys(weather).map(k=>btn('weather:'+k,ico(k)+weather[k],'chip '+(k===s.weather?'on':''))).join('')+'</div>','街景切换')}
@@ -195,17 +192,17 @@ function restore(kind){
  panel(kind==='file'?'将备份载入沙盘':'恢复云存档',note('即将载入第 '+num(snapshot.month+1)+' 月、净资产 '+cash(E.worth(snapshot))+' 的存档。'+(kind==='file'?'外部备份只在沙盘打开，避免影响月租榜。此操作将替换原沙盘。':'此操作将替换本机常规存档。')),'存档确认',btn('back','取消')+btn('load','确认载入','primary'))
 }
 function reset(){
- panel('重新开局','<div class="lose10"><b>清空</b>当前档位的资金、房产、培训、招牌星级、图鉴和全部进度</div><div class="keep10"><b>保留</b>另一个档位</div>'+
- note(s.trial?'沙盘恢复为 300M 和一套纽约住房。':'新档从 ¥18.80K 开始，传承奖励为零。')+note('可先在设置中导出备份。'),'',
+ panel('重新开局','<div class="lose10"><b>清空</b>当前档位的资金、房产、联营、培训、招牌星级、图鉴和全部进度</div><div class="keep10"><b>保留</b>另一个档位</div>'+
+ note(s.trial?'沙盘恢复为 300M 和一套曼哈顿住房。':'新档从 ¥18.80K 开始，传承奖励为零。')+note('可先在设置中导出备份。'),'',
  btn('back','保留进度')+btn('erase11','继续清空','danger'))
 }
-const renderers={erase11,training11,confirm11,office10,branch10,boost10,career,gear6,loadouts7,complete7,guide,other,contacts,neighbors:contacts,seek4,human,pairs9,choose:pick4,receipt4,leave4,swap4,relic,affix,trends,deed,club,proposal,collection,negotiate,typeview,letter,market,assets,book,cities,view:view4,manage:id=>detail(id,true),improve,sell,build,start,deliver,album,rank,daily,settings,credits,odds,sandbox,reset,climate,cloud,restore,away};
+const renderers={rare13:Broker13.rare,agency13:Broker13.agency,chain12,routes12,erase11,training11,confirm11,office10,branch10,boost10,career,gear6,loadouts7,complete7,guide,other,contacts,neighbors:contacts,seek4,human,pairs9,choose:pick4,receipt4,leave4,swap4,relic,affix,trends,deed,club,proposal,collection,negotiate,typeview,letter,market,assets,book,cities,view:view4,manage:id=>detail(id,true),improve,sell,build,start,deliver,album,rank,daily,settings,credits,odds,sandbox,reset,climate,cloud,restore,away};
 function swap(next){
  officeSeen10='';s=V.enter(next);contactList=contactPage=0;document.body.classList.add('tour');receipt=null;workReceipt=null;refitCamera=null;tab='types';featured=0;sheetIndex=0;soldSnapshot=null;searchMode=0;highlight=[];trackCash=-1;oldDelivery='';historyTime=Date.now();Office.settle(s);E.update(s);P.save(s);layer='offer';marketFilter='all';cityFilter=-1;page=0;assetSort='new';closePage();mount();P.sync(s);if(s.envelope&&!s.demo6)showGift11()
 }
 function makeTrial(){
- let a=E.newGame(Date.now(),Date.now(),true);a.money=300000000;a.city=4;a.peak=a.money;a.month=141;a.log=[];E.log(a,'沙盘启动资金',a.money);
- let p=a.offers[4].find(x=>x.t===0&&E.own(x));E.acquire(a,p.id,E.best(p));a.money=300000000;E.update(a);return a
+ let a=E.newGame(Date.now(),Date.now(),true);a.money=300000000;a.city=2;a.peak=a.money;a.month=141;a.log=[];E.log(a,'沙盘启动资金',a.money);
+ let p=a.offers[2].find(x=>x.t===0&&E.own(x));E.acquire(a,p.id,E.best(p));a.money=300000000;E.update(a);return a
 }
 function checkTrade(){if(s.peak>=CITY[s.city].open)return true;toast('净资产峰值达到 '+cash(CITY[s.city].open)+' 后开放交易');return false}
 async function action(cmd){
@@ -213,12 +210,11 @@ async function action(cmd){
  if(lockAction)return;const when=s.trial?Math.max(s.stamp,Date.now()):Date.now();
  if(when-s.stamp>=60000&&Office.settle(s,when).report){P.save(s);hud();showGift11();return}
  E.sync(s,when);sound();
- if(k==='cities'&&!s.owned.length){openPage('guide');return}
  if(k==='district'||k==='tour'||k==='home'){closePage();District.control('home');return}
  if(k==='career'){openPage('career');return}
  if(k==='save')return toggleStar8(id);
  if(showing&&k!=='skip5')return;
- if(idleAction11(k,id,y)||operate10(k,id)||gearCommand7(k,id)||workCommand7(k,id,y))return;
+ if(Broker13.run(k,id)||chainAction12(cmd)||idleAction11(k,id,y)||operate10(k,id)||gearCommand7(k,id)||workCommand7(k,id,y))return;
  if(handle4(k,id,y))return;
  if(k==='listPage'){sheetIndex+=id;refresh(false);return}
  if(k==='albumPage'){albumIndex+=id;refresh(false);return}
@@ -241,7 +237,7 @@ async function action(cmd){
   if(id!==s.city){s.city=id;layer='offer';searchMode=0;highlight=[];marketFilter='all';District.init(id,s.weather);draw();P.save(s)}
   return refresh(false)
  }
- if(k==='visit'){if(!s.owned.length||s.peak<CITY[id].open)return;featured=0;sheetIndex=0;
+ if(k==='visit'){if(!CITY[id]||!s.owned.length||s.peak<CITY[id].open)return;featured=0;sheetIndex=0;
    s.city=id;highlight=[];searchMode=0;layer='offer';marketFilter='all';cityFilter=-1;let into=prev.at(-1)?.[0];P.save(s);closePage();District.init(s.city,s.weather);draw();
    if(s.peak<CITY[s.city].open)toast('街区预览 · 交易需净资产 '+cash(CITY[s.city].open));
    else if(into==='assets'||into==='trends'||into==='build'||into==='market'||into==='neighbors'||into==='scout')openPage(into);
@@ -297,6 +293,7 @@ async function action(cmd){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(b&&!b.disabled)action(b.dataset.do).catch(err=>{console.error(err);toast('操作没有完成，请重新打开面板')})});
 function accrue(explain=false){
+ const signed=s.signed,bonus=Office.rate(s),chain=Chain.rate(s);
  if(s.trial&&s.stamp>Date.now()){const n=Date.now();if(historyTime)E.sync(s,s.stamp+Math.max(0,n-historyTime));historyTime=n}
  else {
   const x=explain||Date.now()-s.stamp>=60000?Office.settle(s):E.sync(s);
@@ -304,12 +301,19 @@ function accrue(explain=false){
   if(x.report){P.save(s);showGift11()}
  }
  hud();
- if(modal.open&&['build','deliver','start','sell','book','cities'].includes(screenName)&&Date.now()-renderAt>4600){
+ // An automatic purchase can change the marginal rate without a new month.
+ if(modal.open&&(signed!==s.signed||bonus!==Office.rate(s)||chain!==Chain.rate(s))){
+  if(screenName==='assets'&&signed===s.signed)updateAppraisals8();
+  else if(screenName==='deliver')$('share')?.oninput();
+  else if(['assets','improve','view','manage','market','book','sell','pairs9','human','choose','swap4','start','office10','training11'].includes(screenName))refresh()
+ }
+ if(screenName==='rare13'&&!$('sheet').querySelector('[data-do=redeem13]')&&V.gift(s))refresh();
+ if(modal.open&&['build','deliver','start','sell','book','cities','rare13','agency13'].includes(screenName)&&Date.now()-renderAt>4600){
    if(screenName==='deliver')$('share')?.oninput();else if(screenName!=='book')refresh()
    renderAt=Date.now()
  }
 }
-const directPreview=['#gear','#renovate','#city','#assets','#match','#office','#branch','#medals','#training','#away'].includes(location.hash);
+const directPreview=['#gear','#renovate','#city','#cities','#chain','#island','#assets','#match','#office','#branch','#medals','#training','#away'].includes(location.hash);
 bindHold11();
 Office.settle(s);E.update(s);if(!directPreview){P.save(s);P.sync(s)}mount();
 if(!directPreview&&s.envelope)showGift11();

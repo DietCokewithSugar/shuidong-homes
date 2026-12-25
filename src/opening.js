@@ -3,12 +3,12 @@ let showing=null;
 const rarPct=n=>Number((n/100).toFixed(2))+'%';
 function rankNote(){
  const k=V.rank(s),next=V.levels[k+1],base=V.levels[k];
- const clue=['解锁稀有','稀有概率提升','开放典藏','开放传世','传世概率提升','达到最高概率'][k];
+ const clue=['优选概率提升','稀有概率提升','开放典藏','开放传世','传世概率提升','达到最高概率'][k];
  return `<div class="rise5"><div><b>在租峰值 ${s.biz.record} 套</b><small>${next?'到 '+next+' 套 · '+clue:'全部品质已开放'}</small></div>${prog(s.biz.record-base,next?next-base:1).replace('width:0%',next?'width:0%':'width:100%')}</div>`
 }
 function chanceTable(k=-1){
  const rows=V.channels.map((_,j)=>V.weights(s,j,k));
- return '<table class="chance4"><thead><tr><th>品质</th><th>朋友</th><th>广告</th><th>中间商</th></tr></thead><tbody>'+RAR.map((n,i)=>'<tr><td>'+n+'</td>'+rows.map(w=>'<td>'+rarPct(w[i])+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+ return '<table class="chance4"><thead><tr><th>品质</th><th>朋友</th><th>网络</th><th>中间商</th></tr></thead><tbody>'+RAR.map((n,i)=>'<tr><td>'+n+'</td>'+rows.map(w=>'<td>'+rarPct(w[i])+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
 }
 function seek4(k){
  if(k===2&&!V.permit(s))return back();
@@ -47,8 +47,21 @@ const homeType=p=>p.starter?(p.t?'老公房':'旧开间'):TYPE[p.t][0];
 function preference5(p,x){
  if(!x||x.legacy)return '';
  const k=x.f,v=p.attrs[k],can=v>=53&&!p.ren.includes(k)&&p.lv<T.max(p);
- const text=V.fit(p,x)?'契合加租 +2.5%':can?'装「'+M.works[k]+'」可加租 2.5%':'租客仍愿意多付租金';
+ if(p.paid&&!p.contract13)return '<div class="match5">'+esc(x.name)+'喜欢'+TRAITS[k]+' · '+v+' 分　按原租约加租</div>';
+ const text=V.fit(p,x)?'合拍 · 净租 ×1.5':can?'装「'+M.works[k]+'」可合拍':'达到 70 分，净租 ×1.5';
  return '<div class="match5">'+esc(x.name)+'喜欢'+TRAITS[k]+' · '+v+' / 70　'+text+'</div>'
+}
+function focus13(p,x){
+ const k=x?.f??p.attrs.indexOf(Math.max(...p.attrs)),score=p.attrs[k];
+ const label=x?'租客喜欢':'房屋亮点';
+ return '<div class="profile5"><div class="modelColumn5">'+house(p,'house5')+'</div>'+
+  '<div class="focus13"><small>'+homeType(p)+' · '+p.area+'㎡</small><b>'+label+' · '+TRAITS[k]+'</b>'+
+  '<div><strong>'+score+'</strong> 分</div>'+prog(score,100)+
+  '<span>'+(x&&V.fit(p,x)?'合拍 · 净租 ×1.5':x?'还差 '+(70-score)+' 分合拍':'达到 70 分可合拍')+'</span></div></div>'
+}
+function otherTraits13(p,x){
+ return '<details class="traits13"><summary>全部属性 · '+RAR[p.r]+'</summary>'+radar5(p,x?.f??-1)+
+  (p.tags.length?'<div class="propTags5">'+sealTags(p)+'</div>':'')+'</details>'
 }
 function profile5(p,x=null,hideHint=false){
  return `<div class="profile5"><div class="modelColumn5">${house(p,'house5')}</div>${radar5(p,x?.f??-1)}</div>
@@ -87,6 +100,8 @@ function finish5(){
  const {k,q,preview}=showing;
  endOpening();
  if(preview){preview();return}
+ const only=k!==2&&Match9.only(s,k===0?q.id:0,k===1?q.id:0);
+ if(only)return go('view',only.p.id,only.x.id);
  go(k===1?'human':'view',q.id)
 }
 function perform5(q,k,preview=null){
@@ -125,7 +140,7 @@ function perform5(q,k,preview=null){
  later(done,()=>{
   stage.classList.add('settled5');cue.textContent='';
   const b=stage.querySelector('.enter5');b.focus({preventScroll:true});
-  if(r<2&&!preview)later(reduce?50:480,finish5)
+  if(!preview&&(r<2||!s.signed))later(reduce?50:r<2?480:1500,finish5)
  })
 }
 // Previewing a model keeps the running game in memory, even when the browser
@@ -141,7 +156,7 @@ function restoreDemo7(){
 function enterDraw5(initial=false){
  if(showing)return;
  const demo=location.hash;
- if(['#gear','#renovate','#city','#assets','#match','#office','#branch','#medals','#training','#away'].includes(demo)){
+ if(['#gear','#renovate','#city','#cities','#chain','#island','#assets','#match','#office','#branch','#medals','#training','#away'].includes(demo)){
   if(!s.demo6){
    beforeDemo7=s;
    if(initial!==true)P.save(s)
@@ -156,6 +171,9 @@ function enterDraw5(initial=false){
    }else openPage(demo==='#medals'?'career':'office10');
    if(demo==='#training')openPage('training11');
    if(demo==='#branch')openPage('branch10')
+  }else if(['#cities','#chain','#island'].includes(demo)){
+   previewChain12(demo==='#cities'?0:3);
+   if(demo!=='#island')openPage(demo==='#cities'?'cities':'chain12')
   }else if(demo==='#match'){
    const a=V.start(6);a.demo6=true;a.biz.lesson=true;
    for(let i=0;i<2;i++){V.search(a,0,0);V.search(a,1,0)}

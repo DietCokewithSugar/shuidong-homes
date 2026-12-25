@@ -32,14 +32,16 @@ test('Each 2x2 combination is selectable, read-only until confirmed, payable and
   a.ok(E.acquire(s,next.id,E.best(next),other.id));a.equal(s.deals.length,2);
  }
 });
-test('Traffic follows five local route sets without drift, changes over time and has a bounded fleet',()=>{
+test('Traffic follows three local route sets without drift, changes over time and has a bounded fleet',()=>{
  const plans=JSON.parse(read('src/blocks.json'));
- for(let i=0;i<5;i++){
-  const routes=S.lanes(JSON.parse(read('work/'+i+'/district.json')).routes.filter(r=>r.kind==='car').map(r=>r.p));
+ const sea=plans[3];a.ok(sea.waves.length&&sea.piers.length&&sea.boats.length);
+ a.notDeepEqual(S.traffic(S.lanes(sea.ferry),0,sea.h),S.traffic(S.lanes(sea.ferry),1,sea.h));
+ for(let i=0;i<3;i++){
+  const routes=S.lanes(JSON.parse(read('work/'+[0,2,4][i]+'/district.json')).routes.filter(r=>r.kind==='car').map(r=>r.p));
   a.ok(routes.length>0);const h=plans[i].h;
   const at=t=>S.traffic(routes,t,h),cars=at(0);a.notDeepEqual(cars,at(1));a.deepEqual(cars,at(0));
   a.ok(cars.length>0&&cars.length<60);a.ok(cars.every(c=>Number.isFinite(c.heading)&&Math.max(Math.abs(c.x),Math.abs(c.y))<h));
-  a.equal(plans[i].waves.length>0,i<2);
+  a.equal(plans[i].waves.length>0,i===0);
  }
 });
 test('Only the bundled SC family is declared; no gesture tutorial copy in the game',()=>{

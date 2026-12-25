@@ -59,7 +59,7 @@ window.verifyPrices8=()=>{
 };
 window.checkCities8=()=>{
  if(!s.demo6||screenName!=='assets')return false;
- const city=s.city,next=(city+1)%5;
+ const city=s.city,next=(city+1)%4;
  s.city=next;
  const p=E.gen(s,next,1,'own',0,1);
  s.offers[next].push(p);

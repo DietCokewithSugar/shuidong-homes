@@ -12,7 +12,7 @@ test('Five calendars reset on month 6, bounded sectors, old listings stick and n
   assert.equal(M.event(s,0).until,12);assert.equal(E.ask(s,h),ask);
   const t=clone(s);E.elapse(s,1440);for(let k=0;k<10;k++)E.elapse(t,144);
   assert.equal(M.fair(s,h),M.fair(t,t.saved[0]));assert(Math.abs(s.money-t.money)<1e-7);assert(P.valid(s));
-  for(let c=0;c<5;c++)for(let d=0;d<=360;d+=2)for(let i of [0,2,7,10]){
+  for(let c=0;c<4;c++)for(let d=0;d<=360;d+=2)for(let i of [0,2,7,10]){
    const v=M.index(s,c,d,i);assert(v>=.88&&v<=1.12)
   }
  }
@@ -51,7 +51,7 @@ test('The gallery survives sale, preserves higher grades, pagination and repeate
 test('Price uplift and rent bonus are capped for all three-gold combinations, no repeated feature axis',()=>{
  const s=launch();let three=0,urgent=0,quality=0;
  for(let k=0;k<20000;k++){
-  const h=E.gen(s,k%5,k%16,'own',0);assert(M.validTags(h.tags));assert(h.tags.length<=3);
+  const h=E.gen(s,k%4,k%16,'own',0);assert(M.validTags(h.tags));assert(h.tags.length<=3);
   if(h.r===4)assert.equal(h.tags.length,3);if(h.r>=3){assert(h.tags.length>=2);quality++}
   if(h.tags.length===3)three++;if(h.urgent)urgent++;
   h.lv=4;h.ren=[0,3,1,4];assert(M.benefits(h).price<=.06);assert(M.benefits(h).rent<=.085)
@@ -62,7 +62,7 @@ test('Price uplift and rent bonus are capped for all three-gold combinations, no
 test('Cross-band management fees are continuous and refit previews agree with actual net including overhead',()=>{
  for(let n of [150000,1500000,3000000])assert.equal(E.pooled(n),E.pooled(n-1)+1-Math.round((E.adminFee(n)-E.adminFee(n-1))));
  assert.equal(E.adminFee(4000000)-E.adminFee(3000000),600000);
- const s=launch();s.money=1e11;E.update(s);s.city=4;for(let n=0;n<4;n++){for(let h of E.listed(s).slice(3))assert(buy(s,h));E.refresh(s)}
+ const s=launch();s.money=1e11;E.update(s);s.city=2;for(let n=0;n<4;n++){for(let h of E.listed(s).slice(3))assert(buy(s,h));E.refresh(s)}
  const p=s.deals[0],a=E.totals(s),u=E.improve(s,p,1);assert(a.before>3000000);
  const expected=E.pooled(a.before-E.bill(p).net+E.bill(u.p).net);assert(E.upgrade(s,p.id,1));assert.equal(E.totals(s).net,expected);
  assert.equal(E.elapse(s,8),expected);assert(P.valid(s))
