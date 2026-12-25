@@ -47,7 +47,17 @@ function run(){
    const test=(value,what)=>{if(!value)throw Error(what)};
    const fold=()=>{el('fold').click();check('fold')};
    const s=w.scenario('start');check('start');
-   fold();test(el('fold').getAttribute('aria-expanded')==='false'&&!el('list').offsetHeight,'fold start');fold();
+   const lensTest=()=>{
+    const lens=el('lens').getBoundingClientRect(),bar=el('goals').getBoundingClientRect();
+    test(lens.right<=+frame.width&&lens.left>=0&&lens.top>0&&lens.bottom<=+frame.height,'lens outside view');
+    test(lens.bottom<=bar.top||lens.right<=bar.left||bar.right<=lens.left,'lens collision')
+   };
+   lensTest();
+   el('zoomIn').click();check('zoom in');test(el('zoomHome').textContent==='125%','zoom in');
+   el('zoomHome').click();test(el('zoomHome').textContent==='100%','refit');
+   el('zoomOut').click();check('zoom out');test(el('zoomOut').disabled&&el('zoomHome').textContent==='75%','zoom out');
+   el('zoomHome').click();
+   fold();lensTest();test(el('fold').getAttribute('aria-expanded')==='false'&&!el('list').offsetHeight,'fold start');fold();
    const gesture=(id,dy,dx=0)=>{
     const target=el(id);
     for(const [event,x,y] of [['pointerdown',120,195],['pointermove',120+dx,195+dy],['pointerup',120+dx,195+dy]])
@@ -74,7 +84,13 @@ function run(){
     check('tap map');
     test(el('dialog').querySelector('.rentPair')&&el('dialog').querySelector('[data-act="buy:0:1"]')&&el('dialog').querySelector('[data-act="renovate:0"]'),'map actions')
    };
-   click('buy:0:1');tap();
+   click('buy:0:1');
+   const point=(type,id,x)=>el('avenue').dispatchEvent(new w.PointerEvent('pointer'+type,{pointerId:id,pointerType:'touch',isPrimary:id===41,clientX:x,clientY:156,bubbles:true}));
+   point('down',41,94);point('down',42,174);point('move',42,254);point('up',42,254);point('up',41,94);
+   test(el('zoomHome').textContent==='200%','pinch');
+   el('avenue').dispatchEvent(new w.MouseEvent('click',{clientX:134,clientY:156,detail:1,bubbles:true}));
+   test(el('veil').hidden,'pinch selected a house');
+   el('zoomHome').click();check('pinch and reset');tap();
    test(el('dialog').querySelector('[data-act="renovate:0"]').disabled,'locked upgrade');
    click('buy:0:1');click('buy:0:1');
    test(s.offices[0].h[0].n===3,'buy');
@@ -121,12 +137,18 @@ function run(){
     click('tab:album');test(el('list').textContent.includes(local),'local album '+i);
     click('card:'+(10*i+4));test(el('dialog').textContent.includes(['荔枝大平层','炭火烧烤','相声茶楼','驴牌包店','熬夜投行','滑梯别墅'][i]),'local card '+i);click('close');
    }
-   w.scenario('talents');check('tree');click('node:0:0');click('node:0:1');click('node:3:0');
+   w.scenario('talents');check('tree');
+   const nodes=Array.from(el('dialog').querySelectorAll('.node'));
+   test(nodes.length===20&&nodes.every(b=>b.querySelector('span')?.textContent&&b.querySelector('i').getBoundingClientRect().bottom<=b.querySelector('span').getBoundingClientRect().top),'benefits under icons');
+   test(nodes[0].textContent.includes('35%')&&nodes[12].textContent.includes('翻新'),'branch copy');
+   click('node:0:0');test(el('dialog').querySelector('[data-act="node:0:0"]').classList.contains('lit'),'lit talent');click('node:0:1');click('node:3:0');
    click('prepare');click('tree:3');click('prepare');click('planAuto:0');click('rebirth');
    test(el('cash').textContent.includes('1.32'),'rebirth funds');
    click('buy:0:1');click('tab:talents');click('tech');test(doc.querySelector('[data-act="auto:0"]').textContent==='已开启','tech toggle');click('auto:0');click('close');
    const a=w.scenario('away');check('away');click('close');click('away');click('take');test(!a.gift,'collect');
-   w.scenario('villa');check('villa');click('close');
+   w.scenario('villa');check('villa');
+   test(el('dialog').querySelectorAll('.tags span').length===3&&el('dialog').querySelector('.rentPrize'),'reveal');
+   click('close');test(!el('rewards'),'skip');
   }catch(e){err.add(frame.width+' '+String(e))}
  }
  out.textContent=(err.size?'失败 '+err.size+' '+[...err].slice(0,16).join(' • '):'通过')+' 共 '+num+' 个界面';

@@ -185,3 +185,45 @@ test('首套真实施工、面板暂停、原地翻新、关闭特效终态与�
  assert.ok(jobs.at(-1).j.existing);
  update(38,2,{quiet:true});assert.equal(frame,null)
 });
+
+test('缩放始终使用固定角度，手动和自动镜头共享点选，切城重新取景',()=>{
+ const {Mini,Avenue}=kit(),views=[],reports=[];
+ const paint=Mini.paint;
+ Mini.paint=(canvas,data,view)=>{views.push(view);paint(canvas,data,view)};
+ const root=Object.assign(element(),{clientWidth:360,clientHeight:340});
+ Avenue.init(root,null,(...a)=>reports.push(a));
+ const counts=Array(10).fill(4);
+ const show=city=>Avenue.update({city,counts,rates:counts,quiet:true});
+ show(0);const start=views.at(-1);
+ // Reproject an actual off-centre building. A fixed 22 px tap margin in
+ // the road next to a building must not grow with the camera.
+ const b=Avenue.pick(224,199);
+ assert.equal(b.slot,1);
+ const {yaw,pitch,scale,mid}=start;
+ const x=180+scale*(b.x*Math.cos(yaw)-b.y*Math.sin(yaw));
+ const y=170+scale*((b.x*Math.sin(yaw)+b.y*Math.cos(yaw))*Math.sin(pitch)-(b.h*.41-mid)*Math.cos(pitch));
+ for(const [step,factor] of [[25,1.25],[500,3],[-500,.75],[0,1]]){
+  Avenue.adjust(step);
+  const v=views.at(-1);
+  assert.equal(v.yaw,start.yaw);assert.equal(v.pitch,start.pitch);
+  assert.equal(v.scale,start.scale*factor);
+  assert.equal(Avenue.pick(180+(x-180)*factor,170+(y-170)*factor).slot,b.slot);
+  assert.deepEqual(reports.at(-1),[factor*100,factor===.75,factor===3])
+ }
+ Avenue.adjust(75);show(1);
+ assert.equal(views.at(-1).scale,start.scale);
+ assert.deepEqual(reports.at(-1),[100,false,false])
+});
+
+test('奖台入场使用真实几何，六城落定角度与对应图鉴一致',()=>{
+ const {Atlas}=kit();
+ for(let c=0;c<6;c++){
+  const t=[6,6,9,4,9,7][c],canvas=Object.assign(element(),{width:384,height:384});
+  const ref=fingerprint(Atlas.house(t,c,2).pixels);
+  const draw=Atlas.entrance(canvas,t,c,2,true);
+  draw(0);assert.notEqual(fingerprint(canvas.pixels),ref);
+  draw(.5);assert.notEqual(fingerprint(canvas.pixels),ref);
+  draw(1);assert.equal(fingerprint(canvas.pixels),ref);
+  assert.equal(fingerprint(Atlas.house(t,c,2).pixels),ref)
+ }
+});

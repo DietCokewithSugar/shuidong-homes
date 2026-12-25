@@ -105,29 +105,110 @@ const Avenue=(()=>{
   return {solid,fresh,pins}
  }
  let sidebarRatio=0,liftY=0;
+ // Offsets are fractions of the usable map, so the same lens works on both
+ // canvas resolutions, when the drawer changes height and on screen rotation.
+ let lens=1,shiftX=0,shiftY=0,report=()=>{},celebrate=()=>{};
+ const clamp=(x,a,b)=>min(b,max(a,x));
+ const limits=[.75,3],touches=new Map();
+ let drag=null,blocked=false,request=0,lastPaint=0;
+ const fullWidth=()=>width*(1-sidebarRatio);
+ function applyLens(z,x=0,y=0,live=false){
+  const k=clamp(z,...limits),extent=max(0,(k-1)/2);
+  x=clamp(x,-extent,extent);y=clamp(y,-extent,extent);
+  if(lens===k&&x===shiftX&&y===shiftY)return;
+  lens=k;shiftX=x;shiftY=y;
+  report(round(k*100),k===limits[0],k===limits[1]);
+  dirty=true;zoom?.cancel();labels.replaceChildren();
+  if(live){
+   if(!request)request=requestAnimationFrame(glide)
+  }else commitCamera()
+ }
+ function glide(now){
+  request=0;
+  if(!dirty||paused||document.hidden)return;
+  if(now-lastPaint<32){request=requestAnimationFrame(glide);return}
+  lastPaint=now;
+  marker();draw()
+ }
+ function commitCamera(){
+  if(request)cancelAnimationFrame(request);
+  request=0;
+  if(!paused&&dirty)refresh()
+ }
+ function adjust(step){
+  if(paused)return;
+  const z=step?clamp((round(lens*100)+step)/100,...limits):1;
+  applyLens(z,shiftX*z/lens,shiftY*z/lens)
+ }
+ function point(x,y){
+  const box=root.getBoundingClientRect();
+  return [(x-box.left)/fullWidth()-.5,(y-box.top)/height-.5-liftY]
+ }
+ function gesture(){
+  const [a,b=a]=touches.values();
+  const [x,y]=point((a.x+b.x)*.5,(a.y+b.y)*.5);
+  return {x,y,d:max(8,Math.hypot(a.x-b.x,a.y-b.y)),z:lens,u:shiftX,v:shiftY}
+ }
+ function camera(){
+  root.addEventListener('wheel',e=>{
+   if(paused||!e.deltaY||e.ctrlKey)return;
+   e.preventDefault();
+   const [x,y]=point(e.clientX,e.clientY);
+   const k=clamp(lens*Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-160,160)*.0017),...limits);
+   applyLens(k,x-(x-shiftX)*k/lens,y-(y-shiftY)*k/lens,true)
+  },{passive:false});
+  root.addEventListener('pointerdown',e=>{
+   if(paused||e.button!==0||touches.size>=2)return;
+   if(!touches.size)blocked=false;
+   touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   try{root.setPointerCapture(e.pointerId)}catch{}
+   drag=gesture();
+   if(touches.size>1)blocked=true
+  });
+  root.addEventListener('pointermove',e=>{
+   if(!touches.has(e.pointerId)||!drag||paused)return;
+   touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   const {x,y,d}=gesture(),a=drag;
+   if(!blocked&&Math.hypot((x-a.x)*fullWidth(),(y-a.y)*height)<7)return;
+   blocked=true;
+   const k=clamp(a.z*d/a.d,...limits);
+   applyLens(k,x-(a.x-a.u)*k/a.z,y-(a.y-a.v)*k/a.z,true)
+  });
+  const release=e=>{
+   if(!touches.delete(e.pointerId))return;
+   drag=touches.size?gesture():null;
+   if(!drag)commitCamera()
+  };
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])root.addEventListener(name,release);
+  window.addEventListener('blur',()=>{touches.clear();drag=null;commitCamera()})
+ }
+
  function view(width,height,n){
   // The angle is constant; only the orthographic field of view changes.
   const world=37+13.4*sqrt(max(0,min(n,sites.length)-1));
   const scale=max(height/(world*1.12),min(width*(1-sidebarRatio)/world,height/(world*.668)));
-  return {yaw,pitch,mid:1.65,scale,dx:-width*sidebarRatio/2,dy:height*liftY}
+  return {yaw,pitch,mid:1.65,scale:scale*lens,dx:width*(shiftX*(1-sidebarRatio)-sidebarRatio/2),dy:height*(liftY+shiftY)}
  }
  // Two canvas layers share a projection and a depth mask. Only traffic is
  // redrawn while idle. Stable layouts at the cap can reuse the entire depth mask.
  let root,stage,still,motion,labels,key,media;
  let width=0,height=0,city=-1,n=0,types=[],counts=[],rates=[],quiet=false,paused=false;
  let base,ring,scene,raster,dirty=false,zoom,start=0,clock=0,stamp=0,timer=0,frame=0;
- let pulse=0,sequence=0,landed=-1,waiting=null,job=null;
+ let nextCoin=0,pulse=0,sequence=0,landed=-1,waiting=null,job=null;
  const active=()=>width&&height&&city>=0&&!document.hidden&&!paused&&!quiet&&!media?.matches;
  function layer(kind){
   const el=document.createElement(kind);
   el.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
   stage.append(el);return el
  }
- function init(el,select){
+ function init(el,select,onZoom,onReward){
   if(root===el)return;
   root=el;
+  if(onZoom)report=onZoom;
+  if(onReward)celebrate=onReward;
+  camera();
   if(select)root.addEventListener('click',event=>{
-   if(paused||!scene||event.defaultPrevented)return;
+   if(paused||!scene||event.defaultPrevented||touches.size||blocked&&event.detail)return;
    const r=stage.getBoundingClientRect();
    const pin=pick((event.clientX-r.left)*width/r.width,(event.clientY-r.top)*height/r.height);
    if(pin){select(pin.t,pin.slot)}
@@ -169,8 +250,8 @@ const Avenue=(()=>{
   dirty=true;refresh()
  }
  function position(pin){
-  const {mid,scale}=view(width,height,n),[u,v]=project(pin.x,pin.y,pin.h-mid);
-  return [width*(1-sidebarRatio)*.5+scale*u,height*(.5+liftY)+scale*v]
+  const {mid,scale,dx,dy}=view(width,height,n),[u,v]=project(pin.x,pin.y,pin.h-mid);
+  return [width*.5+dx+scale*u,height*.5+dy+scale*v]
  }
  function marker(){
   key.getAnimations?.().forEach(a=>a.cancel());
@@ -186,17 +267,22 @@ const Avenue=(()=>{
   const d=x<10?100:x<100?10:1;
   return floor(x*d+1e-8)/d+['','K','M','B','T','Q'][p]
  }
- function rise(pin,value,bought){
+ function rise(pin,value,bought,point){
   if(!(value>0)||!labels.animate)return;
-  const [x,y]=position(pin);
+  const [x,y]=point||position(pin);
   if(x<30||x>width*(1-sidebarRatio)-30||y+pin.h*P*view(width,height,n).scale<60||y>height+4)return;
   if(labels.childElementCount>=2)labels.firstElementChild.remove();
   const tag=document.createElement('div');
   tag.style.cssText='position:absolute;white-space:nowrap;font:inherit;line-height:1.25;font-size:'+(bought?16:14)+'px;font-weight:800;color:#104b3c;background:'+(bought?'#ffdf78':'#fffdeeec')+';border:1.5px solid #38523c;box-shadow:0 2px 0 #30492e6b;border-radius:20px;padding:3px 8px;left:'+min(width-56,max(x,56))+'px;top:'+min(height-58,max(72,y))+'px';
+  if(bought){
+   tag.className='yieldPop '+(job.renovate?'up':'q'+(job.quality||0));
+   tag.style.left=clamp(x,69,max(69,fullWidth()-69))+'px';
+   tag.style.top=clamp(y,155,max(155,height-94))+'px'
+  }
   tag.textContent='+'+format(value)+(bought?'/秒':'');labels.append(tag);
   const effect=tag.animate([
-   {transform:'translate(-50%,-40%) scale(.88)',opacity:0},
-   {transform:'translate(-50%,-70%) scale(1)',opacity:1,offset:.16},
+   {transform:'translate(-50%,-40%) scale(.65)',opacity:0},
+   {transform:'translate(-50%,-70%) scale(1.12)',opacity:1,offset:.16},
    {transform:'translate(-50%,-106%) scale(1)',opacity:1,offset:.74},
    {transform:'translate(-50%,-157%) scale(.98)',opacity:0}
   ],{duration:bought?1340:1580,easing:'ease-out'});
@@ -207,7 +293,10 @@ const Avenue=(()=>{
   const pins=scene.pins;
   for(let i=0;i<pins.length;i++){
    const pin=pins[sequence++%pins.length];
-   if(rise(pin,rates[pin.t]/counts[pin.t],false))break
+   if(rise(pin,rates[pin.t]/counts[pin.t],false)){
+    if(clock>=nextCoin){celebrate('rent',position(pin));nextCoin=clock+4}
+    break
+   }
   }
   pulse=clock+(pins.length<4?3.35:2.28)
  }
@@ -276,7 +365,12 @@ const Avenue=(()=>{
   if(job){
    const [x,y]=position(job.pin);
    SiteWork.accent(ctx,job,p,[x*motion.width/width,y*motion.height/height],k);
-   if(p>.6&&job.gain){rise(job.pin,job.gain,true);job.gain=0}
+   if(p>.51&&job.gain){
+    const px=clamp(x,55,fullWidth()-55),py=clamp(y,126,max(126,height-112));
+    if(active())celebrate(job.kind||'build',[px,py],job.quality,job.volume);
+    rise(job.pin,job.gain,true,[px,py]);
+    job.gain=0
+   }
   }
  }
  function stop(){
@@ -306,6 +400,7 @@ const Avenue=(()=>{
   const next=state.counts,k=total(next),changed=city!==state.city;
   const enabled=active(),ev=state.event;
   quiet=!!state.quiet;paused=!!state.paused;
+  if(paused||changed){touches.clear();drag=null}
   if(paused&&scene){
    stop();key.getAnimations?.().forEach(a=>a.cancel());return
   }
@@ -327,6 +422,9 @@ const Avenue=(()=>{
    return
   }
   const old=n,previous=types,previousScene=scene;
+  if(changed||k<old){
+   lens=1;shiftX=shiftY=0;report(100,false,false)
+  }
   n=k;city=state.city;counts=next.slice();levels=incoming.slice();
   sites=Regions.sites(city);
   types=samples(counts,changed||n<old?[]:previous);
@@ -355,12 +453,13 @@ const Avenue=(()=>{
      ??possible.find(visible)??possible[0];
   landed=show?(candidate??fresh):-1;
   const same=previous[landed]===t&&!changed;
+  const reward={kind:ev?.kind,volume:ev?.volume||1,quality:ev?.quality||0,gain:ev?.gain};
   // At the cap, unchanged facades stay in the static buffer. Draw just the
   // scaffold above the existing parcel without uploading the whole city again.
   if(show&&stable&&same){
    settle();
    const pin=scene.pins.find(p=>p.slot===landed);
-   job={pin,after:new Float32Array(0),existing:true,duration:1.12,gain:ev?.gain};
+   job={pin,after:new Float32Array(0),existing:true,duration:1.12,...reward};
    start=clock;pulse=clock+2.45;draw();schedule();return
   }
   job=null;
@@ -374,14 +473,14 @@ const Avenue=(()=>{
      prior=new Float32Array(oldPin.mesh.length);offset(prior,0,oldPin.mesh,pin.x,pin.y)
     }
    }
-   job={pin,after:scene.fresh,before:prior,renovate,existing:same&&!!old,duration:renovate?1.26:1.12,gain:ev?.gain};
+   job={pin,after:scene.fresh,before:prior,renovate,existing:same&&!!old,duration:renovate?1.26:1.12,...reward};
   }
   start=clock;pulse=clock+2.45;
   marker();
   if(!width||!height||document.hidden)return;
   draw();
-  if(show&&!changed&&scale<before)zoom=stage.animate?.([{transform:'scale('+min(1.33,before/scale)+')'},{transform:'scale(1)'}],{duration:360,easing:'cubic-bezier(.18,.77,.31,1)'});
+  if(show&&!changed&&lens===1&&scale<before)zoom=stage.animate?.([{transform:'scale('+min(1.33,before/scale)+')'},{transform:'scale(1)'}],{duration:360,easing:'cubic-bezier(.18,.77,.31,1)'});
   schedule()
  }
- return {init,update,pick}
+ return {init,update,pick,adjust}
 })();

@@ -7,16 +7,29 @@ const Atlas=(()=>{
  const huizhou=['478b75','9ebf60','5e9375','507f92','f9e2b3'];
  // Framing uses actual projected vertices, including rooftop antennas and trees.
  function thumbnail(m,size,yaw,pitch){
-  const data=m.seal(),C=cos(yaw),S=sin(yaw),P=cos(pitch),Q=sin(pitch);
+  const c=document.createElement('canvas');c.width=c.height=size;
+  render(c,m.seal(),yaw,pitch);
+  return c
+ }
+ function render(c,data,yaw,pitch){
+  const size=c.width,C=cos(yaw),S=sin(yaw),P=cos(pitch),Q=sin(pitch);
   let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;
   for(let j=0;j<data.length;j+=6){
    const x=C*data[j]-S*data[j+1],y=Q*(S*data[j]+C*data[j+1])-P*data[j+2];
    l=min(l,x);r=max(r,x);t=min(t,y);b=max(b,y)
   }
   const scale=size*.956/max(r-l,b-t);
-  const c=document.createElement('canvas');c.width=c.height=size;
   Mini.paint(c,data,{pitch,yaw,mid:0,scale,dx:-(l+r)*.5*scale,dy:-(t+b)*.5*scale});
-  return c
+ }
+ // Rotate the real mesh only while the prize is on stage. Keep the album's
+ // cached miniature untouched and land on exactly its standard projection.
+ function entrance(canvas,t,c,level,grand){
+  const m=new Mini.Mesh();build(m,t,c,false,level);
+  const data=m.seal(),end=t===9?.38:.56,angle=t<2?.52:t<7?.46:.395;
+  return p=>{
+   const drift=(1-p)**3;
+   render(canvas,data,end+(grand?1.75:.98)*drift,angle+.23*drift)
+  }
  }
  // At 384 px, 12 cached houses and eight 288 px portraits use at most 9.3 MiB of RGBA.
  const homes=new Map(),people=new Map();
@@ -570,5 +583,5 @@ const Atlas=(()=>{
    hand(-.65,.45,.217)
   }
  }
- return {house,build,broker}
+ return {house,build,broker,entrance}
 })();

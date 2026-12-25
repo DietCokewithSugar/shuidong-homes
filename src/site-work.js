@@ -54,7 +54,38 @@ const SiteWork=(()=>{
  }
  // Screen-space accents are composited directly on the moving layer.
  function accent(ctx,job,p,pos,k){
-  if(!ctx.save||p<.49)return;
+  if(!ctx.save)return;
+  if(job.renovate||job.gain||job.kind){
+   const [x,top]=pos,base=top+job.pin.h*k*Math.cos(.738);
+   const px=ctx.canvas.width,scale=min(2,max(.9,px/390)),r=min(k*7,px*.39);
+   const tone=job.renovate?'#46ffd3':['#ffc444','#82ffaf','#51dbff','#dc94ff','#ffe343'][job.quality||0];
+   const open=smooth(p/.25),fade=1-smooth((p-.6)/.4);
+   ctx.save();ctx.translate(x,base);ctx.globalAlpha=open*fade;
+   // A light runs around the lot then follows the construction deck upwards.
+   for(let n=0;n<2;n++){
+    const lift=n?smooth((p-.1)/.65):0,rad=r*(.9+lift*.14);
+    const y=(top-base)*lift;
+    ctx.beginPath();ctx.ellipse(0,y,rad,rad*.46,0,0,2*PI);
+    ctx.strokeStyle=tone+'77';ctx.lineWidth=6*scale;ctx.stroke();
+    ctx.strokeStyle='#fff9cf';ctx.lineWidth=1.7*scale;ctx.stroke();
+    for(let a=0;a<3;a++){
+     const phi=p*6+PI*2*a/3;
+     ctx.beginPath();ctx.ellipse(0,y,rad,rad*.46,0,phi,phi+.7);
+     ctx.strokeStyle=tone;ctx.lineWidth=3.3*scale;ctx.stroke()
+    }
+   }
+   if(job.renovate){
+    for(let i=0;i<5;i++){
+     const a=(i%2?1:-1)*(.44+.11*i),u=(p*1.36+i*.21)%1;
+     ctx.globalAlpha=sin(PI*u)*fade;ctx.strokeStyle='#0c8364';ctx.lineJoin='round';
+     const xx=r*a,yy=(top-base-r*.5)*u,l=5*scale;
+     ctx.beginPath();ctx.moveTo(xx-l,yy);ctx.lineTo(xx,yy-l);ctx.lineTo(xx+l,yy);
+     ctx.lineWidth=5*scale;ctx.stroke();ctx.lineWidth=2.6*scale;ctx.strokeStyle='#caffea';ctx.stroke()
+    }
+   }
+   ctx.restore()
+  }
+  if(p<.49)return;
   const f=unit((p-.49)/.51);
   const [x,y]=pos,c=job.renovate?'#b5fff1':'#fff29c';
   ctx.save();ctx.translate(x,y);ctx.globalAlpha=sin(PI*f);
