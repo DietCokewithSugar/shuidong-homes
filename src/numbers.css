@@ -1,10 +1,9 @@
 game-run,game-num,game-digit,game-face{font:inherit;letter-spacing:inherit;color:inherit}
 game-num{white-space:nowrap}
 game-digit{display:inline-block;line-height:inherit;clip-path:inset(0);vertical-align:baseline}
-game-face{display:block;position:relative;line-height:inherit;animation:digitRoll9 .32s cubic-bezier(.22,.68,.19,1)}
+game-face{display:block;position:relative;line-height:inherit;animation:digitRoll .32s cubic-bezier(.22,.68,.19,1)}
 game-old::before{content:attr(data-from);position:absolute;bottom:100%;left:0;line-height:inherit}
-#funds game-digit{display:block}
-.digit9{animation:digitInk9 .26s ease-out}
-@keyframes digitRoll9{from{transform:translateY(100%)}to{transform:translateY(0)}}
-@keyframes digitInk9{from{opacity:.32}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){game-face,.digit9{animation:none}}
+.digit{animation:digitInk .26s ease-out}
+@keyframes digitRoll{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes digitInk{from{opacity:.32}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){game-face,.digit{animation:none}}

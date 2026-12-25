@@ -391,7 +391,7 @@ const Atlas=(()=>{
   ball(0,-.148,1.85,.988,.772,.815,hair,22,14);
   for(const s of [-1,1]){
    ball(s*.785,.032,1.972,.178,.368,.445,hair,14,8,s*.04);
-   // Pin eyes and a pair of peach cheeks like the paper portraits in v0.13.
+   // Pin eyes and a pair of peach cheeks.
    ball(s*.266,.739,1.543,.061,.052,.081,dark,12,8);
    ball(s*.263-.019,.786,1.574,.017,.014,.017,cream,7,4);
    ball(s*.48,.631,1.394,.109,.035,.052,rose,10,6,s*.045);

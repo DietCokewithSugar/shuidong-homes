@@ -1,6 +1,6 @@
 // Z-up orthographic meshes. Visible surfaces use a depth buffer, including on WebViews without WebGL.
 const Mini=(()=>{
- const {sin,cos,PI,round,floor,min,max,abs}=Math,clip=(n,a,b)=>max(a,min(b,n));
+ const {sin,cos,PI,round,floor,min,max,abs}=Math;
  const palette=new Map();
  function color(c,v){
   const k=c+':'+v;if(!palette.has(k)){
@@ -65,17 +65,6 @@ const Mini=(()=>{
  }
  surface.addEventListener('webglcontextlost',ev=>{ev.preventDefault();failed=true;source=null});
  surface.addEventListener('webglcontextrestored',()=>{gl=null;failed=false});
- // Drop fine details in the software-only interaction mesh. Restore them as soon as the gesture ends.
- function motionLOD(data){
-  const out=new Float32Array(data.length);let n=0;
-  for(let j=0;j<data.length;j+=18){
-   const a=data[j+6]-data[j],b=data[j+7]-data[j+1],c=data[j+8]-data[j+2];
-   const d=data[j+12]-data[j],e=data[j+13]-data[j+1],f=data[j+14]-data[j+2];
-   if((a*e-b*d)**2+(b*f-c*e)**2+(c*d-a*f)**2<16)continue;
-   for(let k=0;k<18;k++)out[n++]=data[j+k]
-  }
-  return out.slice(0,n)
- }
  const cache={};
  function software(ctx,data,w,h,C,S,P,Q,k,mid,dx,dy,out=cache,mask=false){
   let {frame,rgba,depth}=out;
@@ -192,17 +181,24 @@ const Mini=(()=>{
   m.box(x,y,z+h-.04,ridge*2+w*.044,.29,h*.115,tone,1.2);
   if(swept&&!lod)for(const s of [-1,1])m.box(x+s*ridge,y,z+h,.19,.32,h*.25,tone,1.12)
  }
- // One parametric kit for the city, draw, collection and renovation comparison. Footprint +/-5.
- function building(m,p,lod=false){
-  const t=p.t,c=p.c||0,q=p.r||0,ren=p.ren||[],has=i=>ren.includes(i);
-  const hz=c===0,bj=c===1,ny=c===2,sea=c===3;
-  const old=p.starter&&!ren.length,glazed=[3,8,10,12,15].includes(t),east=!sea&&!ny&&[2,14].includes(t);
-  const hutong=bj&&!glazed,brownstone=ny&&!glazed,arcade=hz&&!east&&!glazed&&t!==9;
-  const plaster=['ffe1b5','e99a7c','f4d9ad','b3c8ca','f8cf90','efaa9b','ffedcd','f5dbb7','54768b','de9076','fff2df','f4c5ae','5e6c7b','d87c5e','f8e8c7','455871'][t];
-  const local=sea?(t%2?'fff5df':'f6d49d'):hutong?(t%2?'c3c6bc':'dadad2'):brownstone?['b4604a','994d39','ba735a'][t%3]:bj?'6d8392':plaster;
-  const wall=old?'cbbca2':has(5)?'a2c3be':has(1)?'efc698':local;
-  const roof=sea?'ce8741':old?'827570':(east||bj?'465968':t%2?'5a6d79':'b8533b');
-  const wood=has(1)?'af5f34':old?'78695b':hutong||east?'a53926':sea?'a75c31':'87513c',trim=old?'d8c7a8':has(1)?'ffda9d':ny?'eacba1':'fff4d9',ink=ny?'39424a':'554c4d',glass=old?'68777a':has(4)?'7cd4dd':sea?'3fafa8':ny?'466478':glazed?'6293a1':'6896a6',gold='edb650',light=has(3)?'fff194':'ffd28c';
+ // Facade kit IDs supplied by Atlas.build, independent of the purchase order.
+ // Each record stores width, depth, storeys, gable and the default wall colour.
+ const facades={
+  1:[6.1,5,3,false,'cbbca2'],   // weathered walk-up
+  5:[6.4,5.3,3,true,'efaa9b'],  // apartment
+  9:[4.4,5.2,3,true,'de9076'],  // school clock house
+  10:[6.6,4.8,2,false,'fff2df'],// terrace apartment
+  11:[5.8,5,2,true,'fff5df']    // lagoon villa
+ };
+ function building(m,{t,c},lod=false){
+  const [w,d,n,gable,plaster]=facades[t];
+  const bj=c===1,ny=c===2,sea=t===11,old=t===1,glazed=t===10;
+  const hutong=bj&&!glazed,brownstone=ny&&!glazed,arcade=c===0&&!glazed&&t!==9;
+  const wall=old?plaster:hutong?'c3c6bc':brownstone?'ba735a':bj?'6d8392':plaster;
+  const roof=sea?'ce8741':old?'827570':bj?'465968':'5a6d79';
+  const wood=old?'78695b':hutong?'a53926':sea?'a75c31':'87513c';
+  const trim=old?'d8c7a8':ny?'eacba1':'fff4d9',ink=ny?'39424a':'554c4d';
+  const glass=old?'68777a':sea?'3fafa8':ny?'466478':glazed?'6293a1':'6896a6',gold='edb650',light='ffd28c';
   const box=m.box.bind(m),f=m.f.bind(m);
   if(sea){
    // In town the district supplies the water. On cards keep a shallow lagoon.
@@ -216,7 +212,7 @@ const Mini=(()=>{
    if(!lod)for(let i=0;i<17;i++)box(0,-3.83+i*.48,.472,9.39,.033,0,'c58451')
   }else{
    box(0,0,0,9.9,9.9,.22,'ac9276');box(0,0,.22,9.85,9.85,.14,'efe0bc');
-   box(0,0,.36,9.36,9.36,.05,ny?'a09c92':old?'bcb391':east?'97b570':'b0c987');
+   box(0,0,.36,9.36,9.36,.05,ny?'a09c92':old?'bcb391':'b0c987');
    box(.34,.34,.41,8.3,7.15,.06,ny?'d4c5aa':bj?'c1b5a0':'ddbf96');
    for(let i=0;i<4;i++)box(-1.47,3.2+i*.44,.42,1.72,.35,.12,trim)
   }
@@ -226,7 +222,7 @@ const Mini=(()=>{
    for(let i=0,n=lod?3:7;i<=n;i++)box(x+w*(i/n-.5),y,z,.075,.08,.78,color)
   }
   function pitched(x,y,z,w,d,h){
-   if(hutong||east||sea){
+   if(hutong||sea){
     box(x,y,z-.14,w+.39,d+.33,.18,wood);
     hip(m,x,y,z,w+.91,d+.85,h,roof,!sea,lod);return
    }
@@ -238,7 +234,7 @@ const Mini=(()=>{
     box(x,y+side*d,z-.18,2*w,.24,.19,ink);
     if(!lod)for(let i=1;i<6;i++)box(x,y+side*d*i/6,z+h*(1-i/6)-.04,2*w,.075,.095,roof,.89)
    }
-   if(t!==7){box(x-w*.56,y-.25,z+h*.53,.68,.78,1.35,wood);box(x-w*.56,y-.25,z+h*.53+1.32,.81,.9,.2,ink)}
+   box(x-w*.56,y-.25,z+h*.53,.68,.78,1.35,wood);box(x-w*.56,y-.25,z+h*.53+1.32,.81,.9,.2,ink)
    if(!lod)for(let s of [-1,1]){
     const X=x+s*(w+.01),k=.36;
     f(glass,1,[X,y-k,z+.32],[X,y+k,z+.32],[X,y+k,z+.89],[X,y-k,z+.89]);
@@ -246,14 +242,14 @@ const Mini=(()=>{
    }
   }
   function block(x,y,w,d,levels,gable=false,main=false,base=.48){
-   const dh=t===3?4.1:t===8||t===15?2.34:2.83;let top=base;
+   const dh=2.83;let top=base;
    for(let i=0;i<levels;i++){
     const z=base+dh*i,face=y+d/2,side=x+w/2,panes=w>5?3:2;
     box(x,y,z,w,d,dh,wall);box(x,y,z+dh-.18,w+.23,d+.24,.23,old?'948876':trim);
     for(let j=0;j<panes;j++){
      const X=x+w*((j+.5)/panes-.5),door=!i&&main&&j===0;
-     const W=w/panes*((glazed||has(4))?.83:.56),H=door||glazed||has(4)?dh*.74:dh*.54,Z=z+(door?.04:(dh-H)*.46);
-     const tint=door?wood:(!old&&((j+i+t)%4===1||has(3)&&j===1))?light:glass;
+     const W=w/panes*(glazed?.83:.56),H=door||glazed?dh*.74:dh*.54,Z=z+(door?.04:(dh-H)*.46);
+     const tint=door?wood:(!old&&(j+i+t)%4===1)?light:glass;
      if(lod){
       f(tint,.94,[X-W/2,face+.04,Z],[X+W/2,face+.04,Z],[X+W/2,face+.04,Z+H],[X-W/2,face+.04,Z+H])
      }
@@ -272,7 +268,7 @@ const Mini=(()=>{
      const Y=y+((j+.5)/n-.5)*d,W=d/n*(glazed?.89:.58),Z=z+.59;
      for(let s of [-1,1]){
       const a=x+s*(w/2+.05),e=Y-W/2,b=Y+W/2,G=Z+dh*.56;
-      const col=s<0?((i+j)%3?glass:light):(j%2||!has(3)?glass:light);
+      const col=s<0?((i+j)%3?glass:light):glass;
       f(col,.87,[a,e,Z],[a,b,Z],[a,b,G],[a,e,G]);
       if(!lod&&col===glass)f(glass,1.04,[a+s*.004,e,Z],[a+s*.004,b,G],[a+s*.004,e,G])
      }
@@ -282,14 +278,14 @@ const Mini=(()=>{
      const a=x+j*w*.23-w*.14,b=a+w*.28,e=y-d/2-.06,u=z+.58;
      f(glass,.83,[a,e,u],[b,e,u],[b,e,u+dh*.53],[a,e,u+dh*.53])
     }
-    if(i===1&&main&&t!==8&&!brownstone||!i&&main&&has(2)&&!arcade){
+    if(i===1&&main&&!brownstone){
      box(x,face+.55,z,w*.9,1.1,.14,trim);rail(x,face+1,z+.12,w*.88);
-     box(x+w*.28,face+.52,z+.14,.99,.55,.56,has(2)?'ed8259':'81a56e')
+     box(x+w*.28,face+.52,z+.14,.99,.55,.56,'81a56e')
     }
-    if(has(1)||east||hutong||sea)for(let k of [-1,1])box(x+k*(w/2-.12),face+.06,z,.24,.2,dh,wood);
+    if(hutong||sea)for(let k of [-1,1])box(x+k*(w/2-.12),face+.06,z,.24,.2,dh,wood);
     top+=dh
    }
-   if(gable)pitched(x,y,top+.12,w,d,sea?min(d*.55,2.5):east||hutong?1.32:1.66);
+   if(gable)pitched(x,y,top+.12,w,d,sea?min(d*.55,2.5):hutong?1.32:1.66);
    else {
     box(x,y,top,w+.35,d+.37,.18,trim);box(x,y,top+.18,w-.21,d-.23,.065,old?'958e7e':glazed?'d3ab7d':'d9c4a8');
     rail(x,y+d/2-.08,top+.17,w);box(x-w*.28,y-d*.21,top+.24,w*.32,d*.36,.77,wall);
@@ -297,45 +293,28 @@ const Mini=(()=>{
    }
    return top
   }
-  const [w,d,floors,gable]=[[6.2,5,1,1],[6.1,5,3,0],[7.5,3.35,1,1],[5.8,5,1,0],[7,5.3,2,0],[6.4,5.3,3,1],[6.6,5,2,0],[7,4.4,2,1],[6.1,5.4,5,0],[4.4,5.2,3,1],[6.6,4.8,2,0],[5.8,5,2,1],[7.1,5.5,3,0],[6.5,5,2,1],[7.4,3.5,2,1],[6.9,5.9,5,0]][t];
-  const n=ny?floors+(t===8||t===15?2:t===2||t===14?1:0):floors;
-  const pitchedRoof=!ny&&(gable||hutong||sea&&[1,3,4,6].includes(t));
-  const X=t===9?-1.72:t===10?-.8:0,Y=east?-2.19:-.87,front=Y+d/2;
+  const pitchedRoof=!ny&&(gable||hutong);
+  const X=t===9?-1.72:t===10?-.8:0,Y=-.87,front=Y+d/2;
   if(!lod){
    box(X,Y,.474,w+.61,d+.46,0,sea?'c88c5d':ny?'b39f8a':'bf996d');
    if(arcade)box(X,front+.55,.476,w+.21,1.28,0,'c59e72')
   }
   const top=block(X,Y,w,d,n,pitchedRoof,true);
-  let height=top+(pitchedRoof?(sea?2.8:2):t===15?7.31:t===8||t===10||t===12?3.9:1.4);
-  if(east){
-   block(-3,1.27,2.1,3.8,1,true);block(3,1.27,2.1,3.8,1,true);
-   box(0,3.75,.46,8.15,.35,.93,wall);box(-1.1,3.74,.46,1.64,.43,1.8,wood);pitched(-1.1,3.74,2.24,1.7,.56,.48)
+  let height=top+(pitchedRoof?(sea?2.8:2):glazed?3.9:1.4);
+  if(t===9)block(2.3,-.4,3.23,5.2,2,true);
+  if(glazed){
+   const cap=block(X+.8,Y-.36,w*.61,d*.63,1,false,false,top+.24);
+   height=max(height,cap+1.21);
+   box(2.68,2.7,.47,3.45,3.31,.19,trim);box(2.68,2.7,.66,3,2.97,.05,'60ccc6');box(2.68,3.63,.73,1.21,.06,.01,'c4faf2')
   }
-  if(t===9)block(2.3,-.4,3.23,5.2,2,!ny);
-  if(t===6||t===11||t===13){
-   const sideTop=block(2.45,1.03,2.73,3.2,t===13?3:1,!ny&&t!==6);
-   height=max(height,sideTop+(ny?1.4:2))
-  }
-  if(t===10||t===12||t===15||t===8){
-   const cap=block(X+.8,Y-.36,w*.61,d*.63,t===15?2:1,sea&&t===10,false,top+.24);
-   height=max(height,cap+(sea&&t===10?2.1:1.21));
-   if(!sea){box(2.68,2.7,.47,3.45,3.31,.19,trim);box(2.68,2.7,.66,3,2.97,.05,'60ccc6');box(2.68,3.63,.73,1.21,.06,.01,'c4faf2')}
-  }
-  if(has(2)||t===7||t===11){
+  if(sea){
+   const sideTop=block(2.45,1.03,2.73,3.2,1,true);
+   height=max(height,sideTop+2);
    for(let i=0;i<11;i++){
-    const a=X-w*.49+w*.089*i,b=a+w*.09,c=i%2?trim:has(2)?'ed7053':'38877d';
-    const A=front+.12,B=front+(arcade?1.96:1.53);
+    const a=X-w*.49+w*.089*i,b=a+w*.09,c=i%2?trim:'38877d';
+    const A=front+.12,B=front+1.53;
     f(c,1,[a,A,3.03],[b,A,3.03],[b,B,2.72],[a,B,2.72]);
     f(c,.89,[a,B,2.72],[b,B,2.72],[b,B,2.53],[a,B,2.53])
-   }
-  }
-  if(t===15||t===12){
-   // Sky gardens, brass parapets and a lantern crown.
-   box(X+.84,Y-.36,top+(t===15?4.94:3.09),w*.65,d*.68,.19,gold);
-   for(let j=0;j<4;j++)m.leaf(X-2.66,Y-1.6+j*1.11,top+.24,.56,1.34,j%2?'668b69':'aabd61');
-   if(t===15){
-    box(X+.68,Y-.3,top+5.1,1.94,1.96,.81,'355267');box(X+.68,Y-.3,top+5.91,2.03,2.03,.14,gold);
-    box(X+.68,Y-.3,top+6.05,.14,.14,1.26,gold)
    }
   }
   // Water Street. The arches sit a bay forward of the facade, open below for a shaded walk.
@@ -378,18 +357,14 @@ const Mini=(()=>{
     }
    }
   }
-  // Beijing. Paired lanterns hang from the gate or under the top eaves.
-  if(hutong||east){
-   const y=east?4.1:front+.33,z=east?2.21:top,x=east?-1.1:X;
+  // Beijing lanterns and lattice windows.
+  if(hutong){
+   const y=front+.33,z=top;
    for(const side of [-1,1]){
-    const a=x+side*(east?.82:w*.39);
+    const a=X+side*w*.39;
     box(a,y,z-1.02,.071,.071,1.15,gold);
     box(a,y,z-.86,.32,.32,.62,'f79b37');
     m.leaf(a,y,z-.91,.4,.78,'ed4731',8)
-   }
-   if(east){
-    box(-1.1,4, .5,.06,.06,1.7,ink);
-    for(const s of [-1,1])box(-1.1+s*.21,4.02,1.21,.17,.08,.17,gold)
    }
    if(!lod)for(let i=0;i<n;i++){
     box(X,front+.12,.56+i*2.83,w,.22,.24,'757477');
@@ -400,8 +375,8 @@ const Mini=(()=>{
    }
   }
   if(bj&&glazed){
-   // The lantern pavilion on the crown is visible even on the tallest towers.
-   const x=t===3?X:X+.8,y=Y-.36,z=top+(t===3?.23:t===8?2.79:t===15?5.1:3.3);
+   // Roof pavilion above the terrace.
+   const x=X+.8,y=Y-.36,z=top+3.3;
    for(const side of [-1,1]){
     box(x+side*1.64,y+.86,z,.2,.24,1.28,'a33123');
     box(x+side*1.64,y+.86,z+.91,.44,.47,.19,gold)
@@ -439,34 +414,18 @@ const Mini=(()=>{
     box(a,front+.18,.47,.19,.29,top+.21,trim);
     box(a,front+.18,top+.61,.19,.29,.21,gold)
    }
-   if(t===15||t===8){
-    const z=top+(t===15?6.05:3.79);
-    for(let i=0;i<4;i++)box(X+.68,Y-.3,z+i*.42,1.92-i*.38,1.91-i*.38,.42,i%2?gold:'53738b');
-    box(X+.68,Y-.3,z+1.68,.14,.14,1.8,gold);height=z+3.48
-   }
   }
-  // Maldives. A shaded deck, plunge pool and loungers facing the lagoon.
+  // Lagoon villa. Parasol and loungers on the deck.
   if(sea){
-   const wing=[6,11,13].includes(t),garden=t===2||t===14;
-   if(!wing){
-    box(2.14,2.91,.48,3.42,2.29,.17,'fff5e0');
-    box(2.14,2.92,.65,3,1.92,.08,'40c3c1');
-    if(!lod)for(let i=0;i<4;i++)box(1.24+i*.62,3.4-i%2*.71,.74,.52,.068,0,'9ff6de')
+   const x=-3.83,y=2.84;
+   box(x,y,.47,.12,.12,1.95,wood);
+   for(let i=0;i<10;i++){
+    const a=i*PI*.2,b=a+PI*.2,c=i%2?'fff7d2':'ed674d';
+    const P=(u,z)=>[x+cos(u),y+sin(u),z];
+    f(c,1,P(a,2.28),P(b,2.28),[x,y,2.77]);f(c,.91,P(a,2.28),P(b,2.28),P(b,2.13),P(a,2.13))
    }
-   const x=wing?-3.83:3.87,y=wing?2.84:2.49;
-   if(garden){
-    for(const a of [-3.96,-1.67])for(const b of [1.77,3.75])box(a,b,.47,.13,.13,1.89,wood);
-    hip(m,-2.81,2.77,2.29,3.11,2.79,1.09,'ba7534',false,lod)
-   }else{
-    box(x,y,.47,.12,.12,1.95,wood);
-    for(let i=0;i<10;i++){
-     const a=i*PI*.2,b=a+PI*.2,c=i%2?'fff7d2':'ed674d';
-     const P=(u,z)=>[x+cos(u),y+sin(u),z];
-     f(c,1,P(a,2.28),P(b,2.28),[x,y,2.77]);f(c,.91,P(a,2.28),P(b,2.28),P(b,2.13),P(a,2.13))
-    }
-   }
-   if(!lod&&!has(0))for(let i=0;i<2;i++){
-    const a=wing||garden?-3.22+i*.83:-3.75+i*.9;
+   if(!lod)for(let i=0;i<2;i++){
+    const a=-3.22+i*.83;
     box(a,2.92,.473,.78,2.01,0,'c18a59');
     box(a,2.92,.58,.71,1.87,.15,wood);box(a,3.11,.73,.66,1.42,.14,trim);
     f('fff5d2',.98,[a-.34,2,1.34],[a+.34,2,1.34],[a+.34,2.62,.84],[a-.34,2.62,.84]);
@@ -474,14 +433,6 @@ const Mini=(()=>{
    }
    palm(m,-3.78,1.24,.48,3.98,.25);palm(m,3.78,-2.22,.47,4.28,.25)
   }
-  if(has(0)){
-   box(-3.55,3.3,.43,1.36,.9,1.55,wood);box(-3.55,3.3,1.98,1.49,1.06,.19,trim);box(-3.55,3.81,1.35,.66,.09,.12,ink)
-  }
-  if(has(3))for(let x of [-2.32,.08]){
-   box(x,3.86,.42,.13,.13,1.74,ink);box(x,3.86,2.16,.48,.48,.56,'ffdc66');box(x,3.86,2.7,.58,.58,.13,ink)
-  }
-  if(has(4))box(X,front+.16,2.59,w*.75,.36,.16,'55899a');
-  if(has(5))for(let k of [-1,1])box(4.41*k,-.31,.43,.22,7.52,1.22,'719892');
   if(old){
    const a=X+w/2+.21,b=Y+.93;
    box(a,b,.62,.47,1.14,.91,'ebe0c7');box(a+.26,b,.76,.08,.83,.65,'5f6565');
@@ -496,11 +447,7 @@ const Mini=(()=>{
   if(!lod&&!sea)for(let i=0;i<6;i++){
    let x=-3.5+i*1.33; m.leaf(x,-4.18,.41,.58,1.11,i%2?'72956d':'a4ba5b')
   }
-  if(q>=3){
-   const x=sea?-1.54:0,y=sea?4.74:4.84;
-   box(x,y,.27,sea?2.1:5.2,.23,.19,gold);box(x,y,.46,.71,.19,.37,q===4?'ffe665':'edaf66')
-  }
   return height
  }
- return {Mesh,paint,dynamicLayer,building,tree,palm,hip,clip,motionLOD,software:()=>failed}
+ return {Mesh,paint,dynamicLayer,building,tree,palm,hip}
 })();

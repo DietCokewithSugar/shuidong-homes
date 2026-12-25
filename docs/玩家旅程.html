@@ -1,5 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>收租街 · 玩家旅程</title>
 <style><!--STYLE-->
+html{scrollbar-width:none}::-webkit-scrollbar{display:none;width:0;height:0}
 body{background:#f5efd9;font:16px/1.7 Shuidong;color:#403221;margin:0} main{max-width:720px;margin:auto;padding:24px 20px 60px}
 a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;text-decoration:none;border:1.5px solid #483622;color:#403221;background:#ffdb74;margin:4px 6px 4px 0;border-radius:14px;box-shadow:0 2px #49331e;font-weight:bold}
 h1{font-size:32px;margin:0}h2{margin:0;font-size:20px}article{display:flex;align-items:center;gap:16px;background:#fffaf0;border:1px solid #ccb996;padding:16px;border-radius:23px;margin:13px 0}
@@ -7,9 +8,9 @@ canvas{width:30%;flex:none}p{margin:8px 0 12px}small{font-size:14px;color:#705b4
 </style><main><small>房产大亨　·　收租街</small><h1>从第一把钥匙开始</h1>
 <article><canvas></canvas><div><h2>01　找房即收租</h2><p>开局有 ¥165。点一下找房，花 ¥32 拿到第一套毛坯房。下一套会涨价。累计租金达标，就能解锁新房型。</p><a href="./index.html">开始经营</a></div></article>
 <article><canvas></canvas><div><h2>02　让中介接手</h2><p>有 3 套房后可以雇人。中介默认用本城租金的 60% 找房。可以选房型、留现金、暂停。集齐 5 套同类房，点锤子整批翻新。</p><a href="./index.html#agents">试用中介</a></div></article>
-<article><canvas></canvas><div><h2>03　开分公司</h2><p>累计收租 ¥12.4K，花 ¥6.2K 开成都分公司。所有城市一起收租，每城都有自己的房价和团队。离开后最多经营 16 小时。</p><a href="./index.html#skyline">看六城</a><a href="./index.html#away">试领租金</a></div></article>
+<article><canvas></canvas><div><h2>03　开分公司</h2><p>底部目标条会显示开业进度。累计收租 ¥12.4K 后，花 ¥6.2K 开成都分公司。所有城市一起收租，每城都有自己的房价和团队。离开后最多经营 16 小时。</p><a href="./index.html#skyline">看六城</a><a href="./index.html#away">试领租金</a></div></article>
 <article><canvas></canvas><div><h2>04　找到传世好房</h2><p>每套房随机获得品质和租金，稀有房有额外词条。手动和中介找房共用保底，最佳房契自动进图鉴。</p><a href="./index.html#villa">开一套别墅</a></div></article>
 <article><canvas></canvas><div><h2>05　选一条新路线</h2><p>首轮累计收租 1B，可以传承，也可以继续攒点。新公司保留图鉴和天赋点。点亮科技，能把翻新、招聘、晋升和开分公司逐步交给系统。</p><a href="./index.html#talents">试点天赋</a></div></article>
-<small>体验入口均使用临时进度。游戏币只在游戏内使用。</small><p><a href="./classic.html">经典版 · 二房东手记</a></p></main>
+<small>体验入口均使用临时进度。游戏币只在游戏内使用。</small><p><a href="./index.html">回到收租街</a></p></main>
 <script><!--ART-->
 document.querySelectorAll('canvas').forEach((el,i)=>{const art=i===1?Atlas.broker(1):Atlas.house([0,0,3,6,9][i],i);el.width=art.width;el.height=art.height;el.getContext('2d').drawImage(art,0,0)})</script></html>

@@ -1,22 +1,22 @@
-"""Prepare an isolated test directory. Serve it locally, never deploy it."""
-from pathlib import Path
-from time import time_ns
-from subprocess import run
+"""Prepare isolated local mobile and landscape regression checks. Never deploy work/qa."""
 import sys
-root=Path(__file__).resolve().parent.parent
-out=root/'work'/'qa'
-run([sys.executable,'build.py','--web',str(out)],cwd=root,check=True)
-src=(out/'classic.html').read_text(encoding='utf8')
-src=src.replace("property_journal_v","qa_"+str(time_ns())+"_'+location.search+window.name+'_v")
-(out/'play.html').write_text(src,encoding='utf8')
-(out/'layout.html').write_bytes((root/'tests'/'layout.html').read_bytes())
-(out/"reveal.html").write_bytes((root/"tests"/"reveal.html").read_bytes())
-(out/"performance.html").write_bytes((root/"tests"/"performance.html").read_bytes())
-(out/"play.html").write_text(src.replace("enterDraw5(directPreview);window", (root/"tests"/"bench.js").read_text()+"\nenterDraw5(directPreview);window"),encoding="utf8")
-print("Open layout.html in a local test server rooted at work/qa.")
-street=(out/'index.html').read_text('utf8')
-street=street.replace("const key='rent_street_14',preview=", "const key='qa_street_"+str(time_ns())+"_'+location.search;let preview=")
-assert 'rent_street_14' not in street and 'boot()\n})();' in street
-(out/'street-test.html').write_text(street.replace('boot()\n})();','boot();\n'+(root/'tests/studio-bench.js').read_text()+'\n})();'),encoding='utf8')
-(out/'qa.html').write_bytes((root/'tests/studio.html').read_bytes())
-print("Open qa.html for the incremental mode checks.")
+from pathlib import Path
+from subprocess import run
+from time import time_ns
+
+root = Path(__file__).resolve().parents[1]
+out = root / 'work/qa'
+run([sys.executable, 'build.py', '--web', str(out)], cwd=root, check=True)
+street = (out / 'index.html').read_text('utf8')
+save = "const key='rent_street_14',preview="
+start = 'boot()\n})();'
+if street.count(save) != 1 or street.count(start) != 1:
+    raise RuntimeError('Check the save key and startup hooks before building the test harness.')
+street = street.replace(save, f"const key='qa_street_{time_ns()}_'+location.search;let preview=")
+bench = (root / 'tests/studio-bench.js').read_text('utf8')
+street = street.replace(start, 'boot();\n' + bench + '\n})();')
+if 'rent_street_14' in street:
+    raise RuntimeError('The test harness must not access production saves.')
+(out / 'street-test.html').write_text(street, encoding='utf8')
+(out / 'qa.html').write_bytes((root / 'tests/studio.html').read_bytes())
+print('Serve work/qa locally and open qa.html and qa.html?wide.')

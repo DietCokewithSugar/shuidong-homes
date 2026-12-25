@@ -430,14 +430,17 @@ const Avenue=(()=>{
   media=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   media?.addEventListener?.('change',refresh);
   document.addEventListener('visibilitychange',refresh);
-  if(window.ResizeObserver)new ResizeObserver(resize).observe(root);
+  if(window.ResizeObserver){
+   const observe=new ResizeObserver(resize);observe.observe(root);
+   const deck=document.getElementById?.('deck');if(deck)observe.observe(deck)
+  }
   else window.addEventListener('resize',resize);
   resize()
  }
  function resize(){
   const w=root.clientWidth,h=root.clientHeight;
   const panel=root.ownerDocument?.getElementById?.('deck');
-  const shift=w>=900&&h>670&&w===window.innerWidth&&panel&&panel.offsetLeft>100?panel.offsetWidth/w:0;
+  const shift=w>=900&&h>670&&w===window.innerWidth&&panel&&!panel.classList.contains('folded')&&panel.offsetLeft>100?panel.offsetWidth/w:0;
   if(width===w&&height===h&&shift===sidebarRatio)return;
   sidebarRatio=shift;stage.style.transformOrigin=(50*(1-shift))+'% 50%';
   width=w;height=h;

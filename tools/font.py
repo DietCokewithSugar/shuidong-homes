@@ -6,8 +6,7 @@ from fontTools import subset
 
 root = Path(__file__).resolve().parents[1]
 folder = Path(os.getenv('NOTO_CJK_DIR', '/usr/share/fonts/opentype/noto'))
-sources = [p for p in (root/'src').glob('*') if p.suffix in ('.js', '.css', '.html', '.json')]
-sources.extend((root/'work').glob('[0-4]/*.json'))
+sources = [p for p in (root/'src').glob('*') if p.suffix in ('.js', '.css', '.html')]
 sources.append(root/'docs/玩家旅程.html')
 charset = set(string.printable+'¥−，。！？…“”‘’（）人民币万亿%')
 for src in sources:

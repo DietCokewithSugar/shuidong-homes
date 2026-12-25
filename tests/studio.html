@@ -3,7 +3,7 @@
 <iframe width="390" height="844" src="street-test.html?390"></iframe>
 <iframe width="360" height="640" src="street-test.html?360"></iframe>
 <iframe width="320" height="568" src="street-test.html?320"></iframe>
-<aside><button onclick="set('start')">开局</button><button onclick="set('agents')">中介</button><button onclick="set('skyline')">后期</button><button onclick="set('talents')">天赋</button><button onclick="set('away')">离线</button><button onclick="set('villa')">传世</button><button onclick="run()">回归</button><p id="out">准备中</p></aside>
+<aside><button onclick="set('start')">开局</button><button onclick="set('agents')">中介</button><button onclick="set('skyline')">后期</button><button onclick="set('talents')">天赋</button><button onclick="set('away')">离线</button><button onclick="set('villa')">传世</button><button onclick="frames.forEach(f=>f.contentDocument.querySelector('#fold').click())">折叠</button><button onclick="run()">回归</button><p id="out">准备中</p></aside>
 <script>
 const frames=Array.from(document.querySelectorAll('iframe')),out=document.querySelector('#out');
 const set=k=>frames.forEach(f=>f.contentWindow.scenario(k));
@@ -19,6 +19,16 @@ function run(){
    function check(label){
     num++;
     const screen=el('veil').hidden?doc.body:el('dialog');
+    if(screen===doc.body){
+     if(doc.querySelectorAll('#deck .track').length!==1)err.add('repeated target');
+     const pos=id=>el(id).getBoundingClientRect();
+     const mission=pos('mission'),tabs=pos('tabs'),list=pos('list'),fold=pos('fold');
+     if(!mission.height||mission.bottom>+frame.height||mission.right>fold.left||fold.right>+frame.width)err.add('goal outside '+frame.width);
+     if(tabs.height&&(mission.bottom>tabs.top||tabs.bottom>+frame.height))err.add('overlap '+frame.width);
+     if(list.height&&list.bottom>mission.top)err.add('list overlap '+frame.width);
+    }
+    const scroller=screen===doc.body?el('list'):screen.querySelector('.content');
+    if(w.getComputedStyle(scroller).scrollbarWidth!=='none'&&w.getComputedStyle(scroller,'::-webkit-scrollbar').display!=='none')err.add('scrollbar visible');
     for(const b of screen.querySelectorAll('button,select,input,a,#head,#wallet,.row,.foot,.stem,.content')){
      const {width,height}=b.getBoundingClientRect();
      if(!width||!height)continue;
@@ -30,12 +40,14 @@ function run(){
    }
    function click(id){
     const root=el('veil').hidden?doc.body:el('dialog');
-    const b=root.querySelector('[data-act="'+id+'"]');
+    const b=(id.startsWith('tab:')?el('tabs'):root).querySelector('[data-act="'+id+'"]');
     if(!b||b.disabled)throw Error(id+' disabled or missing');
     b.click();check(id)
    }
    const test=(value,what)=>{if(!value)throw Error(what)};
+   const fold=()=>{el('fold').click();check('fold')};
    const s=w.scenario('start');check('start');
+   fold();test(el('fold').getAttribute('aria-expanded')==='false'&&!el('list').offsetHeight,'fold start');fold();
    for(let i=0;i<3;i++)click('buy:0:1');
    test(s.offices[0].h[0].n===3,'buy');
    s.money=22000;s.earned=19000;
@@ -45,10 +57,20 @@ function run(){
    click('staff:0');s.offices[0].team[0]=1;const before=s.money;click('promote:0');test(s.money>=before&&s.offices[0].team[0]===1,'stale quote');click('promote:0');click('expand');click('working');
    click('tab:houses');click('buy:0:1');click('buy:0:1');click('qty:5');click('buy:0:5');
    click('house:0');click('renovate:0');test(s.offices[0].h[0].lv===1,'level');
-   click('tab:cities');click('open:1');test(s.city===1,'city');click('tab:cities');click('visit:0');
+   test(el('goalTitle').textContent==='成都分公司','city goal');
+   fold();el('mission').click();check('cities shortcut');click('open:1');test(s.city===1&&el('list').offsetHeight,'city');click('tab:cities');click('visit:0');
    click('tab:album');click('odds');click('close');click('settings');click('help');click('close');
-   w.scenario('skyline');check('late');click('qty:10');click('house:9');click('close');
+   const late=w.scenario('skyline');check('late');
+   const view=()=>el('world').offsetHeight*el('world').offsetWidth;
+   const top=el('mission').getBoundingClientRect().top,area=view();el('list').scrollTop=165;
+   const scroll=el('list').scrollTop;test(scroll>0&&top===el('mission').getBoundingClientRect().top,'scroll anchor');
+   const beforeFold=late.money;fold();
+   test(!el('tabs').offsetHeight&&!el('list').offsetHeight&&el('goals').offsetHeight&&view()>area,'city view');
+   late.stamp-=1200;el('wallet').firstElementChild.click();check('ledger');click('close');
+   test(late.money>beforeFold,'folded income');
+   fold();test(el('list').scrollTop===scroll&&el('tabs').offsetHeight,'restore scroll');click('qty:10');click('house:9');click('close');
    for(const key of ['agents','album','cities','talents'])click('tab:'+key);
+   fold();el('mission').click();check('talent shortcut');test(el('tabs').offsetHeight&&el('tabs').querySelector('[data-act="tab:talents"]').getAttribute('aria-pressed')==='true','restore nav');
    w.scenario('talents');check('tree');click('node:0:0');click('node:0:1');click('node:3:0');
    click('prepare');click('tree:3');click('prepare');click('planAuto:0');click('rebirth');
    test(el('cash').textContent.includes('1.32'),'rebirth funds');

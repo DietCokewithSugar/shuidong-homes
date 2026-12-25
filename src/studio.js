@@ -13,7 +13,7 @@ const fmt=(v,up=false)=>{
 const money=v=>'¥'+fmt(v),price=v=>'¥'+fmt(v,true),exact=v=>'¥'+Math.floor(v).toLocaleString('en-US');
 const tick=v=>v>=1000?fmt(v):String(+v.toFixed(2)),gain=v=>'+'+tick(v)+'/秒';
 const span=t=>{t=Math.floor(t);return (t>=3600?Math.floor(t/3600)+'小时':'')+(t>=60?Math.floor(t/60)%60+'分':'')+(t<3600?t%60+'秒':'')};
-const num=(id,val)=>Numbers8.amount($(id),String(val)),ico=token;
+const num=(id,val)=>Numbers.amount($(id),String(val)),ico=token;
 const city=()=>s.city,office=()=>s.offices[city()],quiet=()=>s.quiet||matchMedia('(prefers-reduced-motion: reduce)').matches;
 const carried=(c,t)=>c===0&&t<=E.maxType(s)&&s.kept.find(k=>k.t===t);
 const art=(t,c=city(),kind='h')=>'<canvas aria-hidden="true" class="art" data-art="'+[kind,t,c].join(':')+'"></canvas>';
@@ -85,11 +85,11 @@ function header(){
  }
 }
 function affordable(){
- for(const b of $$('[data-cost]')){
+ for(const b of $$('[data-cost]',folded?$('dialog'):document)){
   const left=+b.dataset.cost-s.money,missing=left>0;
   b.disabled=missing;b.classList.toggle('short',missing);
   const em=b.querySelector('em');em.hidden=!missing;
-  if(missing)Numbers8.text(em,'差 '+price(left))
+  if(missing)Numbers.text(em,'差 '+price(left))
  }
 }
 const nextCity=()=>s.offices.length;
@@ -109,15 +109,33 @@ function goal(){
  const property=target===E.unlock[t],place=target===2*E.fees[c];
  return ['goal',property?'解锁'+E.names[t]:place?'进驻'+E.cities[c]:'下次传承',fmt(s.earned)+' / '+fmt(target),s.earned,target,property?'help':place?'cities':'tab:talents',property?'key':place?'city':'talents']
 }
+// The active goal belongs to the street, independent of the selected tab.
 function goalBar(){
- const [id,a,b,n,t,cmd,icon]=goal(),el=$('mission');
- if(el.dataset.kind!==a){
-  el.dataset.kind=a;el.dataset.act=cmd;
-  el.innerHTML=ico(icon,27)+'<b>'+a+'</b>'+track(n,t)+'<span></span>'+ico('next',15)
+ const [id,title,value,amount,total,cmd,icon]=goal(),el=$('mission');
+ if(el.dataset.kind!==id||$('goalTitle').textContent!==title){
+  el.dataset.kind=id;
+  $('goalTitle').textContent=title;
+  $('goalIcon').innerHTML=ico(icon,27)
  }
- el.querySelector('i').style.width=Math.min(100,100*n/t)+'%';
- Numbers8.text(el.querySelector('span'),b)
+ el.dataset.act=cmd;
+ $('goalTrack').firstElementChild.style.width=Math.min(100,100*amount/total)+'%';
+ Numbers.text($('goalValue'),value)
 }
+let folded=false,scrollBeforeFold=0;
+function setFolded(next,restore=true){
+ if(folded===next)return;
+ stop();
+ if(next)scrollBeforeFold=$('list').scrollTop;
+ folded=next;
+ $('deck').classList.toggle('folded',next);
+ $('fold').setAttribute('aria-expanded',String(!next));
+ $('fold').setAttribute('aria-label',next?'展开菜单':'收起菜单');
+ if(!next&&restore){
+  redraw(true);
+  $('list').scrollTop=scrollBeforeFold
+ }
+}
+$('fold').addEventListener('click',()=>setFolded(!folded));
 const first=(id)=>!s.seen.includes(id);
 const showTree=()=>s.runs||s.offices.length>1||s.earned>=1e6;
 function nav(){
@@ -142,7 +160,7 @@ function houseRows(){
  }
  if(top<9){
   const k=top+1;
-  html+='<div class="row nextHouse">'+art(k)+'<div><b>'+ico('lock',17)+E.names[k]+'</b>'+track(s.earned,E.unlock[k])+'<small>累计收租 <span id="earned"></span> / '+money(E.unlock[k])+'</small></div></div>'
+  html+='<div class="row nextHouse">'+art(k)+'<div><b>'+ico('lock',17)+E.names[k]+'</b><small>累计收租 '+money(E.unlock[k])+' 解锁</small></div></div>'
  }
  return html
 }
@@ -162,8 +180,8 @@ function agentRows(){
  if(o.level<3&&o.team.length)html+='<div class="row">'+ico('city',42)+'<div class="grow"><b>扩建公司</b><small>本城岗位 +1</small></div>'+priceBtn('expand','扩建',E.officeCost(s,c),'上限 '+(cap+1)+' 人')+'</div>';
  return html
 }
-function cityRows(){
- $('head').innerHTML='<h2>'+ico('city')+'我的公司 <small>'+nextCity()+' / 6</small></h2>';
+function cityRows(inPanel=false){
+ if(!inPanel)$('head').innerHTML='<h2>'+ico('city')+'我的公司 <small>'+nextCity()+' / 6</small></h2>';
  let html='';
  for(let c=0;c<=Math.min(nextCity(),5);c++){
   const ok=c<nextCity(),fee=E.fees[c],need=fee*2;
@@ -185,15 +203,17 @@ function albumRows(){
 function talentRows(){
  const n=E.award(s),g=E.goal(s);
  $('head').innerHTML='<h2>'+ico('talents')+'传承 <small>第 '+(s.runs+1)+' 轮</small></h2>'+act('tree','天赋树','plain');
- let html='<div class="row legacy"><div class="grow"><b>'+(s.points>=20?'天赋已全满':n?'新公司 · +'+n+' 天赋点':'累计收租 '+money(g))+'</b>'+track(s.earned,g)+'<small id="rebirth"></small></div>'+
+ let html='<div class="row legacy"><div class="grow"><b>'+(s.points>=20?'天赋已全满':n?'新公司 · +'+n+' 天赋点':'累计收租 '+money(g))+'</b><small id="rebirth"></small></div>'+
   (s.points>=20?ico('crown',38):act('tree',n?'选天赋':'查看','gold'))+'</div>';
  if(s.skills[3])html+=act('tech',ico('tech')+'自动化设置'+ico('next',17),'tool');
  html+='<div class="branches">'+E.trees.map(([name,icon],i)=>act('tree:'+i,ico(icon,33)+'<b>'+name+'</b><small>'+s.skills[i]+' / 4</small>','branch')).join('')+'</div>';
  return html+stat('永久租金加成','+'+Math.round(53*Math.sqrt(s.runs))+'%')+(s.history.length?stat('上一轮',span(s.history[0].seconds)):'')
 }
 function redraw(scroll=false){
+ // Keep the wallet, map and goal active. Hidden lists need no models or layout.
+ if(folded){prevKey=signature();paintMap();refresh();return}
  const list=$('list'),old=scroll?0:list.scrollTop;
- nav();Numbers8.html(list,({houses:houseRows,agents:agentRows,cities:cityRows,album:albumRows,talents:talentRows})[tab](),tab+':'+city()+':'+mode);
+ nav();Numbers.html(list,({houses:houseRows,agents:agentRows,cities:cityRows,album:albumRows,talents:talentRows})[tab](),tab+':'+city()+':'+mode);
  list.scrollTop=old;models(list);prevKey=signature();paintMap();refresh()
 }
 function signature(){
@@ -201,21 +221,17 @@ function signature(){
 }
 function refresh(){
  header();goalBar();affordable();
- if($('earned')){
-  Numbers8.text($('earned'),money(s.earned));
-  $('earned').closest('.nextHouse').querySelector('i').style.width=Math.min(100,100*s.earned/E.unlock[E.maxType(s)+1])+'%'
- }
  const o=office(),c=city();
- if($('work')&&o.team.length){
+ if(!folded&&$('work')&&o.team.length){
   const p=E.price(s,c,E.candidate(s,c)),v=Math.min(o.credit,s.money-s.reserve);
-  Numbers8.text($('work'),!o.on?'已暂停':!o.budget?'预算为零':v<p?'还差 '+price(p-v):'正在找房')
+  Numbers.text($('work'),!o.on?'已暂停':!o.budget?'预算为零':v<p?'还差 '+price(p-v):'正在找房')
  }
- if($('rebirth'))Numbers8.text($('rebirth'),s.points===20?'已收租 '+money(s.earned):E.award(s)?'本轮已收租 '+money(s.earned):'还差 '+price(E.goal(s)-s.earned));
+ if(!folded&&$('rebirth'))Numbers.text($('rebirth'),s.points===20?'已收租 '+money(s.earned):E.award(s)?'本轮已收租 '+money(s.earned):'还差 '+price(E.goal(s)-s.earned));
  if($('openGoal')){
-  Numbers8.text($('openGoal'),exact(s.earned));Numbers8.text($('available'),exact(s.money));
-  Numbers8.text($('unitsNow'),fmt(E.owned(s))+' 套');Numbers8.text($('automaticNow'),fmt(s.automatic)+' 套');Numbers8.text($('elapsed'),span(s.time))
+  Numbers.text($('openGoal'),exact(s.earned));Numbers.text($('available'),exact(s.money));
+  Numbers.text($('unitsNow'),fmt(E.owned(s))+' 套');Numbers.text($('automaticNow'),fmt(s.automatic)+' 套');Numbers.text($('elapsed'),span(s.time))
  }
- if($('liveRate'))Numbers8.text($('liveRate'),moneyPrecise(E.rate(s))+'/秒')
+ if($('liveRate'))Numbers.text($('liveRate'),moneyPrecise(E.rate(s))+'/秒')
 }
 function panel(name,title,body,foot='',wide=''){
  page=name;const d=$('dialog');d.className=wide;
@@ -260,10 +276,7 @@ function tech(){
  '<p>每 5 秒检查一次。单笔最多用现金的 35%，并保留 '+money(s.reserve)+'。</p>',act('budget','设置保留金额','green'))
 }
 function cities(){
- panel('cities','开分公司',cityRowsForPanel()+'<small>六城共用现金，各城独立收租。</small>')
-}
-function cityRowsForPanel(){
- const title=$('head').innerHTML,body=cityRows();$('head').innerHTML=title;return body
+ panel('cities','开分公司',cityRows(true)+'<small>六城共用现金，各城独立收租。</small>')
 }
 let focusTree=0,treeAward=0,autoPlan=[];
 function openTree(id=0){
@@ -299,9 +312,8 @@ function confirm(){
 function settings(){
  panel('settings','设置',stat('动态特效',act('quiet',s.quiet?'已关闭':'已开启',s.quiet?'plain':'green'))+stat('音效',act('sound',s.sound?'已开启':'已关闭',s.sound?'green':'plain'))+
   act('help',ico('key')+'经营手册'+ico('next',18),'tool')+
-  '<a class="tool" href="./classic.html">'+ico('home')+'经典版 · 二房东手记'+ico('next',18)+'</a>'+
   '<a class="tool" href="./journey.html">'+ico('album')+'玩家旅程'+ico('next',18)+'</a>'+
-  '<small>收租街 v0.14　·　'+(preview?'临时体验':saveOK?'本机自动存档':'存档不可用')+'</small><small>经典版使用独立存档。</small>',
+  '<small>收租街 v0.15　·　'+(preview?'临时体验':saveOK?'本机自动存档':'存档不可用')+'</small>',
   act('close','继续经营','green'))
 }
 function ledger(){
@@ -337,9 +349,9 @@ function action(cmd,shown){
  }
  if(k==='close'){close();return}
  if(k==='return'){location.replace(location.pathname);return}
- if(k==='tab'){tab=x;if(first(x))s.seen.push(x);redraw(true);save();return}
+ if(k==='tab'){setFolded(false,false);tab=x;if(first(x))s.seen.push(x);redraw(true);save();return}
  if(k==='qty'){mode=i;redraw();return}
- if(k==='start'){if(!E.owned(s))purchase(0,1,false);return}
+ if(k==='start'){setFolded(false,false);if(!E.owned(s))purchase(0,1,false);return}
  if(k==='buy'){purchase(i,j,false);return}
  if(k==='house'){houseDetail(i);return}
  if(k==='card'){const a=s.album[i];if(a)panel('best',E.names[i]+' · 最佳',card(a)+stat('所在城市',E.cities[a.c])+stat('累计找房',s.lifetime+' 套'),act('close','收下','green'));return}
@@ -382,7 +394,10 @@ function action(cmd,shown){
   const lookup={help,settings,ledger,odds,cities,away,staff,tech,budget};
   if(lookup[k])lookup[k](i);return
  }
- tone(1);save();close();redraw(k==='open'||k==='visit'||k==='rebirth')
+ const resetPanel=k==='open'||k==='visit'||k==='rebirth';
+ tone(1);save();close();
+ if(resetPanel)setFolded(false,false);
+ redraw(resetPanel)
 }
 function purchase(t,n,repeat){
  const result=E.buy(s,city(),t,n);if(!result)return false;
@@ -397,7 +412,7 @@ function purchase(t,n,repeat){
  }
  return true
 }
-function effects(){document.body.classList.toggle('quiet11',quiet());paintMap(true)}
+function effects(){document.body.classList.toggle('quiet',quiet());paintMap(true)}
 function stop(){
  if(!held)return;
  if(held.bought)ignore=performance.now()+390;
@@ -434,7 +449,7 @@ function sync(){
  if(page==='confirm'&&treeAward!==E.award(s)){tree();toast('新增天赋点，可继续分配')}
  if(E.maxType(s)>old){
   toast('解锁 '+E.names[E.maxType(s)]);
-  if(tab==='houses'&&!held&&!page)$('list').querySelectorAll('.homeRow')[E.maxType(s)]?.scrollIntoView({block:'nearest',behavior:quiet()?'instant':'smooth'})
+  if(!folded&&tab==='houses'&&!held&&!page)$('list').querySelectorAll('.homeRow')[E.maxType(s)]?.scrollIntoView({block:'nearest',behavior:quiet()?'instant':'smooth'})
  }else if(s.offices.length>was)toast(E.cities[was]+'分公司开业');
  else if(n!==s.automatic&&!page&&!quiet()&&prev<E.rate(s)){
   if(Date.now()-lastPing>3000){lastPing=Date.now();$('message').textContent='中介找房　'+gain(E.rate(s)-prev);$('message').className='on';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('message').className='',1400)}

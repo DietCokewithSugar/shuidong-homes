@@ -1,5 +1,5 @@
 // Compare by decimal place. Group separators, signs and units never join a reel.
-const Numbers8=(()=>{
+const Numbers=(()=>{
  const pattern=/[+−-]?¥?[0-9]+(?:,[0-9]{3})*(?:\.[0-9]+)?(?:万|亿|%|‰)?/g;
  function places(value){
   const dot=value.indexOf('.');
@@ -11,7 +11,7 @@ const Numbers8=(()=>{
   places(before).forEach((n,i)=>{if(n!==null)prev.set(n,before[i])});
   return places(after).map((n,i)=>n===null||prev.get(n)===after[i]?null:{place:n,from:prev.get(n)||''})
  }
- const active=()=>!document.body?.classList?.contains('quiet11')&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const active=()=>!document.body?.classList?.contains('quiet')&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
  function fill(face,ch,from){
   face.textContent=ch;
   if(!from)return;
@@ -26,7 +26,7 @@ const Numbers8=(()=>{
    if(!d){wrap.append(token[i]);return}
    const slot=tag('game-digit'),face=svg?slot:tag('game-face');
    slot.dataset.place=d.place;
-   if(svg){slot.textContent=token[i];slot.classList.add('digit9')}
+   if(svg){slot.textContent=token[i];slot.classList.add('digit')}
    else{fill(face,token[i],d.from);slot.append(face)}
    wrap.append(slot)
   });
@@ -83,8 +83,8 @@ const Numbers8=(()=>{
   while(walker.nextNode()){
    const node=walker.currentNode;
    if(!/[0-9]/.test(node.data))continue;
-   const parent=node.parentElement,owner=parent.closest('[data-do]');
-   const key=[owner?.dataset.do,parent.id,parent.localName,parent.getAttribute('class'),
+   const parent=node.parentElement,owner=parent.closest('[data-act]');
+   const key=[owner?.dataset.act,parent.id,parent.localName,parent.getAttribute('class'),
               node.data.replace(pattern,'#')].join('|');
    const occurrence=seen.get(key)||0;
    seen.set(key,occurrence+1);
