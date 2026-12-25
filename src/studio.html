@@ -5,25 +5,27 @@
 <body>
 <main id="play">
  <section id="world" aria-label="我的街区">
-  <div id="avenue" aria-hidden="true"></div>
+  <div id="avenue" role="group" aria-label="街区房产"></div>
   <div id="corner"><button id="location" data-act="cities"></button><button id="demo" hidden data-act="return">回原档</button></div>
   <div id="mapTools"><button data-act="settings" aria-label="设置"></button><button data-act="away" aria-label="离线收入" hidden></button></div>
   <div id="message" role="status"></div>
  </section>
  <section id="deck">
-  <div id="head"></div>
-  <div id="list"></div>
   <div id="goals" role="group" aria-label="当前目标">
    <button id="mission">
     <i id="goalIcon" aria-hidden="true"></i>
     <b id="goalTitle"></b><span id="goalValue"></span>
     <span id="goalTrack" class="track" aria-hidden="true"><i></i></span>
    </button>
-   <button id="fold" aria-controls="head list tabs" aria-expanded="true" aria-label="收起菜单">
+   <button id="fold" aria-controls="menu" aria-expanded="true" aria-label="收起菜单">
     <svg aria-hidden="true" width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 8.5 14 17l9-8.5M6 22h16"/></svg>
    </button>
   </div>
-  <nav id="tabs" aria-label="经营"></nav>
+  <section id="menu" aria-label="经营菜单">
+   <div id="head"></div>
+   <div id="list"></div>
+   <nav id="tabs" aria-label="经营"></nav>
+  </section>
  </section>
 </main>
 <header id="wallet"><button data-act="ledger"><i id="cashIcon"></i><strong id="cash"></strong></button><button data-act="ledger"><i id="rentIcon"></i><strong id="rate"></strong><small>/秒</small></button></header>

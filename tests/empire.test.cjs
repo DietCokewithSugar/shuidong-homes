@@ -20,6 +20,7 @@ function developed(){
 }
 function managed(){
  const s=developed();
+ E.advance(s,1+Math.ceil(E.progress(s,1).next/E.local(s,1)));
  for(let c=0;c<2;c++){
   assert.ok(E.hire(s,c));
   assert.ok(E.assign(s,c,{target:c,budget:c?80:35,on:true,reserve:0}))
@@ -113,10 +114,101 @@ test('分公司按顺序付费开设，切城后仍结算全城收入',()=>{
   const fee=E.fees[c];s.money=fee-1;assert.ok(!E.open(s,c));assert.equal(s.money,fee-1);
   s.money=fee;assert.ok(E.open(s,c));assert.equal(s.money,0);
   assert.equal(E.count(s,c),1);assert.ok(!E.open(s,c));
+  assert.equal(E.starts[c],0);assert.equal(s.offices[c].h[0].n,1);
+  assert.equal(E.maxType(s,c),0);assert.equal(E.maxType(s),E.names.length-1);
+  assert.equal(E.progress(s,c).earned,0);
+  assert.equal(E.progress(s).next,Infinity);
   const per=E.sum(s.offices.map((_,i)=>E.local(s,i)));
   assert.ok(per>E.local(s,c));s.city=c;E.advance(s,3);near(s.money,per*3)
  }
  assert.ok(!E.open(s,E.cities.length));reload(s)
+});
+
+test('分城解锁只认当地收租，买房、中介和批量操作都不能绕过门槛',()=>{
+ const s=developed(),o=s.offices[1];
+ assert.ok(E.hire(s,1));s.money=1e14;
+ const snapshot=structuredClone(s);
+ for(let t=1;t<=E.maxType(s);t++){
+  assert.equal(E.buy(s,1,t),null);assert.equal(E.buy(s,1,t,10),null);
+  assert.ok(!E.assign(s,1,{target:t,budget:100,on:true,reserve:500}))
+ }
+ assert.deepEqual(s,snapshot);assert.equal(E.candidate(s,1),0);
+ const next=E.progress(s,1).next,per=E.local(s,1),world=s.earned;
+ E.advance(s,.99*next/per);
+ assert.ok(s.earned-world>next);assert.equal(E.maxType(s,1),0);
+ near(E.progress(s,1).earned,.99*next);assert.equal(E.buy(s,1,1),null);
+ E.advance(s,.02*next/per);
+ assert.equal(E.maxType(s,1),1);assert.ok(E.buy(s,1,1));
+ assert.ok(E.assign(s,1,{target:1,budget:100,on:true,reserve:0}));
+ assert.equal(E.candidate(s,1),1);
+ const progress=E.progress(s,1);
+ assert.ok(E.open(s,2));assert.deepEqual(E.progress(s,1),progress);
+ assert.equal(E.maxType(s,2),0);assert.equal(o.target,1);reload(s)
+});
+
+test('各分公司能逐档追赶，跨城资金与新城购买不改变原城解锁进度',()=>{
+ const s=developed();s.money=s.earned=1e16;
+ for(let c=1;c<E.cities.length;c++){
+  if(c>1)assert.ok(E.open(s,c));
+  for(let t=0;t<E.names.length-1;t++){
+   assert.equal(E.maxType(s,c),t);
+   const {earned,next}=E.progress(s,c),wait=(next-earned)/E.local(s,c);
+   assert.ok(wait>0&&wait<180,'积极经营时下一档应在三分钟内');
+   assert.equal(E.buy(s,c,t+1),null);
+   E.advance(s,wait+1e-5);
+   assert.equal(E.maxType(s,c),t+1);
+   assert.ok(E.buy(s,c,t+1));
+   near(E.progress(s,c).earned,s.offices[c].earned)
+  }
+  assert.equal(E.progress(s,c).next,Infinity);reload(s)
+ }
+});
+
+test('科技开店和管理赠员仍从毛坯房起步，旧城高租不能替新城开房型',()=>{
+ const s=start();s.points=7;s.skills=[0,0,3,4,0];s.auto.fill(true);
+ s.money=s.earned=E.unlock.at(-1)*5;assert.ok(E.buy(s,0,E.maxType(s)));
+ E.advance(s,5);
+ assert.equal(s.offices.length,2);
+ const o=s.offices[1];
+ assert.ok(o.team[0]>0);assert.equal(E.count(s,1),1);assert.equal(o.h[0].n,1);
+ assert.equal(E.progress(s,1).earned,0);assert.equal(E.maxType(s,1),0);
+ assert.equal(E.candidate(s,1),0);
+ const rates=[E.local(s,0),E.local(s,1)],before=s.earned;
+ E.advance(s,.1);
+ near(s.earned,before+E.sum(rates)*.1);near(E.progress(s,1).earned,rates[1]*.1);
+ assert.ok(!E.buy(s,1,1));reload(s)
+});
+
+test('旧档迁移保留原有房型、租金、指派目标与天赋，之后开业从本地零进度开始',()=>{
+ const s=developed();
+ s.points=8;s.skills=[2,1,1,3,1];s.runs=4;
+ const top=E.maxType(s);
+ const o=s.offices[1];o.earned=s.earned;s.money+=E.price(s,1,top);
+ assert.ok(E.buy(s,1,top));assert.ok(E.hire(s,1));
+ assert.ok(E.assign(s,1,{target:top,budget:65,on:true,reserve:125}));
+ const rate=E.rate(s);
+ for(const a of s.offices)delete a.earned;
+ const legacy=reload(s),copy=structuredClone(legacy);
+ assert.equal(E.maxType(legacy,1),top);assert.equal(E.rate(legacy),rate);
+ assert.equal(E.migrate(legacy),legacy);
+ assert.equal(E.maxType(legacy,1),top);
+ assert.ok(E.progress(legacy,1).next>E.progress(legacy,1).earned);
+ assert.equal(E.rate(legacy),rate);
+ for(const k of ['skills','points','money','earned','album','seed','lifetime'])assert.deepEqual(copy[k],legacy[k]);
+ assert.deepEqual(copy.offices[1].h,legacy.offices[1].h);
+ assert.equal(legacy.offices[1].target,top);
+ const once=structuredClone(legacy);E.migrate(legacy);assert.deepEqual(legacy,once);
+ E.settle(copy,copy.stamp);assert.deepEqual(copy,once);
+ const offline=reload(s);E.settle(offline,65000);E.settle(legacy,65000);
+ assert.deepEqual(offline,legacy);E.collect(offline);
+ assert.ok(E.open(offline,2));assert.equal(E.maxType(offline,2),0);reload(offline)
+});
+
+test('新档拒绝缺失、非法的本地收租进度以及新城越级中介目标',()=>{
+ const s=developed();
+ for(const mutate of [o=>o.earned=-1,o=>o.earned=NaN,o=>o.earned=null,o=>delete o.earned,o=>o.target=1]){
+  const a=structuredClone(s);mutate(a.offices[1]);assert.equal(E.valid(a),false)
+ }
 });
 
 test('岗位先招聘再扩容，职级逐级提速，满员与满级均不重复消费',()=>{
@@ -154,7 +246,7 @@ test('两城中介只用本城预算，同时遵守全局保留线，堵塞时�
  s.reserve=0;s.city=1;E.advance(s,1);
  assert.equal(E.count(s,1),E.count(initial,1)+1);
  assert.equal(E.count(s,0),E.count(initial,0)+1);
- assert.equal(s.offices[1].h[1].n,initial.offices[1].h[1].n+1);
+ assert.equal(s.offices[1].h[1].n,(initial.offices[1].h[1]?.n||0)+1);
  assert.equal(s.automatic,2);reload(s)
 });
 
@@ -249,6 +341,26 @@ test('珍藏房仅从本轮解锁时开始收租，跨门槛的整段结算与�
   E.advance(s,wait+7);
   near(s.earned,E.unlock[1]+7*E.rate(a))
  }
+});
+
+test('分公司收入不能提前激活总部珍藏房，跨门槛时全局与本城分别结算',()=>{
+ const s=start();s.points=s.skills[4]=1;s.runs=1;
+ assert.ok(E.buy(s,0,0));
+ s.money=s.earned=E.fees[1]*2;
+ assert.ok(E.open(s,1));
+ const t=E.maxType(s)+1;
+ s.kept=[{t,q:2,power:2,c:0,traits:[[0,5]]}];
+ const first=E.local(s,0),other=E.local(s,1),from=s.earned;
+ const wait=(E.progress(s).next-from)/first;
+ const b=structuredClone(s);
+ E.advance(s,wait*.9);assert.ok(s.earned>E.unlock[t]);
+ assert.equal(E.income(s,0,t),0);
+ E.advance(s,wait*.1+1);assert.ok(E.income(s,0,t)>0);
+ E.advance(b,wait+1);
+ near(E.progress(s).earned,E.unlock[t]+E.local(s,0));
+ near(E.progress(s,1).earned,other*(wait+1));
+ near(s.earned,E.progress(s).earned+E.progress(s,1).earned);
+ near(s.earned,b.earned);near(s.money,b.money);reload(s)
 });
 
 test('离线自动订单、开分公司、翻新及晋升和在线逐秒的结果一致，待领金额只到账一次',()=>{

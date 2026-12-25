@@ -1,20 +1,21 @@
 # 房产大亨 · 收租街
 
-v0.15.0　｜　2026 年 12 月 25 日　｜　移动端优先的 3D 放置游戏
+v0.16.0　｜　2026 年 12 月 25 日　｜　移动端优先的 3D 放置游戏
 
 [开始经营](https://shuidong-homes.littlezhou.chatgpt.site/)　[玩家旅程](https://shuidong-homes.littlezhou.chatgpt.site/journey.html)　[开发约束](docs/开发约束.md)　[数值模拟](docs/项目概述.md)
 
 从惠州水东街的一间毛坯房起步。找房一次就能多一份租金，买到第 3 套就能请中介，凑齐同城同类 5 套可以整批翻新。每个城市有自己的房价和团队，六城租金一起入账。赚到首个 1B 时，选一组天赋开新公司。
 
-目标条固定在底部导航上方。点右侧折叠键可以收起菜单看城市。租金和目标继续更新，再点一次就能回到刚才浏览的位置。
+目标条悬在整个经营菜单上方。在目标条或菜单头部下滑收起，上滑展开，也可以点箭头。点地图里的住宅就能查看本城同类房的持有量、每秒租金、找房费和翻新增收。每次开分公司都从一套毛坯房起步，房型随本城累计租金解锁。
 
 ## 快速体验
 
 | 临时进度 | 可以做什么 |
 | --- | --- |
+| [六城近景](https://shuidong-homes.littlezhou.chatgpt.site/#districts) | 从成都开始，点房子翻新，点左上角地名切换城市 |
 | [中介](https://shuidong-homes.littlezhou.chatgpt.site/#agents) | 设预算、指定找房类型、升职 |
 | [传世别墅](https://shuidong-homes.littlezhou.chatgpt.site/#villa) | 看保底出场和逐条揭晓 |
-| [六城](https://shuidong-homes.littlezhou.chatgpt.site/#skyline) | 在上海看高层街区，切换公司 |
+| [高楼街区](https://shuidong-homes.littlezhou.chatgpt.site/#skyline) | 在上海看高层街区，切换公司 |
 | [传承](https://shuidong-homes.littlezhou.chatgpt.site/#talents) | 分配首批 3 点，确认重开与自动化 |
 | [离线](https://shuidong-homes.littlezhou.chatgpt.site/#away) | 看托管支出、净收入和新增房产 |
 

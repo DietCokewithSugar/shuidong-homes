@@ -7,23 +7,32 @@ const routes={
  mix:[0,3,1,0,0,0,1,3,3,3,1,1,2,2,2,2,4,4,4,4]
 };
 function play(s,delay=4){
- const events=[],mark={},types=[],target=E.goal(s);
+ const events=[],mark={},types=[],branches=[],target=E.goal(s);
  let last=0,longest=0;
  while(!E.award(s)){
-  const top=E.maxType(s),cash=s.money,city=s.offices.length-1;
-  if(types[top]==null)types[top]=s.time;
+  const cash=s.money,city=s.offices.length-1;
+  for(let c=0;c<=city;c++){
+   const local=branches[c]??=[s.time];
+   for(let t=0,top=E.maxType(s,c);t<=top;t++){
+    types[t]??=s.time;local[t]??=s.time
+   }
+  }
   if(!mark.agent&&s.offices[0].team.length)mark.agent=s.time;
   if(!mark.city&&city)mark.city=s.time;
   let done='',best=null;
   const offer=(cost,gain,doIt,tag)=>{
    if(cost<=cash&&(!best||gain/cost>best.score))best={score:gain/cost,doIt,tag}
   };
-  if(E.open(s,city+1))done='city';
+  if(E.open(s,city+1)){
+   s.city=city+1;branches[s.city]=[s.time];done='city';
+   assert.equal(E.maxType(s,s.city),0);assert.equal(E.count(s,s.city),1)
+  }
   else if(E.agentOpen(s)&&s.offices[city].team.length===0&&cash>=E.hireCost(s,city)){
-   E.hire(s,city);done='agent'
+   assert.ok(E.hire(s,city));done='agent'
   }else if(s.offices[city].team.length&&cash>4*E.pay[s.offices[city].team[0]+1]&&E.promote(s,city,0))done='promote';
   else{
    for(let c=0;c<s.offices.length;c++){
+    const top=E.maxType(s,c);
     for(let t=top;t>=Math.max(0,top-3);t--){
      const single=E.price(s,c,t);
      if(cash<single)continue;
@@ -39,11 +48,13 @@ function play(s,delay=4){
    if(best){assert.ok(best.doIt());done=best.tag}
   }
   if(done){events.push(done);longest=Math.max(longest,s.time-last);last=s.time}
+  assert.ok(Number.isFinite(s.money)&&s.money>=0);
   E.advance(s,delay);
+  assert.ok(Number.isFinite(s.money)&&s.money>=0);
   if(s.time>36000)throw Error('stalled '+s.earned+' / '+target)
  }
  assert.ok(E.valid(s));
- return {t:s.time,mark,types,actions:events.length,longest,n:E.owned(s),auto:s.automatic,cities:s.offices.length,rate:Math.floor(E.rate(s))}
+ return {t:s.time,mark,types,branches,actions:events.length,longest,n:E.owned(s),auto:s.automatic,cities:s.offices.length,rate:Math.floor(E.rate(s))}
 }
 function sequence(seed,route,rounds,delay){
  let s=E.start(seed,0);const runs=[];

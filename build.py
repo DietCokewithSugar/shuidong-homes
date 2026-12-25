@@ -14,7 +14,7 @@ def pages():
     font = (ROOT / 'art/shuidong.css').read_text('utf8')
     style = '\n'.join((font, source('numbers.css'), source('studio.css')))
     art = '\n;'.join((source('model.js'), source('atlas.js')))
-    scripts = ('tokens', 'avenue', 'numbers', 'empire', 'studio')
+    scripts = ('tokens', 'regions', 'site-work', 'avenue', 'numbers', 'empire', 'studio')
     logic = '\n;'.join([art] + [source(name + '.js') for name in scripts])
     guide = (ROOT / 'docs/玩家旅程.html').read_text('utf8')
     return {

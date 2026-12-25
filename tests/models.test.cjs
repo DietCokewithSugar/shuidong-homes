@@ -22,29 +22,46 @@ function kit(){
  const doc={createElement:element,addEventListener(){},hidden:false};
  const win={devicePixelRatio:1,addEventListener(){}};
  return Function('document','window','token','cancelAnimationFrame',
-  ['model','atlas','avenue'].map(source).join('\n')+'\nreturn {Mini,Atlas,Avenue}'
+  ['model','atlas','regions','site-work','avenue'].map(source).join('\n')+'\nreturn {Mini,Atlas,Avenue}'
  )(doc,win,()=>'',()=>{})
 }
 
-test('六城十种房屋共用的近景与远景网格保持几何、配色和高度，地块底部不穿地',()=>{
+test('六城十房型各有独立造型，五阶翻新不穿地、不越界并保持原面数上限',()=>{
  const {Mini,Atlas}=kit();
  const sum=createHash('sha256');
- for(let c=0;c<6;c++)for(let t=0;t<10;t++)for(const lod of [false,true]){
-  const m=new Mini.Mesh();
-  const height=Atlas.build(m,t,c,lod);
-  const a=m.seal(),n=a.length/18;
-  assert.ok(height>0&&height<24);
-  assert.ok(Number.isInteger(n)&&n>0&&n<=(lod?700:2200),[c,t,lod,n].join('/'));
-  assert.ok(a.every(Number.isFinite));
-  for(let i=2;i<a.length;i+=6)assert.ok(a[i]>=-1e-6);
-  sum.update(new Float32Array([height,n])).update(a)
+ for(let t=0;t<10;t++)for(const lod of [false,true]){
+  const shapes=new Set();
+  for(let city=0;city<6;city++){
+   const stages=new Set();
+   for(let level=0;level<=5;level++){
+    const m=new Mini.Mesh(),height=Atlas.build(m,t,city,lod,level);
+    const a=m.seal(),n=a.length/18,id=[city,t,lod,level].join('/');
+    assert.ok(height>0&&height<24,id);
+    assert.ok(Number.isInteger(n)&&n>0&&n<=(lod?700:2200),id+' 面数 '+n);
+    assert.ok(a.every(Number.isFinite),id);
+    const xyz=new Float32Array(a.length/2);
+    for(let i=0;i<a.length;i+=6){
+     const x=a[i],y=a[i+1],z=a[i+2];
+     if(!(Math.abs(x)<=5&&Math.abs(y)<=5&&z>=0&&z<=height+.01))assert.fail(id+' 越界 '+[x,y,z]);
+     xyz[i/2]=x;xyz[i/2+1]=y;xyz[i/2+2]=z
+    }
+    // Exclude all RGB values. A palette swap cannot satisfy this assertion.
+    const shape=fingerprint(xyz);
+    stages.add(shape);
+    if(!level)shapes.add(shape);
+    sum.update(new Float32Array([height,n])).update(a)
+   }
+   assert.equal(stages.size,6,'翻新 '+[city,t,lod].join('/'))
+  }
+  assert.equal(shapes.size,6,'城市 '+[t,lod].join('/'))
  }
- assert.equal(sum.digest('hex'),'e80689cc4cd48d060c7506c71561f2d278a44dfa87d0bbeb52377a6e644b543f')
+ assert.equal(sum.digest('hex'),'bba01f338631cb29c82485b9181583694a1c473948ac08fbd7382818641e0616')
 });
 
-test('图鉴透明缩略图与中介肖像保留画面，重复调用复用贴图',()=>{
- const {Atlas}=kit(),sum=createHash('sha256');
- function capture(get,side){
+test('图鉴透明底，换城与装修后更新图像，八种中介肖像保持不变',()=>{
+ const {Atlas}=kit();
+ const houses=createHash('sha256'),portraits=createHash('sha256');
+ function capture(get,side,sum){
   const c=get();
   assert.equal(c,get());assert.equal(c.width,side);assert.equal(c.height,side);
   assert.equal(c.pixels[3],0);
@@ -53,13 +70,30 @@ test('图鉴透明缩略图与中介肖像保留画面，重复调用复用贴�
   sum.update(c.pixels);
   return fingerprint(c.pixels)
  }
+ const images=new Set();
  for(let city=0;city<6;city++){
-  const images=Array.from({length:10},(_,t)=>capture(()=>Atlas.house(t,city),384));
-  assert.equal(new Set(images).size,10)
+  for(let t=0;t<10;t++){
+   assert.equal(Atlas.house(t,city),Atlas.house(t,city,0));
+   for(const level of (t?[0,1,5]:[0,1,2,3,4,5])){
+    images.add(capture(()=>Atlas.house(t,city,level),384,houses))
+   }
+   assert.equal(Atlas.house(t,city,5),Atlas.house(t,city,900))
+  }
  }
- const people=Array.from({length:8},(_,t)=>capture(()=>Atlas.broker(t),288));
+ assert.equal(images.size,6*(6+9*3));
+ const people=Array.from({length:8},(_,t)=>capture(()=>Atlas.broker(t),288,portraits));
  assert.equal(new Set(people).size,8);
- assert.equal(sum.digest('hex'),'4bdabe63f731b5a7f0a0022f70e9693cd8cd7927811a169a225cf99fd1e86646')
+ assert.equal(portraits.digest('hex'),'a302f9d1954db32ab6fca1194814511743d196e197585692ac3cb3c423b9e9f5');
+ assert.equal(houses.digest('hex'),'e0ab58935fdf74ac0cc999fb1c92460f3f1a82953bda5b6c812c0dc3c1e7837c')
+});
+
+test('图鉴只保留最近使用的十二张房屋贴图',()=>{
+ const {Atlas}=kit(),first=Atlas.house(0,0),second=Atlas.house(1,0);
+ for(let i=2;i<12;i++)Atlas.house(i%10,Math.floor(i/10));
+ assert.equal(Atlas.house(0,0),first);
+ Atlas.house(0,0,1);
+ assert.equal(Atlas.house(0,0),first);
+ assert.notEqual(Atlas.house(1,0),second)
 });
 
 test('固定视角街景在六个城市拉远至封顶，超大持仓不增加绘制量，车辆和水光保留遮挡',()=>{
@@ -89,4 +123,65 @@ test('固定视角街景在六个城市拉远至封顶，超大持仓不增加�
   cities.add(full.image)
  }
  assert.equal(cities.size,6)
+});
+
+test('地图点选按可见房型定位，满城仍能找到每类代表建筑',()=>{
+ const {Avenue}=kit();
+ const root=Object.assign(element(),{clientWidth:390,clientHeight:450});
+ Avenue.init(root);
+ for(let city=0;city<6;city++){
+  const update=counts=>Avenue.update({city,counts,rates:counts,quiet:true});
+  update(Array(10).fill(0));assert.equal(Avenue.pick(195,225).t,0);
+  for(let t=0;t<10;t++){
+   update(Array.from({length:10},(_,i)=>+(i===t)));
+   const pin=Avenue.pick(195,225);
+   assert.equal(pin?.t,t,'city '+city+', type '+t);
+   assert.equal(pin.slot,0);assert.ok(pin.mesh.length>0)
+  }
+  update(Array(10).fill(40));
+  const visible=new Set();
+  for(let y=8;y<450;y+=13)for(let x=8;x<390;x+=13){
+   const hit=Avenue.pick(x,y);
+   if(hit)visible.add(hit.t)
+  }
+  assert.equal(visible.size,10,'city '+city)
+ }
+});
+
+test('首套真实施工、面板暂停、原地翻新、静音终态与满城复用',()=>{
+ const doc={createElement:element,addEventListener(){},hidden:false};
+ const win={devicePixelRatio:1,addEventListener(){}};
+ let frame=null,time=0;
+ const queue=cb=>{frame=cb;return 1},cancel=()=>frame=null;
+ const {Mini,Avenue,SiteWork}=Function('document','window','token','cancelAnimationFrame','requestAnimationFrame','setTimeout','clearTimeout',
+  ['model','atlas','regions','site-work','avenue'].map(source).join('\n')+'\nreturn {Mini,Avenue,SiteWork}'
+ )(doc,win,()=>'',cancel,queue,queue,cancel);
+ const root=Object.assign(element(),{clientWidth:320,clientHeight:320});
+ const draws=[],jobs=[],paint=Mini.paint,work=SiteWork.mesh;
+ Mini.paint=(canvas,data,view)=>{paint(canvas,data,view);draws.push(fingerprint(canvas.pixels))};
+ SiteWork.mesh=(j,p)=>{
+  const [mesh,beams]=work(j,p);
+  jobs.push({p,j,roof:mesh.reduce((z,a,i)=>i%6===2?Math.max(z,a):z,0),beams:beams.length});
+  return [mesh,beams]
+ };
+ const tick=steps=>{for(let i=0;i<steps;i++){time+=100;frame?.(time);frame?.(time)}};
+ const update=(n,level,extra={})=>{
+  const counts=Array.from({length:10},(_,i)=>i===0?n:0);
+  Avenue.update({city:1,counts,rates:counts,levels:[level,...Array(9).fill(0)],...extra})
+ };
+ Avenue.init(root);update(0,0);const empty=draws.at(-1);
+ update(1,0);tick(4);assert.ok(jobs[0].roof<.3&&jobs.at(-1).roof>1&&jobs.at(-1).beams);
+ const interrupted=jobs.at(-1).p;
+ update(1,0,{paused:true});tick(14);assert.equal(frame,null);
+ update(1,0);assert.equal(jobs.at(-1).p,interrupted);
+ tick(15);const built=draws.at(-1);assert.notEqual(empty,built);
+ update(1,1);tick(4);
+ assert.ok(jobs.at(-1).j.renovate&&jobs.at(-1).j.before&&jobs.at(-1).beams);
+ tick(15);assert.notEqual(draws.at(-1),built);
+ update(1,2,{quiet:true});const demo=jobs.length;tick(5);
+ assert.equal(jobs.length,demo);assert.equal(frame,null);
+ update(36,2);tick(15);const before=draws.length;
+ update(37,2);tick(15);assert.equal(draws.length,before);
+ assert.ok(jobs.at(-1).j.existing);
+ update(38,2,{quiet:true});assert.equal(frame,null)
 });
