@@ -6,7 +6,7 @@ const routes={
  rare:[1,1,1,1,4,4,4,4,0,0,0,0,2,2,2,2,3,3,3,3],
  mix:[0,3,1,0,0,0,1,3,3,3,1,1,2,2,2,2,4,4,4,4]
 };
-function play(s,delay=4){
+function play(s,delay=4,optional){
  const events=[],mark={},types=[],branches=[],target=E.goal(s);
  let last=0,longest=0;
  while(!E.award(s)){
@@ -23,7 +23,8 @@ function play(s,delay=4){
   const offer=(cost,gain,doIt,tag)=>{
    if(cost<=cash&&(!best||gain/cost>best.score))best={score:gain/cost,doIt,tag}
   };
-  if(E.opening(s)?.ready&&s.money<E.fees[city+1]&&E.rate(s)>0){
+  if(optional?.(s))done="local";
+  else if(E.opening(s)?.ready&&s.money<E.fees[city+1]&&E.rate(s)>0){
    done=''
   }else if(E.open(s,city+1)){
    s.city=city+1;branches[s.city]=[s.time];done='city';

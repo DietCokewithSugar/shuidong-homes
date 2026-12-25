@@ -3,7 +3,7 @@
 <iframe width="390" height="844" src="street-test.html?390"></iframe>
 <iframe width="360" height="640" src="street-test.html?360"></iframe>
 <iframe width="320" height="568" src="street-test.html?320"></iframe>
-<aside><button onclick="set('start')">开局</button><button onclick="set('agents')">中介</button><button onclick="set('skyline')">后期</button><button onclick="set('talents')">天赋</button><button onclick="set('away')">离线</button><button onclick="set('villa')">传世</button><button onclick="frames.forEach(f=>f.contentDocument.querySelector('#fold').click())">折叠</button><button onclick="set('districts')">分城</button><button onclick="run()">回归</button><p id="out">准备中</p></aside>
+<aside><button onclick="set('start')">开局</button><button onclick="set('agents')">中介</button><button onclick="set('skyline')">后期</button><button onclick="set('talents')">天赋</button><button onclick="set('away')">离线</button><button onclick="set('villa')">传世</button><button onclick="frames.forEach(f=>f.contentDocument.querySelector('#fold').click())">折叠</button><button onclick="set('districts')">分城</button><button onclick="set('five')">五城</button><button onclick="run()">回归</button><p id="out">准备中</p></aside>
 <script>
 const frames=Array.from(document.querySelectorAll('iframe')),out=document.querySelector('#out');
 const set=k=>frames.forEach(f=>f.contentWindow.scenario(k));
@@ -149,6 +149,30 @@ function run(){
    w.scenario('villa');check('villa');
    test(el('dialog').querySelectorAll('.tags span').length===3&&el('dialog').querySelector('.rentPrize'),'reveal');
    click('close');test(!el('rewards'),'skip');
+   const pilot=w.scenario('five');check('test district');
+   const biz=key=>click('biz:'+key);
+   const business=()=>{el('localBiz').click();check('local');biz('start')};
+   const move=c=>{click('close');click('cities');click('visit:'+c);business()};
+   const choose=(name,n)=>{
+    const sel=doc.querySelector('[data-pick="'+name+'"]');sel.value=n;sel.dispatchEvent(new w.Event('change'));check('choose '+name)
+   };
+   test(el('dialog').querySelector('[data-act="biz:start"]'),'direct preview');biz('start');biz('setup');choose('theme',2);biz('price:1');biz('fit:0');biz('improve:1');biz('improve:3');biz('back');biz('inn');
+   test(pilot.business.areas[1].inns.length===1,'open hotel');
+   biz('decor');
+   biz('price:3');biz('toggle');biz('toggle');biz('back');biz('back');biz('community');biz('route:0');
+   move(0);biz('match:0');biz('lease');biz('service:0');biz('haggle');biz('refer');biz('back');biz('back');biz('gear:0');
+   move(2);biz('bid:1');biz('fit:0');biz('improve:3');biz('improve:5');biz('improve:5');biz('back');
+   biz('unit:0:1');biz('unit:0:1');biz('unit:0:1');biz('sign');
+   test(pilot.business.areas[2].jobs.length===1,'sign contract');
+   move(3);biz('acquire:1');biz('remodel:1');biz('rent');biz('sell:0');biz('sold:0');
+   test(pilot.business.areas[3].deals.length===0,'trade');
+   move(4);choose('mode',1);choose('i',1);biz('develop');
+   click('close');w.inspectLot(0,0);check('worksite');
+   test(el('dialog').querySelector('[data-build-progress]'),'inspect development');
+   pilot.stamp-=102000;click('close');click('take');biz('main');biz('native');
+   biz('sellUnits:1');biz('deliver');biz('liquid:1');
+   test(pilot.business.areas[4].stock[1]===6,'allocate after delivery');
+   click('close');check('final map');
   }catch(e){err.add(frame.width+' '+String(e))}
  }
  out.textContent=(err.size?'失败 '+err.size+' '+[...err].slice(0,16).join(' • '):'通过')+' 共 '+num+' 个界面';

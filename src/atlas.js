@@ -34,11 +34,12 @@ const Atlas=(()=>{
  // At 384 px, 12 cached houses and eight 288 px portraits use at most 9.3 MiB of RGBA.
  const homes=new Map(),people=new Map();
  const stage=level=>max(0,min(5,Math.floor(level)));
- function house(t,c=0,level=0){
-  const key=t+c*10+stage(level)*60;
+ function house(t,c=0,level=0,tag=null){
+  const key=tag?[t,c,level,...tag].join('/'):t+c*10+stage(level)*60;
   let tile=homes.get(key);
   if(tile){homes.delete(key);homes.set(key,tile);return tile}
-  const m=new Mini.Mesh();build(m,t,c,false,level);
+  const m=new Mini.Mesh();
+  if(tag)Frontage.build(m,t,c,false,level,tag);else build(m,t,c,false,level);
   tile=thumbnail(m,384,t===9?.38:.56,t<2?.52:t<7?.46:.395);
   homes.set(key,tile);
   if(homes.size>12)homes.delete(homes.keys().next().value);
