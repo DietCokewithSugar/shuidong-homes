@@ -22,7 +22,7 @@ function kit(){
  const doc={createElement:element,addEventListener(){},hidden:false};
  const win={devicePixelRatio:1,addEventListener(){}};
  return Function('document','window','token','cancelAnimationFrame',
-  ['model','atlas','regions','site-work','avenue'].map(source).join('\n')+'\nreturn {Mini,Atlas,Avenue}'
+  ['model','venues','resorts','atlas','regions','site-work','avenue'].map(source).join('\n')+'\nreturn {Mini,Atlas,Avenue}'
  )(doc,win,()=>'',()=>{})
 }
 
@@ -55,7 +55,7 @@ test('六城十房型各有独立造型，五阶翻新不穿地、不越界并�
   }
   assert.equal(shapes.size,6,'城市 '+[t,lod].join('/'))
  }
- assert.equal(sum.digest('hex'),'bba01f338631cb29c82485b9181583694a1c473948ac08fbd7382818641e0616')
+ assert.equal(sum.digest('hex'),'9d5a6a1499f69bb8d2e9f856a665b596db3d9cfdc13958a408558e8f3ff2eb84')
 });
 
 test('图鉴透明底，换城与装修后更新图像，八种中介肖像保持不变',()=>{
@@ -84,7 +84,7 @@ test('图鉴透明底，换城与装修后更新图像，八种中介肖像保�
  const people=Array.from({length:8},(_,t)=>capture(()=>Atlas.broker(t),288,portraits));
  assert.equal(new Set(people).size,8);
  assert.equal(portraits.digest('hex'),'a302f9d1954db32ab6fca1194814511743d196e197585692ac3cb3c423b9e9f5');
- assert.equal(houses.digest('hex'),'e0ab58935fdf74ac0cc999fb1c92460f3f1a82953bda5b6c812c0dc3c1e7837c')
+ assert.equal(houses.digest('hex'),'12c71376f75a37cca00ff65db529a4d0eced1ee1375e8152f8e58a50dfb8cf55')
 });
 
 test('图鉴只保留最近使用的十二张房屋贴图',()=>{
@@ -148,13 +148,13 @@ test('地图点选按可见房型定位，满城仍能找到每类代表建筑',
  }
 });
 
-test('首套真实施工、面板暂停、原地翻新、静音终态与满城复用',()=>{
+test('首套真实施工、面板暂停、原地翻新、关闭特效终态与满城复用',()=>{
  const doc={createElement:element,addEventListener(){},hidden:false};
  const win={devicePixelRatio:1,addEventListener(){}};
  let frame=null,time=0;
  const queue=cb=>{frame=cb;return 1},cancel=()=>frame=null;
  const {Mini,Avenue,SiteWork}=Function('document','window','token','cancelAnimationFrame','requestAnimationFrame','setTimeout','clearTimeout',
-  ['model','atlas','regions','site-work','avenue'].map(source).join('\n')+'\nreturn {Mini,Avenue,SiteWork}'
+  ['model','venues','resorts','atlas','regions','site-work','avenue'].map(source).join('\n')+'\nreturn {Mini,Avenue,SiteWork}'
  )(doc,win,()=>'',cancel,queue,queue,cancel);
  const root=Object.assign(element(),{clientWidth:320,clientHeight:320});
  const draws=[],jobs=[],paint=Mini.paint,work=SiteWork.mesh;

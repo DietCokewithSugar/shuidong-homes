@@ -8,7 +8,7 @@ const SiteWork=(()=>{
  function mesh(job,p){
   const {pin,renovate,existing,after,before}=job,{x,y,h}=pin;
   const m=new Mini.Mesh(),box=m.box.bind(m);
-  m.locate(x,y);
+  m.locate(x,y,0,1,pin.a||0);
   const top=max(h,2.7);
   const lift=smooth((p-.035)/.69),level=.16+lift*(top+.22);
   const work=renovate||existing;

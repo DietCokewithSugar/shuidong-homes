@@ -40,3 +40,8 @@ test('CPU scan conversion matches the original barycentric projection at 12 angl
   let diff=0;for(let p=0;p<copy.length;p+=4)diff+=+(old[p]!==copy[p]);a.ok(diff<5,'pixel differences '+diff)
  }
 });
+
+test('交付页和正式包不暴露项目内部旅程或手册',()=>{
+ for(const file of ['src/studio.html','src/studio.js','build.py','tools/font.py'])
+  a.doesNotMatch(read(file),/玩家旅程|journey\.html|经营手册/)
+});

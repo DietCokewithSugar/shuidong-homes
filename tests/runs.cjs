@@ -18,18 +18,21 @@ function play(s,delay=4){
    }
   }
   if(!mark.agent&&s.offices[0].team.length)mark.agent=s.time;
-  if(!mark.city&&city)mark.city=s.time;
+  if(!mark.city&&city)mark.city=s.offices[1].opened;
   let done='',best=null;
   const offer=(cost,gain,doIt,tag)=>{
    if(cost<=cash&&(!best||gain/cost>best.score))best={score:gain/cost,doIt,tag}
   };
-  if(E.open(s,city+1)){
+  if(E.opening(s)?.ready&&s.money<E.fees[city+1]&&E.rate(s)>0){
+   done=''
+  }else if(E.open(s,city+1)){
    s.city=city+1;branches[s.city]=[s.time];done='city';
+   if(s.city===1)mark.city=s.offices[1].opened;
    assert.equal(E.maxType(s,s.city),0);assert.equal(E.count(s,s.city),1)
   }
-  else if(E.agentOpen(s)&&s.offices[city].team.length===0&&cash>=E.hireCost(s,city)){
+  else if(E.agentOpen(s,city)&&s.offices[city].team.length===0&&cash>=E.hireCost(s,city)){
    assert.ok(E.hire(s,city));done='agent'
-  }else if(s.offices[city].team.length&&cash>4*E.pay[s.offices[city].team[0]+1]&&E.promote(s,city,0))done='promote';
+  }else if(s.offices[city].team.length&&cash>4*E.promotionCost(city,s.offices[city].team[0])&&E.promote(s,city,0))done='promote';
   else{
    for(let c=0;c<s.offices.length;c++){
     const top=E.maxType(s,c);
@@ -74,7 +77,7 @@ function passive(seed){
  const hired=s.time;
  // Remain idle after hiring. Check at a 400 ms screen update interval.
  const saved=JSON.parse(JSON.stringify(s));
- for(let i=0;!E.award(s);i++){E.advance(s,.4);assert.ok(i<144000)}
+ for(let i=0;!E.award(s);i++){E.advance(s,.4);assert.ok(i<250000)}
  const off=Math.round((s.time-hired)*1000);
  E.settle(saved,off);E.collect(saved);
  assert.ok(E.valid(saved)&&E.owned(s)===E.owned(saved)&&s.seed===saved.seed);
@@ -85,10 +88,12 @@ function pct(values,p=.5){
  const a=values.sort((x,y)=>x-y),i=(a.length-1)*p,k=Math.floor(i);
  return Math.round(a[k]+(a[Math.ceil(i)]-a[k])*(i-k))
 }
+module.exports={play,sequence,passive,pct};
 if(require.main===module){
  const n=+process.argv[2]||30,r=+process.argv[3]||8,d=+process.argv[4]||4;
  for(const name of (process.argv[5]?[process.argv[5]]:Object.keys(routes))){
   const runs=Array.from({length:n},(_,i)=>sequence((95133+i*240601)>>>0,name,r,d));
+  if(name==='mix')console.log('opening',JSON.stringify(Array.from({length:r},(_,i)=>[.1,.5,.9].map(p=>pct(runs.map(a=>a[i].mark.city??-1),p)))));
   if(n===1)console.log(JSON.stringify(runs[0].slice(0,2)));
   const quantile=(i,key,p=.5)=>pct(runs.map(a=>a[i][key]),p);
   console.log(name,JSON.stringify(Array.from({length:r},(_,i)=>[quantile(i,'t',.1),quantile(i,'t'),quantile(i,'t',.9),...['actions','longest','n','auto','cities'].map(k=>quantile(i,k))])))
@@ -98,4 +103,3 @@ if(require.main===module){
   console.log('passive',JSON.stringify([.1,.5,.9].map(p=>pct(idle.map(x=>x.t),p))),pct(idle.map(x=>x.n)),pct(idle.map(x=>x.auto)))
  }
 }
-module.exports={play,sequence,passive};

@@ -1,4 +1,4 @@
-"""Bundle the game and player guide as two standalone, offline-capable pages."""
+"""Bundle the standalone game. Design documentation stays in the repository."""
 import argparse
 import zipfile
 from pathlib import Path
@@ -13,13 +13,11 @@ def source(name):
 def pages():
     font = (ROOT / 'art/shuidong.css').read_text('utf8')
     style = '\n'.join((font, source('numbers.css'), source('studio.css')))
-    art = '\n;'.join((source('model.js'), source('atlas.js')))
+    art = '\n;'.join((source('model.js'), source('venues.js'), source('resorts.js'), source('atlas.js')))
     scripts = ('tokens', 'regions', 'site-work', 'avenue', 'numbers', 'empire', 'studio')
     logic = '\n;'.join([art] + [source(name + '.js') for name in scripts])
-    guide = (ROOT / 'docs/玩家旅程.html').read_text('utf8')
     return {
         'index.html': source('studio.html').replace('<!--STYLE-->', style).replace('<!--LOGIC-->', logic),
-        'journey.html': guide.replace('<!--STYLE-->', font).replace('<!--ART-->', art),
     }
 
 

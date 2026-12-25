@@ -42,13 +42,13 @@ const Avenue=(()=>{
  }
  // Each visible type has a shared local mesh, used for rendering and picking.
  const parcels=new Map(),parks=new Map();
- function parcel(t,city,lod,level){
-  const id=[city,t,+lod,min(5,level)].join('/');
+ function parcel(t,city,lod,level,a){
+  const id=[city,t,+lod,min(5,level),a].join('/');
   if(!parcels.has(id)){
    const m=new Mini.Mesh(),k=t===9?.85:1;
-   m.locate(0,0,.073,k);const h=Atlas.build(m,t,city,lod,level);
+   m.locate(0,0,.073,k,a);const h=Atlas.build(m,t,city,lod,level);
    parcels.set(id,{h:h*k,mesh:m.seal()});
-   if(parcels.size>24)parcels.delete(parcels.keys().next().value)
+   if(parcels.size>42)parcels.delete(parcels.keys().next().value)
   }
   return parcels.get(id)
  }
@@ -78,8 +78,8 @@ const Avenue=(()=>{
   const m=new Mini.Mesh(),pins=[],parts=[];
   let fresh,size=base.length;
   for(let i=0;i<sites.length;i++){
-   const {x,y}=sites[i],t=types[i];
-   if(t==null&&(x*x+y*y)>1350&&types.length<8)continue;
+   const {x,y,a=0}=sites[i],t=types[i];
+   if(t==null&&(x*x+y*y)>1350&&types.length<3)continue;
    if(i>0&&t==null){
     if(!parks.has(i)){
      const park=new Mini.Mesh();meadow(park,city,x,y,i);parks.set(i,park.seal())
@@ -87,24 +87,13 @@ const Avenue=(()=>{
     const mesh=parks.get(i);
     parts.push({mesh,x:0,y:0});size+=mesh.length;continue
    }
-   if(city===5&&(x>42||y>38||y<-44)){
-    // A deck, railing posts and a path to shore for each occupied water lot.
-    const c='b7784a';
-    m.box(x,y,-.34,11.3,11.3,.38,'e1a969');
-    for(const a of [-1,1])for(const k of [-1,1])
-     m.box(x+a*5.32,y+k*5.32,-1.39,.32,.32,1.92,c);
-    if(x>42)m.box((44+x)/2,y,-.28,x-44,2.1,.31,c);
-    if(y>38||y<-44){
-     const shore=y>38?36:-42;
-     m.box(x,(shore+y)/2,-.28,2.1,Math.abs(shore-y),.31,c)
-    }
-   }
    if(t==null){
     lot(m,x,y);pins.push({t:0,x,y,h:1,slot:i});continue
    }
-   m.box(x+.26,y-.24,.05,10.26,10.21,0,['93ac6d','789e54','beced6','8cb19a','909853','d7ae65'][city]);
-   const {h,mesh}=parcel(t,city,types.length>5,levels[t]);
-   pins.push({t,x,y,h,slot:i,mesh});
+   m.locate(x,y,0,1,a);
+   m.box(.26,-.24,.05,10.26,10.21,0,['93ac6d','789e54','beced6','8cb19a','909853','26afaa'][city]);
+   const {h,mesh}=parcel(t,city,types.length>5,levels[t],a);
+   pins.push({t,x,y,h,a,slot:i,mesh});
    if(i===arriving){
     fresh=new Float32Array(mesh.length);offset(fresh,0,mesh,x,y)
    }else{parts.push({mesh,x,y});size+=mesh.length}
@@ -237,7 +226,8 @@ const Avenue=(()=>{
     nearest=pin;dist=d
    }
    // Entirely inside a lot's ground footprint, even if it was tapped in its garden.
-   if(Math.abs(a*C+b*S/Q)<5.1&&Math.abs(-a*S+b*C/Q)<5.1)nearest=pin;
+   const u0=a*C+b*S/Q,v0=-a*S+b*C/Q,rc=cos(pin.a||0),rs=sin(pin.a||0);
+   if(Math.abs(u0*rc+v0*rs)<5.1&&Math.abs(v0*rc-u0*rs)<5.1)nearest=pin;
    if(!mesh||Math.abs(a)>8||b>5.9||b< -h*P-6)continue;
    const p=new Float32Array(9);
    for(let i=0;i<mesh.length;i+=18){

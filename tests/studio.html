@@ -78,7 +78,10 @@ function run(){
    test(el('dialog').querySelector('[data-act="renovate:0"]').disabled,'locked upgrade');
    click('buy:0:1');click('buy:0:1');
    test(s.offices[0].h[0].n===3,'buy');
-   s.money=22000;s.earned=19000;
+   s.money=6e6;s.earned=3e6;s.time=650;
+   click('cities');
+   test(el('dialog').querySelector('[data-clock]').textContent.includes('还需')&&el('dialog').querySelector('[data-wait]').textContent.includes('惠州收租')&&!el('dialog').querySelector('[data-act="open:1"]'),'gate');
+   click('close');s.earned=6e6;s.time=1250;
    click('tab:agents');click('hire');click('budget');
    el('budget').value=45;el('target').value=1;el('reserve').value=120;click('apply');
    test(s.reserve===120&&s.offices[0].budget===45&&s.offices[0].target===1,'budget');
@@ -87,10 +90,11 @@ function run(){
    tap();click('renovate:0');test(s.offices[0].h[0].lv===1,'level');
    test(el('goalTitle').textContent==='成都分公司','city goal');
    fold();el('mission').click();check('cities shortcut');click('open:1');test(s.city===1&&el('list').offsetHeight,'city');test(s.offices[1].h[0].n===1&&el('list').querySelectorAll('.homeRow').length===1,'city starter');
-   s.stamp-=4500;
+   test(!el('tabs').querySelector('[data-act="tab:agents"]'),'local hire lock');
+   s.offices[1].earned=8e4;s.stamp=Date.now();
    click('house:0');click('close');test(el('list').querySelectorAll('.homeRow').length>=2,'local tier');
    click('tab:cities');click('visit:0');
-   click('tab:album');click('odds');click('close');click('settings');click('help');click('close');
+   click('tab:album');click('odds');click('close');click('settings');test(!el('dialog').querySelector('a')&&!el('dialog').textContent.includes('玩家旅程'),'no dev guide');click('close');
    const late=w.scenario('skyline');check('late');
    const view=()=>el('world').offsetHeight*el('world').offsetWidth;
    const top=el('mission').getBoundingClientRect().top,area=view();el('list').scrollTop=165;
@@ -108,6 +112,14 @@ function run(){
     click('cities');click('visit:'+i);
     test(el('location').textContent.includes(['','成都','北京','上海','曼哈顿','马尔代夫'][i]),'city title');
     tap();click('renovate:0');test(district.offices[i].h[0].lv===1,'local renovate');tap();click('buy:0:1');test(district.offices[i].h[0].n===6,'local buy')
+   }
+   const trip=w.scenario('tour');check('all types');
+   for(let i=0;i<6;i++){
+    click('cities');click('visit:'+i);
+    const local=['巽寮湾别墅','九宫格火锅','三进大宅','驴牌包店','金牛交易所','星海水宫'][i];
+    test(el('list').textContent.includes(local),'local property '+i);
+    click('tab:album');test(el('list').textContent.includes(local),'local album '+i);
+    click('card:'+(10*i+4));test(el('dialog').textContent.includes(['荔枝大平层','炭火烧烤','相声茶楼','驴牌包店','熬夜投行','滑梯别墅'][i]),'local card '+i);click('close');
    }
    w.scenario('talents');check('tree');click('node:0:0');click('node:0:1');click('node:3:0');
    click('prepare');click('tree:3');click('prepare');click('planAuto:0');click('rebirth');

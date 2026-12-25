@@ -11,3 +11,8 @@ __pycache__/
 .DS_Store
 /work/qa/
 *.save.json
+
+# Keep private design exports out of public source, including older HTML handbooks.
+/docs/*.html
+*玩家旅程*
+journey.html
