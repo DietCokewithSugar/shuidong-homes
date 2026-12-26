@@ -74,6 +74,7 @@ const Empire=(()=>{
   if(!album[id]||album[id].power<k.power)album[id]=k
  }
  function migrate(s){
+  if(s.business?.v===1)B.lodge.migrate(s);
   if(s.version===17)return s;
   const pages=[];
   for(const card of s.album)remember(pages,card);
@@ -251,7 +252,7 @@ const Empire=(()=>{
    if(auto(2))for(let i=0;i<o.team.length;i++)if(ok(promotionCost(c,o.team[i])))promote(s,c,i)
   }
  }
- function advance(s,seconds){
+ function advance(s,seconds,report){
   if(!Number.isFinite(seconds)||seconds<=0)return;
   migrate(s);
   if(s.offices.length===1)s.offices[0].earned=s.earned;
@@ -284,7 +285,7 @@ const Empire=(()=>{
      for(let i=0;i<o.team.length;i++)o.cycles[i]=Math.min(1,(o.cycles[i]||0)+n/period(s,o.team[i]))
     }
    }
-   if(trading&&B.advance(s,s.time-n)||threshold!==null)rates=null;
+   if(trading&&B.advance(s,s.time-n,report)||threshold!==null)rates=null;
    s.frac+=n;
    if(s.frac>=1-1e-8){
     s.frac=Math.max(0,s.frac-Math.floor(s.frac+1e-8));
@@ -302,10 +303,12 @@ const Empire=(()=>{
   if(!Number.isFinite(now)||now<=s.stamp)return;
   const away=(now-s.stamp)/1000,seconds=Math.min(57600,away);
   const before=s.money,earned=s.earned,auto=s.automatic;
-  s.stamp=now;advance(s,seconds);
+  const report=away>=60&&s.business?s.gift?.inns||{}:null;
+  s.stamp=now;advance(s,seconds,report);
   const change=s.money-before,gross=Math.max(0,change,s.earned-earned);
   if(away>=60&&gross>0){
    const e=s.gift??={away:0,seconds:0,amount:0,gross:0,cost:0,orders:0};
+   if(report&&Object.keys(report).length)e.inns=report;
    const held=Math.max(0,change);s.money-=held;
    e.away+=away;e.seconds+=seconds;e.amount+=held;e.gross+=gross;e.cost+=Math.max(0,gross-change);e.orders+=s.automatic-auto;
    return e

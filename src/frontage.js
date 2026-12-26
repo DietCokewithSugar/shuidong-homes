@@ -1,7 +1,7 @@
 // Shared, Z-up add-ons for a selected lot. The decoration is part of its
 // pickable mesh and uses the same scale, rotation and depth test as the house.
 const Frontage=(()=>{
- const colors=['bc5338','3988ac','32765a','79569f','da9055'];
+ const colors=['bc5338','3988ac','32765a','79569f','da9055','287c87'];
  const pine='475c51',cream='ffefc4',amber='ffc051',dark='623f35',red='ef5738';
  function guest(m,x,y,shade){
   m.disk(x,y,.26,.41,.26,'887761',6);
@@ -24,6 +24,8 @@ const Frontage=(()=>{
   m.box(3.24,4.28,2.88,1.31,.23,1.34,shade);
   m.box(3.24,4.42,3.26,.81,.08,.47,cream);
   if(theme===2)for(const x of [2.84,3.64])m.box(x,4.3,4.04,.36,.28,.42,'2a3236');
+  if(stars>=2)m.box(3.24,4.44,3.78,1.11,.09,.12,amber);
+  if(stars>=4)m.box(3.24,4.44,2.98,1.11,.09,.12,amber);
   if(stars>=3){
    for(const x of [-2.24,1.58])m.box(x,4.28,.25,.13,.14,2.48,dark);
    if(lod)m.box(-.33,3.95,2.68,4.3,1.47,.29,shade);
@@ -67,9 +69,9 @@ const Frontage=(()=>{
   return site?8.8:roof+(i===4?3.25:0)
  }
  // A market cart becomes a timber guesthouse with the original food counter
- // retained at street level. The five themes carry their own roof ornament.
+ // retained at street level. The six themes carry their own roof ornament.
  function courtyard(m,t,theme,stars,lod,level){
-  const wood='93522e',slate='465161',wall=['f8d199','fff0da','f6f4dc','b7bcdb','ffe5c4'][theme];
+  const wood='93522e',slate='465161',wall=['f8d199','fff0da','f6f4dc','b7bcdb','ffe5c4','f6dcae'][theme];
   const hue=colors[theme],lit=stars===5||level?'ffca69':'7bbcbe';
   m.box(0,0,0,9.94,9.94,.32,'d8b681');
   m.box(-.45,-.78,.32,7.42,6.54,.28,'bd8055');
@@ -107,6 +109,8 @@ const Frontage=(()=>{
    m.leaf(-.45,-.25,7.94,1.54,2.44,'fffcf1',10);
    for(const i of [-1,1])m.leaf(-.45+.63*i,.93,8.75,.39,.69,'25303a',7);
    m.box(-.45,1.16,8.72,.29,.25,.2,'25303a')
+  }else if(theme===5){
+   for(let j=-2;j<=2;j++)m.box(-.45+j*.61,1.56,7.41,.39,.36,j%2?.82:1.42,amber)
   }else if(theme===0||theme===3){
    for(const x of [-2.97,2.07])lantern(m,x,2.19,5.85)
   }else m.box(-.5,.4,7.87,2.85,1.34,.25,theme===1?'9ee9ec':amber);

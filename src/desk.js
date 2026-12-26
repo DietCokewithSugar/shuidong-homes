@@ -1,6 +1,6 @@
 // City scenes use the real wallet and a temporary selection until the explicit action.
 function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,ico,fmt,money,price,tick,span,track,stat,art,quiet}){
- const E=Empire,B=E.business,G=createGuide(E),icons=['key','home','manage','wealth','city'];
+ const E=Empire,B=E.business,L=B.lodge,G=createGuide(E),icons=['key','home','manage','wealth','city'];
  const $=id=>document.getElementById(id),btn=(key,text,style='plain',off=false)=>act('biz:'+key,text,style,off);
  const pay=(key,label,v,sub='')=>priceBtn('biz:'+key,label,v,sub);
  const gameName=c=>c===4?'纽约':E.cities[c];
@@ -83,7 +83,7 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
   if(bar&&d.project)bar.style.width=Math.max(0,Math.min(100,100*(1-(d.project.end-s.time)/d.project.seconds)))+'%'
  }
  function revision(){
-  return [c,B.month(s),['deal','sell','buyers','remodel'].includes(route)?d?.deals.map(a=>Math.floor((s.time-a.at+.000001)/30)).join(','):'',E.maxType(s,c),E.count(s,c),B.level(s,c),d?.jobs.length,
+  return [c,route==='room'&&nights(roomById())>=40,d?.innStart!=null&&['room','theme','history','pricing','changeMode','hotel','setup','fit','main'].includes(route)?L.clock(s,c).m:B.month(s),['deal','sell','buyers','remodel'].includes(route)?d?.deals.map(a=>Math.floor((s.time-a.at+.000001)/30)).join(','):'',E.maxType(s,c),E.count(s,c),B.level(s,c),d?.jobs.length,
    d?.project&&s.time>=d.project.end,d?.referral>s.time,s.offices.length,s.offices[c].h.map(h=>h?.lv)].join('/')
  }
  function show(title,body,foot='',stay=false){
@@ -113,6 +113,7 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
   path=[];route='main';draft={};
   if(key==='continue'&&r.started){follow();return}
   if(key==='fit')jump('fit',{t});
+  else if(key==='hotel'&&B.available(s,c,1))jump('hotel');
   else if(key==='build'&&B.available(s,c,4))jump('build');
   else render()
  }
@@ -122,7 +123,7 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
  }
  function render(stay=false){
   reset();
-  const views={main,how,hub,fit,community,neighbors,match,leaseReview,recommend,hotel,setup,theme,pricing,room,changeMode,
+  const views={main,how,hub,fit,community,neighbors,match,leaseReview,recommend,hotel,setup,theme,pricing,room,changeMode,practice,history,
    contracts,allocate,contract,relationships,market,inspect,deal,remodel,buyers,sell,build,funding,blueprint,stock,result};
   views[route](stay)
  }
@@ -149,17 +150,19 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
  }
  function main(stay){
   if(r.started){hub(stay);return}
-  let body=lesson();
+  let body=(c===1?sampleLink():'')+lesson();
   if(trial())body+='<div class="trialNote">'+ico('city',22)+'五城已开 · 刷新重置'+act('cities','换城市','plain')+'</div>';
   show(gameName(c)+' · '+B.titles[c],body,mainBtn('start',G.first[c],'第一步 · 免费查看'),stay)
  }
  function how(stay){
-  show(gameName(c)+' · 怎么玩',lesson(),mainBtn('continue','继续经营'),stay)
+  show(gameName(c)+' · 怎么玩',lesson()+(c===1?sampleLink():''),mainBtn('continue','继续经营'),stay)
  }
+ const homeLink=()=>act('visit:0:home',row(ico('home',29),'邱姨来信 · 回惠州看房','跨城民宿已解锁，看看旧房能开哪种店。',ico('next',18)),'ticket');
  function hub(stay){
   const lv=B.level(s,c),m=G.task(s,c),done=B.mastered(s,c);
   const award=done?G.rewards[c]:G.aims[c];
   let body=hero(c===1?building(1,0,2,5):c===4?building(c,10):prop(c,0),m.title,award,pill('Lv.'+lv+' · '+m.hint));
+  if(c===1&&done)body+=homeLink();
   if(!done)body+=track(m.n,m.total);
   if(!done&&m.view!==G.views[c])body+=btn('continue',ico('key',22)+'继续 · '+m.title,'green');
   body+=duo(btn('how',ico('album',24)+'怎么玩','ticket'),btn('fit:'+B.types(s,c)[0],ico('hammer',22)+'配套装修','ticket'));
@@ -199,12 +202,12 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
   const items=target||B.axes.map((_,i)=>[i,100]);
   let body=(target?brief(getUnit(t),'这笔费用会改善本城所有同类房。','hammer'):select('房型','t',types.map(k=>[k,getUnit(k)]),t))+
    '<div class="radarPair">'+prop(c,t)+radar(s,c,t,items.map(([i])=>i))+'</div>';
-  if(!target)body+=tiny('只改本城同一房型。每次提高 12 点，最高 100。');
+  if(!target)body+=tiny('只改本城同一房型。每次提高 '+B.fitStep(c)+' 点，最高 100。');
   body+=items.map(([i,limit])=>{
    const v=values[i],pass=v>=limit;
-   const status=pass?'已达到要求':target?'还差 '+(limit-v)+' 点':'可升至 '+Math.min(100,v+12);
+   const status=pass?'已达到要求':target?'还差 '+(limit-v)+' 点':'可升至 '+Math.min(100,v+B.fitStep(c));
    return box(row('',B.axes[i]+' '+v+' / '+limit,status,pass?ico('check',28):
-    pay('improve:'+i,B.upgrades[i],B.fitCost(s,c,t,i),'升至 '+Math.min(100,v+12))))
+    pay('improve:'+i,B.upgrades[i],B.fitCost(s,c,t,i),'升至 '+Math.min(100,v+B.fitStep(c)))))
   }).join('');
   const met=target&&items.every(([i,limit])=>values[i]>=limit);
   show('配套装修',body,met?mainBtn('back','达标，继续'):'',stay)
@@ -257,108 +260,200 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
   show('街坊推荐',body,a.wait?btn('',until(d.referral)+' 后再来','plain',true):pay('refer','拿下',a.price),stay)
  }
  function season(){
-  return '<div class="ribbon '+(B.season(s)?'hot':'')+'">'+ico(B.season(s)?'spark':'clock',20)+(B.season(s)?'旺季 · 游客涌入':'淡季 · 错峰出游')+'<b>'+untilNext(s,60)+' 换季</b></div>'
+  if(d.innStart==null)return tip('首店从平季起步。每月 10 秒，两个月换季。','clock');
+  const n=L.clock(s,c);
+  return '<div class="ribbon '+(n.season===2?'hot':'')+'">'+ico(n.season===2?'spark':'clock',20)+L.seasons[n.season]+' · 第 '+(n.m%2+1)+' 月<b>'+until(n.next)+' 后到'+L.seasons[L.cycle[(n.period+1)%4]]+'</b></div>'
  }
+ const sampleLink=()=>link('practice',ico('key',30),'邱姨 · 茶铺楼上的第一单','帮乐队挑隔音、定房价 · 免费试营业');
+ function rates(q,picked,action){
+  return '<div class="tariffs">'+q.options.map((o,i)=>act('biz:'+action+':'+i,
+   '<span><b>'+B.prices[i]+'</b>'+tiny('¥'+tick(o.nightly)+'/晚')+'</span><span>'+o.nights+' 晚'+tiny('每月入住')+'</span><span><b>'+(o.loss?'亏损':cash(o.net))+'</b>'+tiny('月净租')+'</span>',
+   'ticket'+(i===picked?' chosen':''),o.loss,'aria-pressed="'+(i===picked)+'"')).join('')+'</div>'
+ }
+ function practice(stay){
+  const step=draft.stage||0,q=L.quote(1200,3,step===2?0:1,false,step===2?-1:5);
+  let body=hero(building(1,0,5,step||draft.fit===5?3:2),'茶铺楼上 · 静音录音房',
+   step===2?'乐队走了，淡季来了。还卖原来的价吗？':'阿川带乐队来录音，想在玉林路找间安静的房。',pill('试营业 · '+(step+1)+'/3')),foot='';
+  if(step===0){
+   body+=brief('邱姨说，楼下茶客摆龙门阵，楼上听得清','乐队要静谧 73、舒适 60。房间现在静谧 56、舒适 62。')+
+    duo(choice('sampleFit:1',draft.fit===1,'','换床品','舒适 +17'),choice('sampleFit:5',draft.fit===5,'','装隔音窗','静谧 +17'));
+   if(draft.fit!=null)body+=tip(draft.fit===5?'静谧 73，舒适 62。两项都达标，三星开业！':'床更软了，楼下的声音还是听得见。试试隔音窗。');
+   if(draft.fit===5)foot=mainBtn('practice:1','帮邱姨定价')
+  }else{
+   const i=draft.pick;
+   body+=tip(step===1?'平季录音周，精品价多订 3 晚。选一档看看能赚多少。':'淡季没有包场。长租每月能收 ¥1200。')+rates(q,i,'samplePrice');
+   if(i!=null){
+    const o=q.options[i];
+    body+=stat('流水 '+cash(o.gross),'月净租 '+cash(o.net))+tiny('扣经营费 '+cash(o.fee)+' 和固定成本 ¥2000。')+
+     brief(i===q.best?'这一档赚得最多':'换'+B.prices[q.best]+'价可多赚 '+cash(q.options[q.best].net-o.net),
+      step===1?'精品价虽然少住几晚，录音周的包场让它赚到 ¥1600。':'亲民价能卖出 23 晚，保住 ¥944。精品价刚好抵成本。');
+    foot=step===1?mainBtn('practice:2','换到淡季再试一次'):mainBtn(r.started?'main':'start',r.started?'回经营主页':'挑自己的房')
+   }
+  }
+  show('邱姨的委托',body+tiny('只算样板账，不扣钱、不占房。'),foot,stay)
+ }
+ const roomById=()=>d.inns.find(a=>a.id===draft.id);
  function hotel(stay){
-  const count=d.inns.filter(a=>a.on).length;
-  let body=season();
+  let body=season(),good=0;
   if(!d.inns.length)body+=brief('把一套长租房改成民宿','选房、定主题、定价后再付开业费。','home');
   else{
-   body+=stat(B.street(s,c).festival?'旅游街区已点亮':'三家三星店点亮街区',count+' 家营业');
-   for(const a of d.inns){
-    const v=B.innInfo(s,c,a);
-    body+=link('room:'+a.id,building(c,a.t,a.theme,v.stars),v.name+' · '+a.id+' 号',star(v.stars)+
-     (a.on?per(v.profit)+'<br>'+nextStar(a,v):'已改回长租'))
+   if(c===1){
+    const o=d.offer;
+    if(o&&o.period>L.clock(s,c).period)body+=brief(L.offers[o.theme][0],o.id?'已订 '+o.id+' 号店':'下个平季包场，选一家'+B.themes[o.theme][0]+'接单。');
+    body+=btn('automatic','自动接单 · '+(d.autoOrder?'开':'关')+tiny('旺季开始时，选增收最多的一家店'),'tool')
    }
+   const rows=d.inns.map(a=>{
+    const v=L.info(s,c,a);
+    if(a.on&&v.stars>=3)good++;
+    return link('room:'+a.id,building(c,a.t,a.theme,v.stars),v.name+' · '+a.id+' 号',star(v.stars)+
+     (a.on?per(v.profit)+'<br>'+(d.offer?.theme===a.theme&&!d.offer.id?'查看包场单':nextStar(a,v)):'已改回长租'))
+   });
+   body+=stat(good>=3?'旅游街区已点亮':'三星店点亮街区',good+' / 3 家')+rows.join('')
   }
   const free=B.types(s,c).some(t=>B.spare(s,c,t)>0);
   show('我的民宿',body,free?mainBtn('setup','选房开新店'):btn('more','去找空房','green'),stay)
  }
- const themeReq=i=>B.themes[i].slice(1,3).map(k=>[k,70]);
- const stylesFor=()=>B.themes.slice(0,c===1&&B.level(s,1)<3?4:5);
+ const themeReq=i=>L.requirements(s,c,i);
  function matches(t){
-  return stylesFor().map(([name,,,group],theme)=>({theme,name,group,stars:B.innInfo(s,c,{t,theme,price:3}).stars}))
-   .sort((a,b)=>b.stars-a.stars)
+  const attrs=B.specs(s,c,t);
+  return B.themes.map(([name,,,group],theme)=>{
+   const req=themeReq(theme),stars=1+req.filter(([k,n])=>attrs[k]>=n).length;
+   return {theme,name,group,stars}
+  }).filter(a=>a.theme!==4||c!==1||r.best).sort((a,b)=>b.stars-a.stars)
  }
  function setup(stay){
   const free=B.types(s,c).filter(t=>B.spare(s,c,t)>0);
   if(!free.length){
    show('需要一套可用的房',tip('先去找房，或者等企业订单到期还房。'),btn('more','去找房','gold'),stay);return
   }
-  if(!free.includes(draft.t))draft.t=free[0];
+  const list=free.map(t=>({t,...matches(t)[0]})).sort((a,b)=>b.stars-a.stars);
+  if(!free.includes(draft.t))draft.t=list[0].t;
   const t=draft.t;
-  const body=brief('挑一套适合开店的房','右侧是最匹配的主题。星级越高，越容易住满。','home')+
-   free.map(k=>{
-    const v=matches(k)[0];
-    return choice('pick:'+k,k===t,prop(c,k),getUnit(k),'长租 '+money(rent(k))+'/秒 · '+B.spare(s,c,k)+' 套可用',
-     '<div class="rightNote">'+tiny(v.name)+'<b>'+v.stars+' 星开业</b></div>')
+  const body=brief('挑一套适合开店的房','按主题匹配度排序。显示按季定价的月均增收，不含包场。','home')+
+   list.map(({t:k,theme,name,stars})=>{
+    const base=rent(k)*10,v=L.forecast(s,c,{t:k,theme,price:3},0,base,0);
+    return choice('pick:'+k,k===t,prop(c,k),getUnit(k),'长租 '+cash(base)+'/月 · '+B.spare(s,c,k)+' 套可用'+tiny('开业 '+price(B.innCost(s,c,k))),
+     '<div class="rightNote">'+tiny(name+' · '+stars+' 星')+'<b>'+signed(v.avg)+'/月</b></div>')
    }).join('');
   show('选一套房',current(1,0,body),mainBtn('theme','为这套房选主题',getUnit(t)+' · 开业费 '+price(B.innCost(s,c,t))),stay)
  }
  function theme(stay){
-  const t=draft.t,list=matches(t);
+  const t=draft.t,list=matches(t),a=roomById();
   if(draft.theme==null)draft.theme=list[0].theme;
   const i=draft.theme,req=themeReq(i),miss=shortfall(t,req),chosen=list.find(x=>x.theme===i);
-  let body=brief(getUnit(t)+' · '+chosen.stars+' 星开业','每满足一项条件就多一颗星。三星起能收好评。','star')+
-   '<div class="radarPair">'+building(c,t,i,chosen.stars)+radar(s,c,t,req.map(([k])=>k))+'</div>'+checks(t,req);
+  const v=a?{...a,...(a.theme===i?a:a.memory[i]||{nights:0,seasons:0}),theme:i,held:null}:null;
+  const stars=a?L.rating(s,c,v):chosen.stars;
+  let body=brief(getUnit(t)+' · '+stars+' 星',a?'下季换主题。布置保留，各主题分别累计房晚。':'每满足一项多一颗星。三星起可接包场单。','star')+
+   '<div class="radarPair">'+building(c,t,i,stars)+radar(s,c,t,req.map(([k])=>k))+'</div>'+checks(t,req);
   if(miss)body+=btn('fit:'+t,ico('hammer',23)+'先装修 · '+miss,'plain');
   body+='<div class="themeTiles">'+list.map(a=>act('biz:style:'+a.theme,
     '<b>'+a.name+'</b>'+tiny(a.group+' · '+a.stars+' 星')+(a.theme===i?ico('check',18):''),'ticket'+(i===a.theme?' chosen':''),false,'aria-pressed="'+(i===a.theme)+'"')).join('')+'</div>';
-  show('想招待哪种游客？',current(1,1,body),mainBtn('pricing','给'+chosen.name+'定价'),stay)
+  if(c===1)body+=tiny('特色订单 · '+L.offers[i][0]+'，'+B.prices[L.offers[i][1]]+'价多住 '+L.offers[i][2]+' 晚。');
+  show('想招待哪种游客？',a?body:current(1,1,body),a?mainBtn('retheme','下季用'+chosen.name,'已有 '+Math.floor(v.nights)+' 晚口碑'):mainBtn('pricing','给'+chosen.name+'定价'),stay)
  }
+ const introPrice=()=>!draft.id&&draft.price===4&&draft.intro>=0?draft.intro:null;
+ const readPlan=()=>draft.price===4?[draft.p0,draft.p1,draft.p2]:null;
+ const planText=p=>p.plan?p.plan.map(i=>B.prices[i]).join(' / '):B.prices[p.price];
  function pricing(stay){
-  const existing=draft.id!=null,origin=existing?d.inns.find(a=>a.id===draft.id):draft;
-  if(!origin){previous();return}
-  const a={...origin,price:draft.price??origin.price??3},v=B.innInfo(s,c,a),baseline=rent(a.t);
-  const gain=v.profit-baseline;
-  const guidance=a.price===3?'现在用'+B.prices[v.pick]+'价。换季时自动选收入最高的一档。':'手动价不会随季节变。价格越高，空房风险越大。';
-  const options=B.prices.map((name,i)=>{
-   const p=v.options[i===3?v.pick:i];
-   return choice('price:'+i,i===a.price,'',i===3?'自动定价':name+'价','入住率 '+p.occ+'%', '<b>'+per(v.rate*p.factor)+'</b>')
-  }).join('');
-  const body=season()+feature('长租基准',per(baseline),v.name,per(v.profit),gain<0)+
-   '<div class="priceList">'+options+'</div>'+tip(guidance,'auto')+
-   tiny('按当前季节估算净收入。房屋品质加成照常发放。');
-  const sub='比长租 '+delta(gain);
-  show(existing?'调整房价':'定好价，再开门',existing?body:current(1,2,body),
-   existing?mainBtn('reprice','确认调价',sub):pay('inn','开业',B.innCost(s,c,a.t),sub),stay)
+  const a=roomById(),origin=a||draft,n=L.clock(s,c),p=n.period+Number(!!a),phase=L.cycle[p%4];
+  if(draft.price==null){
+   const plan=a&&L.nextPlan(a);
+   draft.price=plan?plan.every(i=>i===plan[0])?plan[0]:4:1;
+   [draft.p0,draft.p1,draft.p2]=draft.price===4?plan:[0,1,2]
+  }
+  const plan=readPlan(),opt={...origin,price:plan?3:draft.price,plan,intro:introPrice()};
+  const v=L.info(s,c,opt,phase),base=rent(opt.t),gain=v.profit-base,fee=B.innCost(s,c,opt.t);
+  const estimate=L.forecast(s,c,opt,p,base*10,a?0:fee);
+  let body=season()+feature('原长租 / 月',cash(base*10),L.seasons[phase]+'净租 / 月',cash(v.net),gain<0)+
+   rates(v,plan?-1:draft.price,'price')+duo(btn('price:3','自动择优',draft.price===3?'green':'plain'),btn('price:4','按季排价',plan?'green':'plain'));
+  if(plan)body+='<div class="seasonPlan">'+L.seasons.map((k,i)=>select(k,'p'+i,B.prices.map((x,j)=>[j,x]),plan[i])).join('')+'</div>';
+  if(!a&&plan&&d.innStart!=null)body+=select('本期余下时间','intro',[[-1,'跟随排价'],...B.prices.map((x,j)=>[j,x])],draft.intro??-1);
+  const desired=opt.intro??plan?.[phase]??draft.price;
+  body+=tiny((desired!==3&&desired!==v.pick?'原档会亏损，已改用盈利价。':'')+(a?'下季':'本季')+'用'+B.prices[v.pick]+'价。'+(plan?'依次设置淡、平、旺季。':desired===3?'换季自动选净租最高档。':'固定报价，预计亏损时自动换档。'))+
+   stat('流水 '+cash(v.gross),'经营费 −'+cash(v.fee))+stat('固定成本 −'+cash(v.fixed),'净赚 '+per(v.profit))+
+   stat((a?'下':'本')+'期起两季对比长租',signed(estimate.delta))+stat('整轮月均增收',signed(estimate.avg))+
+   tiny('每月 10 秒，房费已扣 20% 经营费和固定成本。按现有星级估算，保留房屋品质加成，忽略未来包场。');
+  if(estimate.avg<=0)body+=tip('按当前方案不如长租。可先补配套，或换成自动定价。');
+  else if(!a)body+=tip('只算开业费，预计 '+estimate.months+' 个月回本。转营后这套房停收长租。');
+  if(a&&plan){
+   const count=L.bulk(s,c,plan);
+   if(count>1)body+=btn('bulk','下季应用到本城 '+count+' 家店'+tiny('跳过已接单或准备转长租的店'),'tool')
+  }
+  const sub=v.stars+' 星 · 比长租 '+delta(gain);
+  show(a?'下季调价 · '+L.seasons[phase]:'定好价，再开门',a?body:current(1,2,body),
+   a?mainBtn('reprice','确认调价',sub):pay('inn','开业',fee,sub),stay)
  }
+ const nights=L.count;
  function nextStar(a,v){
-  if(!a.on)return '恢复营业后才能接待游客。';
-  if(v.stars<3)return '补齐配套升三星，开始收好评。';
-  if(!a.decor)return a.reviews>=8?'好评够了，做特色装修就能直升五星。':'做特色装修升四星，提高房费。';
-  if(a.reviews<8)return '再收 '+(8-a.reviews)+' 条好评升五星，等游客入住即可。';
-  if(c!==1||r.summer)return '已是五星网红民宿。';
-  if(!v.peak)return '下个旺季连续营业 6 个月，就能在其他城市开店。';
-  if(a.peak<B.month(s)%6)return '本季没赶上开头，保持营业到下个旺季结束。';
-  return '保持五星营业到旺季结束，解锁跨城民宿。'
+  if(a.closing)return '季末恢复长租，期间可撤销。';
+  if(a.held&&v.stars<L.rating(s,c,{...a,held:null}))return '配套已完成，次月生效。';
+  if(v.stars<3)return shortfall(a.t,themeReq(a.theme))+'，补齐升三星。';
+  if(a.paid)return '已付款，下个月完成布置。';
+  if(v.stars===3&&a.decor)return '新主题住满 40 晚，次月沿用原布置。';
+  if(!a.decor)return nights(a)>=40?'已住满 40 晚，可做特色布置。':'再住 '+(40-nights(a))+' 晚可布置升四星。';
+  if(v.stars===5)return '五星招牌已点亮。';
+  if(nights(a)>=140&&a.seasons===3)return '本月结束时自动升五星。';
+  if(nights(a)<140)return '距五星还差 '+(140-nights(a))+' 晚。';
+  return '保持整季营业，还缺'+(!(a.seasons&1)?'旺季':'')+(!(a.seasons&2)?'淡季':'')+'。'
+ }
+ function booking(a,n){
+  const o=d.offer;
+  if(!o||o.theme!==a.theme)return '';
+  const [name,k,extra]=L.offers[a.theme];
+  if(o.id===a.id)return brief(name,(o.period>n.period?'下季已订':'履约中')+' · '+B.prices[k]+'价每月多住 '+extra+' 晚。');
+  const q=L.bid(s,c,a.id);if(!q)return '';
+  const diff=(q.booked.nights-q.orig.nights)*2,goal=a.decor?140:40;
+  const before=a.nights+(a.partial||0)+L.info(s,c,a).nights*(n.next-s.time)/10;
+  const left=Math.max(0,goal-Math.floor(before+q.booked.nights*2+1e-7));
+  return box(label('下个平季 · '+name)+stat('两个月增收',signed(q.gain))+
+   tiny('包场 '+q.booked.nights*2+' 晚，比原计划'+(diff<0?'少':'多')+Math.abs(diff)+' 晚。按当前星级，期末'+(left?'距 '+goal+' 晚还差 '+left+' 晚':'可达 '+goal+' 晚')+'。确认后锁价，每轮限一家。')+
+   btn('book','接单 · '+B.prices[k]+'价','green booking'))
  }
  function room(stay){
-  const a=d.inns.find(x=>x.id===draft.id);if(!a){previous();return}
-  const v=B.innInfo(s,c,a),req=themeReq(a.theme);
+  const a=roomById();if(!a){previous();return}
+  const v=L.info(s,c,a),req=themeReq(a.theme),n=L.clock(s,c),locked=d.offer?.id===a.id&&d.offer.period>n.period;
   let body=hero(building(c,a.t,a.theme,v.stars),v.name,getUnit(a.t)+' · '+(a.on?'营业中':'长租中'),star(v.stars));
   if(!a.on){
    const free=B.spare(s,c,a.t)>0;
-   show('民宿 · '+a.id+' 号',body+tip(free?'重新启用一套同类房。此前的好评和装修还在。':'同类房源都被占用了，需要先补房。'),
+   show('民宿 · '+a.id+' 号',body+tip(free?'重新启用一套同类房。保留口碑和布置，不再收开业费。':'同类房源都被占用了，需要先补房。')+btn('history','经营手记'),
     free?mainBtn('toggle','恢复民宿',delta(v.profit-rent(a.t))):btn('more','去找房','gold'),stay);return
   }
-  body+=feature('入住率',v.occ+'%','本店净收入',per(v.profit))+
-   brief('下一步',nextStar(a,v),v.stars===5?'trophy':'star');
+  body+=season()+feature(B.prices[v.pick]+'价 · 每月入住',v.nights+' 晚','比长租',delta(v.profit-rent(a.t)),v.profit<rent(a.t))+
+   booking(a,n)+brief('月净租 '+cash(v.net)+' · '+per(v.profit),nextStar(a,v),v.stars===5?'trophy':'star');
   if(v.stars<3)body+=checks(a.t,req);
-  else{
-   body+=stat('已接待 '+a.guests+' 次','好评 '+a.reviews+' / 8')+track(a.reviews,8);
-   if(c===1&&!r.summer&&v.stars===5)body+=stat('完整旺季 · 每月 10 秒',v.peak?a.peak+' / 6 月':untilNext(s,60)+' 后开始');
-   if(a.reviews<8)body+=tiny('每 10 秒结算一个月。三星及以上接待成功，获得一条好评。')
+  body+=stat('已接待 '+nights(a)+' 晚','旺季 '+(a.seasons&1?'✓':'待完成')+' · 淡季 '+(a.seasons&2?'✓':'待完成'))+track(Math.min(nights(a),140),140)+
+   tiny('每 10 秒结算一个月。五星需四星布置、140 晚和完整的旺季、淡季各一期。')+
+   duo(btn('adjust','调价 · '+(a.plan?'分季':B.prices[a.price]),'plain',locked||a.closing),btn('history','经营手记','plain'))+
+   duo(btn('switchTheme','换主题','plain',locked||a.closing),a.closing?btn('toggle','撤销转租'):btn('changeMode','改回长租'));
+  if(a.pending)body+=tiny('下季起 · '+planText(a.pending));
+  if(a.change!=null)body+=tiny('下季改为'+B.themes[a.change][0]);
+  if(c===1&&B.mastered(s,1))body+=homeLink();
+  let action=btn('map','去街上看我的店','green');
+  if(!a.closing&&v.stars<3)action=mainBtn('fit:'+a.t,'补齐主题配套');
+  if(!a.closing&&v.stars===3&&!a.paid&&!a.decor){
+   if(nights(a)>=40){
+    const up=L.info(s,c,{...a,nights:Math.max(40,a.nights),held:null,decor:true});
+    action=pay('decor','四星布置',a.fee,'次月生效 · 同季 '+delta(up.profit-v.profit))
+   }else body+=tiny('四星布置费已锁定 '+price(a.fee)+'，需要手动确认。')
   }
-  body+=season()+duo(btn('adjust','调价 · '+B.prices[a.price],'plain'),btn('changeMode','改回长租','plain'));
-  const upgraded=B.innInfo(s,c,{...a,decor:true});
-  const action=v.stars<3?mainBtn('fit:'+a.t,'补齐主题配套'):!a.decor?pay('decor','特色装修',B.innCost(s,c,a.t,true),'升至'+upgraded.stars+'星 · '+delta(upgraded.profit-v.profit)):btn('map','去街上看我的店','green');
   show('民宿 · '+a.id+' 号',body,action,stay)
  }
+ function history(stay){
+  const a=roomById();
+  const body=a.history.map(h=>box(label('第 '+(h.period+1)+' 期 · '+L.seasons[L.cycle[h.period%4]]+' · '+B.themes[h.theme][0])+
+   stat('入住 '+(+h.nights.toFixed(1))+' 晚','流水 '+cash(h.gross))+
+   stat('经营费 −'+cash(h.gross*.2),'固定 −'+cash(h.fixed))+
+   stat('月均净租 '+cash(h.net/h.months),'实收 '+cash(h.net))+
+   stat('同期长租 '+cash(h.base),'差额 '+signed(h.net-h.base))+
+   tiny(h.net<h.base?'同期长租更划算，试试按季调价。':'房费已逐秒入账。'))).join('');
+  show('经营手记 · 近四期',body||tip('本季结束后出第一份账单。'+until(L.clock(s,c).next)+' 后换季。','clock'),'',stay)
+ }
  function changeMode(stay){
-  const a=d.inns.find(a=>a.id===draft.id),v=B.innInfo(s,c,a);
+  const a=roomById(),v=L.info(s,c,a);
+  if(!a.on||a.closing){previous();return}
   show('改回长租？',feature('民宿净收入',per(v.profit),'普通长租',per(rent(a.t)))+
-   tip('房子可重新分配。装修和好评保留，连续旺季进度会清零。','clock'),mainBtn('toggle','确认改回长租',delta(rent(a.t)-v.profit)),stay)
+   tip(until(L.clock(s,c).next)+' 后转为长租。保留布置和口碑。'+(d.offer?.id===a.id&&d.offer.period>L.clock(s,c).period?'未履约的包场单将立即取消，无法恢复。':''),'clock'),
+   mainBtn('toggle','季末改回长租',delta(rent(a.t)-v.profit)),stay)
  }
  function needs(i){
   const [,,x,a,y,b]=B.clients[i];return B.axes[x]+' ≥ '+a+' · '+B.axes[y]+' ≥ '+b
@@ -573,6 +668,11 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
    else jump(view);
    return
   }
+  if(key==='practice'){jump('practice',{stage:i||0});return}
+  if(key==='history'){jump('history',{id:draft.id});return}
+  if(key==='switchTheme'){
+   const a=roomById();jump('theme',{id:a.id,t:a.t,theme:a.change??a.theme});return
+  }
   if(key==='fit'){
    let target;
    if(route==='match')target=targets(B.wishes[draft.i]);
@@ -598,7 +698,7 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
    if(draft.t!==i){delete draft.theme;draft.t=i}
    render(true);return
   }
-  const edits={style:'theme',price:'price',finish:'style',plan:'i',mode:'mode'};
+  const edits={sampleFit:'fit',samplePrice:'pick',style:'theme',price:'price',finish:'style',plan:'i',mode:'mode'};
   if(edits[key]){draft[edits[key]]=i;render(true);return}
   if(key==='unit'){draft.units[i]+=j;render(true);return}
   if(key==='fill'){
@@ -615,8 +715,7 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
   }
   let ok=false,msg='',go='';
   const before=B.level(s,c),income=E.rate(s),balance=s.money;
-  const committed=d?.project,roomBefore=d?.inns.find(a=>a.id===draft.id);
-  const priorValue=roomBefore?B.innInfo(s,c,roomBefore):null;
+  const committed=d?.project,roomBefore=d&&roomById();
   switch(key){
    case 'start':ok=B.start(s,c);go=c===1?'setup':G.views[c];break;
    case 'gear':ok=B.equip(s,i);msg=B.gear[i][1];break;
@@ -625,10 +724,14 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
    case 'lease':ok=B.lease(s,c,draft.t,draft.i);break;
    case 'haggle':ok=B.haggle(s,c);msg=d.discount?'房东又让了 10%':'这次没谈成';break;
    case 'refer':ok=B.recommend(s,c);msg='独家房源已入手';break;
-   case 'inn':ok=B.inn(s,c,draft.t,draft.theme,draft.price??3);break;
-   case 'reprice':ok=B.manage(s,c,draft.id,'price',draft.price??roomBefore.price);msg='已调价';go='room';break;
+   case 'inn':ok=B.inn(s,c,draft.t,draft.theme,readPlan()?3:draft.price,readPlan(),introPrice());break;
+   case 'reprice':ok=B.manage(s,c,draft.id,readPlan()?'plan':'price',readPlan()||draft.price);msg='下季按新价格营业';go='room';break;
+   case 'bulk':ok=L.bulk(s,c,readPlan(),true);msg=ok+' 家店下季生效';go='hotel';break;
+   case 'retheme':ok=B.manage(s,c,draft.id,'theme',draft.theme);msg='主题排期已更新';go='room';break;
+   case 'book':ok=L.bid(s,c,draft.id,true);msg='已预留包场';go='room';break;
+   case 'automatic':d.autoOrder=!d.autoOrder;ok=true;msg=d.autoOrder?'下个旺季自动接单':'已关闭自动接单';break;
    case 'toggle':case 'decor':
-    ok=B.manage(s,c,draft.id,key,i);msg=key==='decor'?'装修完成':'经营方式已切换';go='room';break;
+    ok=B.manage(s,c,draft.id,key);msg=key==='decor'?'布置中，次月生效':roomBefore.closing?'季末改回长租':'继续营业';go='room';break;
    case 'skip':ok=B.skip(s,c,draft.i);msg='已放弃';go='contracts';break;
    case 'sign':ok=B.sign(s,c,draft.i,draft.units);break;
    case 'acquire':ok=B.acquire(s,c,i);break;
@@ -649,11 +752,11 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
    receipt(prop(c,draft.t),name+'已入住',getUnit(draft.t)+' · 占用 1 套',
     [['每秒增收',profit],['收到赠礼',B.gear[draft.i][0]],['街坊口碑',String(B.rep(s))]],
     ['看看熟人推荐的折扣房，也可回经营主页佩戴赠礼。','service:0'],'看推荐房',badge)
-  }else if(key==='inn'||key==='decor'){
-   const a=key==='inn'?d.inns[d.inns.length-1]:roomBefore,v=B.innInfo(s,c,a);
-   receipt(building(c,a.t,a.theme,v.stars),key==='inn'?'开业成功':'装修完成 · '+v.stars+' 星',v.name+' · '+getUnit(a.t),
-    [[key==='inn'?'开业费':'装修费',paid],[key==='inn'?'长租改为民宿':priorValue.stars+' 星升至 '+v.stars+' 星',profit],['本店净收入',per(v.profit)]],
-    [nextStar(a,v),'toRoom:'+a.id],key==='inn'?'去经营这家店':'查看好评进度',badge)
+  }else if(key==='inn'){
+   const a=d.inns[d.inns.length-1],v=L.info(s,c,a);
+   receipt(building(c,a.t,a.theme,v.stars),'开业成功 · '+v.stars+' 星',v.name+' · '+getUnit(a.t),
+    [['开业费',paid],['长租改为民宿',profit],['本店净收入',per(v.profit)]],
+    [nextStar(a,v),'toRoom:'+a.id],'去经营这家店',badge)
   }else if(key==='sign'){
    const job=d.jobs[d.jobs.length-1];
    receipt(art(job.i+2,0,'a'),'企业签约成功',B.clients[job.i][0]+' · '+E.sum(job.units)+' 套正在履约',

@@ -23,7 +23,7 @@ function huizhou(s){
 }
 function chengdu(s){
  fill(s,1,0);a.ok(B.inn(s,1,0,2));
- a.ok(B.manage(s,1,1,'decor'));E.advance(s,240);a.ok(B.mastered(s,1))
+ E.advance(s,20);a.ok(B.manage(s,1,1,'decor'));E.advance(s,240);a.ok(B.mastered(s,1))
 }
 function beijing(s){
  fill(s,2,0);fill(s,2,1);
@@ -70,19 +70,20 @@ test('惠州 手选房、配套门槛、签约不重复、赠礼和跨城推荐'
  a.ok(B.recommend(s,1));a.ok(!B.recommend(s,1));
  a.equal(s.money,before-q.price);a.ok(s.offices[1].h[q.t].top.q>=1);reload(s)
 });
-test('成都 五主题、淡旺季最优价、星级和完整旺季，转换不重复计租',()=>{
+test('成都 六主题、季节最优价、星级和完整淡旺季，转换不重复计租',()=>{
  const s=setup(1),d=B.estate(s,1);
  fill(s,1,0);const orig=E.local(s,1);
  a.ok(!B.inn(s,1,0,4));
  a.ok(B.inn(s,1,0,0));a.equal(B.level(s,1),3);
  const room=d.inns[0],v=B.innInfo(s,1,room);
  near(E.local(s,1)-orig,v.profit-v.rate);a.equal(v.stars,3);
- a.notEqual(v.pick,B.innInfo(s,1,room,1).pick);
+ a.notEqual(v.pick,B.innInfo(s,1,room,2).pick);
+ a.ok(!B.manage(s,1,room.id,'decor'));E.advance(s,20);
  a.ok(B.manage(s,1,room.id,'decor'));a.ok(!B.manage(s,1,room.id,'decor'));
- a.equal(B.innInfo(s,1,room).stars,4);
- a.ok(B.manage(s,1,room.id,'toggle'));near(E.local(s,1),orig);
- E.advance(s,120);a.equal(room.guests,0);a.ok(B.manage(s,1,room.id,'toggle'));
- E.advance(s,119);a.ok(!B.mastered(s,1));E.advance(s,1);a.ok(B.mastered(s,1));
+ a.equal(B.innInfo(s,1,room).stars,3);E.advance(s,10);a.equal(B.innInfo(s,1,room).stars,4);
+ a.ok(B.manage(s,1,room.id,'toggle'));a.ok(room.on);E.advance(s,10);near(E.local(s,1),orig);
+ const n=room.nights;E.advance(s,120);a.equal(room.nights,n);a.ok(B.manage(s,1,room.id,'toggle'));
+ E.advance(s,79);a.ok(!B.mastered(s,1));E.advance(s,1);a.ok(B.mastered(s,1));
  a.ok(B.inn(s,1,0,4));a.ok(B.inn(s,1,0,2));a.ok(B.street(s,1).festival);
  a.ok(B.inn(s,0,0,1));a.ok(B.manage(s,0,1,'price',2));reload(s)
 });
@@ -126,14 +127,14 @@ test('五城毕业 20 套楼盘拆分出售、民宿、企业和长租，传承�
  a.ok(B.inn(t,0,0,1));a.equal(E.sum(B.estate(t,4).stock),0);reload(t)
 });
 test('离线跨季、到期、交楼与在线分片一致，离线收益只能领一次',()=>{
- const s=setup();fill(s,1,0);B.inn(s,1,0,1);B.manage(s,1,1,'decor');
+ const s=setup();fill(s,1,0);B.inn(s,1,0,1);E.advance(s,20);B.manage(s,1,1,'decor');
  fill(s,2,0);const k=B.orders(s,2)[0],u=Array(15).fill(0);u[0]=B.offer(s,2,k).size;
  a.ok(B.sign(s,2,k,u));B.acquire(s,3,0);B.trade(s,3,1,2);B.develop(s,4,0,2);
  s.money=1e10;const t=reload(s);
  for(let i=0;i<1875;i++)E.advance(s,.4);
  E.settle(t,750000);a.ok(t.gift);a.ok(E.collect(t));a.ok(!E.collect(t));
  near(s.money,t.money);near(E.rate(s),E.rate(t));a.deepEqual(s.business.book,t.business.book);
- a.equal(B.estate(s,1).inns[0].guests,B.estate(t,1).inns[0].guests);
+ near(B.estate(s,1).inns[0].nights,B.estate(t,1).inns[0].nights);
  a.ok(B.deliver(t,4,0));reload(t)
 });
 test('资金不足、损坏存档与非法索引均不产生负余额和越界产权',()=>{

@@ -228,17 +228,17 @@ test('奖台入场使用真实几何，六城落定角度与对应图鉴一致',
  }
 });
 
-test('民宿按星级更换实体外观，五种主题、客房、街灯与开发模型保持有限规模',()=>{
+test('民宿按星级更换实体外观，六种主题、客房、街灯与开发模型保持有限规模',()=>{
  const {Mini,Atlas,Frontage}=kit();
  const art=new Set();
- for(let theme=0;theme<5;theme++)for(const stars of [1,3,5]){
+ for(let theme=0;theme<6;theme++)for(const stars of [1,3,5]){
   const tag=[theme,stars,0,0,-1,-1,-1],m=new Mini.Mesh();
   const height=Frontage.build(m,0,1,false,0,tag),mesh=m.seal();
   assert.ok(height>=8&&height<12&&mesh.every(Number.isFinite));
   assert.ok(mesh.length/18<2200);
   art.add(fingerprint(Atlas.house(0,1,0,tag).pixels))
  }
- assert.equal(art.size,15);
+ assert.equal(art.size,18);
  for(let c=0;c<5;c++)for(let t=0;t<10;t++)for(const lod of [true,false]){
   const m=new Mini.Mesh();
   Frontage.build(m,t,c,lod,4,[2,5,1,1,1,-1,-1]);

@@ -14,7 +14,7 @@ def pages():
     font = (ROOT / 'art/shuidong.css').read_text('utf8')
     style = '\n'.join((font, source('numbers.css'), source('studio.css'), source('desk.css')))
     art = '\n;'.join((source('model.js'), source('venues.js'), source('resorts.js'), source('atlas.js'), source('frontage.js')))
-    scripts = ('tokens', 'regions', 'site-work', 'avenue', 'numbers', 'business', 'empire', 'rewards', 'guide', 'desk', 'studio')
+    scripts = ('tokens', 'regions', 'site-work', 'avenue', 'numbers', 'lodging', 'business', 'empire', 'rewards', 'guide', 'desk', 'studio')
     logic = '\n;'.join([art] + [source(name + '.js') for name in scripts])
     return {
         'index.html': source('studio.html').replace('<!--STYLE-->', style).replace('<!--LOGIC-->', logic),

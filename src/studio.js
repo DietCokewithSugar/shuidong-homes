@@ -351,7 +351,7 @@ function redraw(scroll=false){
  list.scrollTop=old;models(list);prevKey=signature();paintMap();refresh()
 }
 function signature(){
- return [s.business?B.month(s):0,...(s.business?s.offices.map((_,c)=>B.level(s,c)):[]),tab,s.city,E.maxType(s,city()),E.owned(s),E.award(s),nextCity(),s.earned>=1000,E.opening(s)?.ready,!!showTree(),...s.offices.map(o=>o.team.join('')+':'+o.h.map(h=>h?.lv).join(','))].join('|')
+ return [B.estate(s,s.city)?.innStart!=null?B.lodge.clock(s,s.city).m:s.business?B.month(s):0,...(s.business?s.offices.map((_,c)=>B.level(s,c)):[]),tab,s.city,E.maxType(s,city()),E.owned(s),E.award(s),nextCity(),s.earned>=1000,E.opening(s)?.ready,!!showTree(),...s.offices.map(o=>o.team.join('')+':'+o.h.map(h=>h?.lv).join(','))].join('|')
 }
 function refresh(){
  header();goalBar();affordable();
@@ -494,7 +494,16 @@ function odds(){
 }
 function away(){
  const g=s.gift;if(!g)return;
- panel('away','欢迎回来','<div class="reward">'+ico('gift',80)+'<b>离开 '+span(g.away)+'</b><strong>+'+exact(g.amount)+'</strong></div>'+stat('离线收租',exact(g.gross))+(g.cost>.01?stat('托管支出',exact(g.cost)):'')+(g.orders?stat('中介新找',g.orders+' 套'):'')+(g.away>g.seconds?stat('计入时长',span(g.seconds)):''),
+ let inns='';
+ if(g.inns&&s.business)for(const [key,rows] of Object.entries(g.inns)){
+  const c=+key;
+  for(const a of B.estate(s,c).inns){
+   const row=rows[a.id];if(!row)continue;
+   const v=B.lodge.info(s,c,a);
+   inns+=stat(E.cities[c]+' · '+a.id+' 号店'+(v.stars>row.stars?' ↑'+v.stars+'星':''),money(row.net)+' · '+(a.on?B.prices[v.pick]:'长租'))
+  }
+ }
+ panel('away','欢迎回来','<div class="reward">'+ico('gift',80)+'<b>离开 '+span(g.away)+'</b><strong>+'+exact(g.amount)+'</strong></div>'+stat('离线收租',exact(g.gross))+(g.cost>.01?stat('托管支出',exact(g.cost)):'')+(g.orders?stat('中介新找',g.orders+' 套'):'')+(g.away>g.seconds?stat('计入时长',span(g.seconds)):'')+(inns?'<h3>民宿已计入 · 当前定价</h3>'+inns:''),
  act('take',g.amount?'领取 '+money(g.amount):'收下报告','gold'))
 }
 function action(cmd,shown){
@@ -574,7 +583,8 @@ function action(cmd,shown){
  tone(1);save();close();
  if(resetPanel){unlockFlash=null;setFolded(false,false)}
  redraw(resetPanel);
- if(preview==='#five'&&s.offices[4]&&k==='visit'&&i<5)desk.open();
+ if(k==='visit'&&y==='home'&&i===0)desk.open('hotel');
+ else if(k==='open'&&i===1&&!B.entry(s,1).started||preview==='#five'&&s.offices[4]&&k==='visit'&&i<5)desk.open();
  if(['take','rebirth','hire','promote','expand'].includes(k)){
   const rect=$('world').getBoundingClientRect();
   const end=$('deck').offsetLeft>100&&!folded?Math.min(rect.width,$('deck').offsetLeft):rect.width;
@@ -639,7 +649,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&page)close()});
 function sync(){
- const old=E.maxType(s,city()),n=s.automatic,was=s.offices.length,prev=E.rate(s),g=E.settle(s,Date.now());
+ const old=E.maxType(s,city()),n=s.automatic,was=s.offices.length,prev=!page&&!quiet()&&s.offices.some(o=>o.on&&o.team.length)?E.rate(s):null,g=E.settle(s,Date.now());
  if(signature()!==prevKey)redraw();else refresh();
  if(g){save();away();return true}
  if(page==='biz')desk.refresh();
@@ -653,7 +663,7 @@ function sync(){
  if(E.maxType(s,city())>old){
   announceTier(E.maxType(s,city()));
  }else if(s.offices.length>was)toast(E.cities[was]+'分公司开业');
- else if(n!==s.automatic&&!page&&!quiet()&&prev<E.rate(s)){
+ else if(n!==s.automatic&&prev!==null&&prev<E.rate(s)){
   if(Date.now()-lastPing>3000){lastPing=Date.now();$('message').textContent='中介找房　'+gain(E.rate(s)-prev);$('message').className='on';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('message').className='',1400)}
  }
 }

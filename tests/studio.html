@@ -105,7 +105,7 @@ function run(){
    click('tab:houses');click('buy:0:1');click('buy:0:1');click('qty:5');click('buy:0:5');
    tap();click('renovate:0');test(s.offices[0].h[0].lv===1,'level');
    test(el('goalTitle').textContent==='成都分公司','city goal');
-   fold();el('mission').click();check('cities shortcut');click('open:1');test(s.city===1&&el('list').offsetHeight,'city');test(s.offices[1].h[0].n===1&&el('list').querySelectorAll('.homeRow').length===1,'city starter');
+   fold();el('mission').click();check('cities shortcut');click('open:1');test(el('dialog').textContent.includes('邱姨'),'first Chengdu visit');click('close');test(s.city===1&&el('list').offsetHeight,'city');test(s.offices[1].h[0].n===1&&el('list').querySelectorAll('.homeRow').length===1,'city starter');
    test(!el('tabs').querySelector('[data-act="tab:agents"]'),'local hire lock');
    s.offices[1].earned=8e4;s.stamp=Date.now();
    click('house:0');click('close');test(el('list').querySelectorAll('.homeRow').length>=2,'local tier');
@@ -162,6 +162,8 @@ function run(){
    };
    const move=c=>{click('close');click('cities');test(dialog.querySelectorAll('.ticketCity').length===5,'five business choices');click('visit:'+c);scene('main');biz('start')};
    test(has('start')&&dialog.textContent.includes('刷新重置'),'direct preview');
+   biz('practice');biz('sampleFit:1');test(!has('practice:1'),'need quiet');biz('sampleFit:5');biz('practice:1');
+   biz('samplePrice:2');biz('practice:2');biz('samplePrice:0');test(!pilot.business,'practice without purchases');
    biz('start');step('setup',1);test(!has('inn'),'no early payment');
    biz('pick:1');biz('pick:0');biz('theme');step('theme',2);biz('style:0');biz('fit:0');
    test(has('improve:5')&&!has('improve:0'),'guided fit');biz('improve:5');biz('back');
@@ -171,11 +173,12 @@ function run(){
    test(!pilot.business.areas[1].inns.length,'no premature shop');
    biz('inn');receipt('开业成功');
    test(pilot.business.areas[1].inns.length===1,'open hotel');
-   click('close');test(el('goalTitle').textContent.includes('升四星'),'next step on map');
+   click('close');test(el('goalTitle').textContent.includes('入住'),'next step on map');
    el('mission').click();check('resume');scene('room');
-   biz('decor');receipt('装修完成');biz('toRoom:1');biz('adjust');biz('price:3');
+   test(!has('decor'),'too early');w.advanceBusiness(20);check('summer');biz('decor');scene('room');w.advanceBusiness(10);
+   biz('history');biz('back');biz('adjust');biz('price:4');biz('price:3');
    test(pilot.business.areas[1].inns[0].price===1,'unconfirmed price');
-   biz('reprice');biz('changeMode');biz('toggle');biz('toggle');biz('back');biz('back');biz('how');biz('back');biz('community');biz('route:0');
+   biz('reprice');biz('changeMode');biz('toggle');w.advanceBusiness(10);biz('toggle');biz('back');biz('back');biz('how');biz('back');biz('community');biz('route:0');
    move(0);step('neighbors',1);biz('match:0');step('match',2);biz('pick:0');biz('leaseReview');step('leaseReview',3);
    test(!pilot.business.areas[0].leases.length,'no premature lease');
    biz('lease');receipt('已入住');biz('service:0');biz('haggle');biz('refer');biz('back');biz('gear:0');

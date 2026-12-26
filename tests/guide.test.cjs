@@ -17,14 +17,14 @@ test('city goals introduce each business before offering the first decision with
   a.equal(G.task(s,c).view,view);a.equal(JSON.stringify(s),next)
  })
 });
-test('Chengdu selects a real inn and guides decorating, reviews, reopening, then mastery',()=>{
+test('Chengdu selects a real inn and guides decorating, nights, reopening, then mastery',()=>{
  const s=fixture();B.start(s,1);
  for(let k=0;k<6;k++)while(B.specs(s,1,0)[k]<80)a.ok(B.fit(s,1,0,k));
  a.ok(B.inn(s,1,0,2));
  const goal=()=>G.task(s,1);
- a.equal(goal().view,'room');a.equal(goal().args.id,1);a.match(goal().title,/装修/);
- a.ok(B.manage(s,1,1,'decor'));a.match(goal().title,/好评/);
- a.ok(B.manage(s,1,1,'toggle'));a.equal(goal().view,'hotel');
+ a.equal(goal().view,'room');a.equal(goal().args.id,1);a.match(goal().title,/入住/);E.advance(s,20);a.match(goal().title,/装修/);
+ a.ok(B.manage(s,1,1,'decor'));E.advance(s,10);a.match(goal().title,/口碑/);
+ a.ok(B.manage(s,1,1,'toggle'));E.advance(s,10);a.equal(goal().view,'hotel');
  a.ok(B.manage(s,1,1,'toggle'));E.advance(s,240);a.equal(goal().view,'hub')
 });
 test('Shanghai routes to the held property and changes the goal after renovation and sale',()=>{

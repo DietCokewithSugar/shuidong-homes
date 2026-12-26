@@ -6,3 +6,5 @@ window.scenario=k=>{
  if(s.gift)away();else if(k==='five')desk.open();else if(k==='talents')openTree();else if(k==='villa'){s.money=2e8;s.myth=219;purchase(6,1,false)}
  return s
 }
+
+window.advanceBusiness=seconds=>{E.advance(s,seconds);redraw();desk.refresh()};
