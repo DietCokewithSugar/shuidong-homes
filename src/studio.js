@@ -52,7 +52,7 @@ function save(state=s){
  catch{if(saveOK)toast('存档空间不足');saveOK=false;return false}
 }
 const B=E.business;
-const desk=createDesk({state:()=>s,page:()=>page,panel,redraw,save,toast,tone,act,priceBtn,ico,fmt,money,price,tick,span,track,stat,art,quiet});
+const desk=createDesk({state:()=>s,trial:()=>preview==='#five',page:()=>page,panel,redraw,save,toast,tone,act,priceBtn,ico,fmt,money,price,tick,span,track,stat,art,quiet});
 function sample(){
  const a=E.start(921451);
  a.earned=preview==='#agents'?21000:preview==='#away'?250000:preview==='#villa'?1.2e8:1.1e9;
@@ -141,6 +141,9 @@ function goal(){
  if(!n)return ['start','拿下第一套房',price(E.price(s,0,0))+' 开始收租',0,1,'start','key'];
  const here=city(),units=E.count(s,here),needed=E.agentNeed[here];
  const gate=E.opening(s);
+ if(preview==='#five'&&s.offices[4]&&tab==='houses'&&here<5){
+  return desk.cityGoal(s,here)||['venture',B.badges[here],'换城市',1,1,'cities','trophy']
+ }
  if(gate?.ready)return ['open',E.cities[c]+'分公司',s.money<E.fees[c]?'差 '+price(E.fees[c]-s.money):'可以开业',s.money,E.fees[c],'cities','city'];
  const mission=desk.cityGoal(s,here);
  if(mission&&tab==='houses'&&(here||n>=3))return mission;
@@ -435,7 +438,10 @@ const gateState=()=>[nextCity(),!!E.opening(s)?.ready].join('/');
 const gateChanged=()=>gateState()!==cityState;
 function cities(){
  cityState=gateState();
- panel('cities','开分公司',cityRows(true))
+ if(preview==='#five'&&s.offices.length===5){
+  panel('cities','今天想做哪门生意？',desk.cityPicker(s),'','biz selection');return
+ }
+ panel('cities','切换城市',cityRows(true))
 }
 let focusTree=0,treeAward=0,autoPlan=[];
 function openTree(id=0){
@@ -568,6 +574,7 @@ function action(cmd,shown){
  tone(1);save();close();
  if(resetPanel){unlockFlash=null;setFolded(false,false)}
  redraw(resetPanel);
+ if(preview==='#five'&&s.offices[4]&&k==='visit'&&i<5)desk.open();
  if(['take','rebirth','hire','promote','expand'].includes(k)){
   const rect=$('world').getBoundingClientRect();
   const end=$('deck').offsetLeft>100&&!folded?Math.min(rect.width,$('deck').offsetLeft):rect.width;
@@ -670,6 +677,7 @@ function boot(){
  },Rewards.play);
  matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',effects);
  E.settle(s,Date.now());effects();save();
+ if(preview==='#five')$('demo').textContent='普通档';
  if(preview==='#agents')tab='agents';
  if(preview==='#talents')tab='talents';
  redraw(true);
