@@ -137,9 +137,19 @@ const Frontage=(()=>{
  }
  function build(mesh,t,c,lod,level,tag){
   const m=facade(mesh);
-  const [theme,stars,festival,badge,route,tower,site]=tag;
+  const [theme,stars,festival,badge,route,tower,site,neighbor=-1]=tag;
   let h=tower>=0||site>=0?skyline(m,site>=0?site:tower,site>=0,lod):stars&&c===1&&t<3?courtyard(m,t,theme,stars,lod,level):Atlas.build(mesh,t,c,lod,level);
   if(stars){lodge(m,theme,stars,lod);h=Math.max(4.5,h)}
+  if(neighbor>=0){
+   const shade=['448b82','be6046','507caf'][neighbor];
+   // Porch curtain, letter box and a tenant arriving with their belongings.
+   m.box(-2.35,4.19,.22,.19,.21,3.43,dark);
+   m.box(-1.36,4.19,3.51,2.38,.24,.15,amber);
+   for(const x of [-1.96,-1.26,-.56])m.box(x,4.2,2.35,.63,.18,1.18,shade);
+   m.box(-2.35,4.28,1,.94,.54,.83,shade);
+   m.box(-2.35,4.57,1.52,.72,.07,.12,cream);
+   if(!lod)guest(m,.78,4.18,shade)
+  }
   if(festival){
    m.box(4.47,-2,.19,.15,.17,3.65,dark);
    m.box(4.47,-1.51,3.8,.18,1.09,.14,dark);
@@ -162,10 +172,15 @@ const Frontage=(()=>{
   if(!street)return [];
   const queues=Array.from({length:10},()=>[]);
   for(const [t,theme,stars] of street.inns)queues[t<10?t:0].push([theme,stars]);
+  const homes=Array.from({length:10},()=>[]);
+  street.locals?.forEach((t,i)=>{if(t>=0)homes[t<10?t:0].push(i)});
   return types.map((t,i)=>{
    const [theme,stars]=queues[t].shift()||[0,0];
-   if(!stars&&!street.festival&&(i||!street.landmark&&street.route<0&&street.tower<0&&street.site<0))return null;
-   return [theme,stars,+street.festival,+(!i&&street.landmark),i?-1:street.route,i?-1:street.tower,i?-1:street.site]
+   const neighbor=stars?undefined:homes[t].shift();
+   if(neighbor===undefined&&!stars&&!street.festival&&(i||!street.landmark&&street.route<0&&street.tower<0&&street.site<0))return null;
+   const tag=[theme,stars,+street.festival,+(!i&&street.landmark),i?-1:street.route,i?-1:street.tower,i?-1:street.site];
+   if(neighbor!==undefined)tag.push(neighbor);
+   return tag
   })
  }
  return {build,tags}

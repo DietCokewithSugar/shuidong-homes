@@ -60,11 +60,11 @@ function play(s,delay=4,optional){
  assert.ok(E.valid(s));
  return {t:s.time,mark,types,branches,actions:events.length,longest,n:E.owned(s),auto:s.automatic,cities:s.offices.length,rate:Math.floor(E.rate(s))}
 }
-function sequence(seed,route,rounds,delay){
+function sequence(seed,route,rounds,delay,optional){
  let s=E.start(seed,0);const runs=[];
  for(let i=0;i<rounds;i++){
   s.auto=s.auto.map((_,n)=>s.skills[3]>n);
-  runs.push(play(s,delay));
+  runs.push(play(s,delay,optional));
   const skills=[0,0,0,0,0];
   for(const j of routes[route].slice(0,s.points+E.award(s)))skills[j]++;
   s=E.rebirth(s,skills);assert.ok(E.valid(s))

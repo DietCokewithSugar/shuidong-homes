@@ -51,3 +51,29 @@ test('跨季确认只刷新报价，重复开业不能超用房源',()=>{
  click('reprice');assert.equal(a.pending.price,0);
  assert.ok(!B.inn(s,1,0,2));assert.equal(B.spare(s,1,0),0);desk.open('continue')
 });
+
+test('成都来信不签约，惠州补窗回看报价，成交后回执和租约簿都可返回成都',()=>{
+ const {s,desk,click,view,html}=fixture();
+ const before=JSON.stringify(s);
+ desk.open('letter');assert.match(html(),/回惠州配房/);assert.equal(JSON.stringify(s),before);
+ s.city=0;desk.open('locals');click('start');click('match:0');click('leaseReview');click('lease');
+ click('locals');click('selectHome:0');click('offers');
+ assert.equal(view(),'offers');assert.match(html(),/街坊价.*稳租价.*品质价/);
+ assert.equal(B.local.data(s),undefined);
+ click('kind:2');click('localFit:1');click('improve:5');click('back');
+ assert.match(html(),/多签两个月/);const n=s.money;
+ click('rentTo');assert.equal(view(),'result');assert.match(html(),/回成都继续经营/);
+ assert.equal(s.money,n);click('locals');click('tenant:0');assert.match(html(),/5 个月/);
+ E.advance(s,60);desk.refresh();click('selectHome:0');click('offers');click('kind:0');click('rentTo');click('locals');
+ E.advance(s,60);desk.refresh();click('service:0');click('coupon');assert.match(html(),/券后实付/);
+ click('refer');assert.equal(B.local.data(s).coupon,0);assert.ok(E.valid(s))
+});
+test('比价期间收入、房屋或档期改变必须重新确认，重复提交只签一份',()=>{
+ const {s,desk,click,view}=fixture();
+ s.city=0;desk.open();click('start');click('match:0');click('leaseReview');click('lease');
+ click('locals');click('selectHome:0');click('offers');
+ const quoted=desk.revision();assert.ok(E.buy(s,0,0));
+ desk.handle('biz:rentTo',undefined,quoted);assert.equal(view(),'offers');assert.equal(B.local.data(s),undefined);
+ const now=desk.revision();desk.handle('biz:rentTo',undefined,now);assert.equal(view(),'result');
+ const signed=JSON.stringify(s);desk.handle('biz:rentTo',undefined,now);assert.equal(JSON.stringify(s),signed)
+});

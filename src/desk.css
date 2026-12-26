@@ -201,3 +201,24 @@
 .biz .seasonPlan .picker{flex-direction:column;gap:4px;padding:0}
 .biz .seasonPlan select{width:100%;min-height:44px;padding:3px 6px}
 .biz .booking{width:100%;margin-top:7px}
+
+/* Water Street correspondence and the six-month rent comparison. */
+.biz .ticket.postmark{
+ background:linear-gradient(90deg,#fff8dd,#fffef5);
+ border:1px solid #d5b37c;border-left:5px solid #398369;
+ color:#215440;padding-block:10px
+}
+.biz .postmark .lineup>svg:first-child{color:#b65437;transform:rotate(-12deg)}
+.biz .postmark small{color:#685339}
+.biz .tenders{display:grid;gap:7px;font-variant-numeric:tabular-nums}
+.biz .tenders .ticket{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;gap:6px;text-align:left;align-items:center;font-size:15px}
+.biz .tenders span:last-of-type{text-align:right}
+.biz .tenders strong{font-size:17px;color:var(--deep)}
+.biz .tenders small{font-size:13px;margin-top:1px;font-weight:400}
+.biz .tenders .ticket:disabled{box-shadow:none;background:#ede6d8}
+.biz .slip .tool{margin-top:7px;width:100%}
+@media(max-width:360px),(max-height:670px){
+ .biz .tenders .ticket{font-size:14px;padding:6px;gap:4px}
+ .biz .tenders small{font-size:12px}
+ .biz .tenders strong{font-size:15px}
+}

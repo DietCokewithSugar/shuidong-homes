@@ -304,11 +304,13 @@ const Empire=(()=>{
   const away=(now-s.stamp)/1000,seconds=Math.min(57600,away);
   const before=s.money,earned=s.earned,auto=s.automatic;
   const report=away>=60&&s.business?s.gift?.inns||{}:null;
+  const oldLocal=report&&B.local.data(s)?.total;
   s.stamp=now;advance(s,seconds,report);
   const change=s.money-before,gross=Math.max(0,change,s.earned-earned);
   if(away>=60&&gross>0){
    const e=s.gift??={away:0,seconds:0,amount:0,gross:0,cost:0,orders:0};
    if(report&&Object.keys(report).length)e.inns=report;
+   if(oldLocal!=null)e.localGain=(e.localGain||0)+(B.local.data(s).total-oldLocal);
    const held=Math.max(0,change);s.money-=held;
    e.away+=away;e.seconds+=seconds;e.amount+=held;e.gross+=gross;e.cost+=Math.max(0,gross-change);e.orders+=s.automatic-auto;
    return e

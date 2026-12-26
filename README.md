@@ -1,6 +1,6 @@
 # 房产大亨 · 收租街
 
-v0.20.0　｜　成都民宿经营　｜　移动端优先的 3D 放置游戏
+v0.21.0　｜　惠州街坊长租　｜　移动端优先的 3D 放置游戏
 
 [正式站](https://shuidong-homes.littlezhou.chatgpt.site/)　[开发约束](docs/开发约束.md)　[数值模拟](docs/项目概述.md)
 
@@ -16,7 +16,7 @@ python3 -m http.server 8080 --directory web-dist
 ```
 
 - [直达成都](http://localhost:8080/#five) 已开五城并备好试验资金。点「挑一套房」，选房、选主题、定价开业。点「换城市」查看各城玩法与进度。这个入口不读写存档，刷新后重新开始。
-- [从惠州开始](http://localhost:8080/) 新档拿下第三套房时出现街坊委托。已有同源旧档会在第一次载入时迁移至五城存档。正式站和本机服务器的存档互相独立。
+- [从惠州开始](http://localhost:8080/) 新档拿下第三套房时出现街坊委托。帮陈棠安家后，进「街坊介绍 · 租约簿」，挑余房，比较三档租约。也可从成都打开「水东街来信」回访。已有同源旧档会在第一次载入时迁移至五城存档。正式站和本机服务器的存档互相独立。
 - 同源五城旧档保留主题、营业状态、已付布置和已解锁能力。首次载入会将好评换算为入住晚数，之后按新日历结算。
 
 ## 基础经营
@@ -49,6 +49,7 @@ python3 -m http.server 8080 --directory web-dist
 npm test
 npm run pace
 npm run pace:city
+npm run pace:huizhou
 python3 build.py --web web-dist
 python3 -m http.server 8080 --directory web-dist
 ```

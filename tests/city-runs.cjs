@@ -35,3 +35,4 @@ function benchmark(n=30){
  return results
 }
 if(require.main===module)console.log(JSON.stringify(benchmark(),null,2));
+module.exports={benchmark,tryCity};

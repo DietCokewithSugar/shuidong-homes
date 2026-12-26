@@ -182,6 +182,14 @@ function run(){
    move(0);step('neighbors',1);biz('match:0');step('match',2);biz('pick:0');biz('leaseReview');step('leaseReview',3);
    test(!pilot.business.areas[0].leases.length,'no premature lease');
    biz('lease');receipt('已入住');biz('service:0');biz('haggle');biz('refer');biz('back');biz('gear:0');
+   biz('locals');scene('locals');biz('selectHome:0');biz('pick:0');biz('offers');scene('offers');
+   biz('kind:2');biz('kind:1');biz('rentTo');receipt('已签约');
+   biz('locals');biz('tenant:0');biz('renew:1');biz('renew:0');biz('back');
+   w.advanceBusiness(60);check('freed');biz('selectHome:0');biz('pick:0');biz('offers');biz('kind:0');biz('rentTo');
+   click('visit:1:return');test(pilot.city===1,'back to Chengdu');
+   click('cities');biz('letter');scene('letter');click('visit:0:locals');scene('locals');
+   w.advanceBusiness(145);check('coupon');biz('service:0');biz('coupon');biz('refer');
+   test(!pilot.business.areas[0].locals.coupon,'voucher consumed once');
    move(2);step('contracts',1);biz('bid:1');step('allocate',2);biz('fit:0');biz('improve:3');biz('improve:5');test(!has('improve:5'),'gift meets final requirement');biz('back');
    biz('fill');biz('unit:0:-1');biz('unit:0:1');biz('contract');step('contract',3);
    test(!pilot.business.areas[2].jobs.length,'selection does not sign');biz('back');biz('contract');biz('sign');receipt('企业签约成功');

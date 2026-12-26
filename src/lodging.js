@@ -1,7 +1,7 @@
 // All prices, including the practice room, use this same room-night ledger.
 // Rooms in Rent Street earn a net amount per second. The monthly fixed-cost
 // proxy is included in the quote only, never charged again to the wallet.
-function createLodging({estate,entry,available,spare,specs,rental,pay,integer,index,themes,prices}){
+function createLodging({estate,entry,available,spare,specs,rental,pay,integer,index,themes,prices,reuse}){
  const {floor,min,max,ceil}=Math, EPS=1e-7;
  const seasons=['淡季','平季','旺季'],cycle=[1,2,1,0],demand=[[23,17,10],[25,21,15],[28,24,21]];
  const offers=[
@@ -97,7 +97,8 @@ function createLodging({estate,entry,available,spare,specs,rental,pay,integer,in
     total+=2*gain
    }
   }
-  return {avg,delta,months:ceil(months-EPS)}
+  const six=delta+2*gap(start+2)+(2-first)*gap(start+3)-fee;
+  return {avg,delta,six,months:ceil(months-EPS)}
  }
  const cost=(s,c,t)=>ceil(20*rental(s,c,t));
  const validPlan=p=>Array.isArray(p)&&p.length===3&&p.every(i=>index(i,prices));
@@ -108,7 +109,7 @@ function createLodging({estate,entry,available,spare,specs,rental,pay,integer,in
     intro!=null&&(!plan||!index(intro,prices))||theme===4&&c===1&&!entry(s,1).best)return false;
   const fee=cost(s,c,t),d=estate(s,c);
   if(!pay(s,fee))return false;
-  d.innStart??=s.time;
+  reuse(s,c,t);d.innStart??=s.time;
   d.inns.push({id:++d.serial,t,theme,price,intro,plan:plan?.slice()||null,on:true,decor:false,fee,
    since:s.time,...clean(),history:[],memory:{}});
   milestones(s,c);return true
@@ -132,7 +133,7 @@ function createLodging({estate,entry,available,spare,specs,rental,pay,integer,in
     a.closing=!a.closing
    }else{
     if(!seat(s,c,a.t))return false;
-    a.on=true;a.since=s.time;milestones(s,c)
+    reuse(s,c,a.t);a.on=true;a.since=s.time;milestones(s,c)
    }
   }else if(!a.on||a.closing)return false;
   else if(op==='decor'){

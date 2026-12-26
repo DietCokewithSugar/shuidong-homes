@@ -251,3 +251,10 @@ test('民宿按星级更换实体外观，六种主题、客房、街灯与开�
  for(let i=0;i<5;i++)towers.add(fingerprint(Atlas.house(0,4,0,[0,0,0,0,-1,i,-1]).pixels));
  assert.equal(towers.size,5)
 });
+test('水东街介绍租约只装饰对应的空房，保留民宿外观，三位街坊颜色不同',()=>{
+ const {Atlas,Frontage}=kit(),base={inns:[[0,2,5]],festival:false,tower:-1,site:-1,route:-1};
+ const tags=Frontage.tags({...base,locals:[0,0,0]},[0,1,0,0,0,0]);
+ assert.equal(tags[0][1],5);assert.equal(tags[1],null);assert.equal(tags[5],null);
+ const images=tags.slice(2,5).map(tag=>fingerprint(Atlas.house(0,0,0,tag).pixels));
+ images.push(fingerprint(Atlas.house(0,0,0).pixels));assert.equal(new Set(images).size,4)
+});
