@@ -3,7 +3,7 @@
 <iframe width="390" height="844" src="street-test.html?390"></iframe>
 <iframe width="360" height="640" src="street-test.html?360"></iframe>
 <iframe width="320" height="568" src="street-test.html?320"></iframe>
-<aside><button onclick="set('start')">开局</button><button onclick="set('agents')">中介</button><button onclick="set('skyline')">后期</button><button onclick="set('talents')">天赋</button><button onclick="set('away')">离线</button><button onclick="set('villa')">传世</button><button onclick="frames.forEach(f=>f.contentDocument.querySelector('#fold').click())">折叠</button><button onclick="set('districts')">分城</button><button onclick="run()">回归</button><p id="out">准备中</p></aside>
+<aside><button onclick="set('start')">开局</button><button onclick="set('agents')">中介</button><button onclick="set('skyline')">后期</button><button onclick="set('talents')">天赋</button><button onclick="set('away')">离线</button><button onclick="set('villa')">传世</button><button onclick="frames.forEach(f=>f.contentDocument.querySelector('#fold').click())">折叠</button><button onclick="set('districts')">分城</button><button onclick="set('five')">五城</button><button onclick="out.textContent='检查中';requestAnimationFrame(()=>requestAnimationFrame(run))">回归</button><p id="out">准备中</p></aside>
 <script>
 const frames=Array.from(document.querySelectorAll('iframe')),out=document.querySelector('#out');
 const set=k=>frames.forEach(f=>f.contentWindow.scenario(k));
@@ -41,7 +41,7 @@ function run(){
    function click(id){
     const root=el('veil').hidden?doc.body:el('dialog');
     const b=(id.startsWith('tab:')?el('tabs'):root).querySelector('[data-act="'+id+'"]');
-    if(!b||b.disabled)throw Error(id+' disabled or missing');
+    if(!b||b.disabled)throw Error(id+' disabled or missing @ '+el('dialog').dataset.scene);
     b.click();check(id)
    }
    const test=(value,what)=>{if(!value)throw Error(what)};
@@ -149,6 +149,54 @@ function run(){
    w.scenario('villa');check('villa');
    test(el('dialog').querySelectorAll('.tags span').length===3&&el('dialog').querySelector('.rentPrize'),'reveal');
    click('close');test(!el('rewards'),'skip');
+   const pilot=w.scenario('five');check('test district');
+   const biz=key=>click('biz:'+key);
+   const dialog=el('dialog'),has=k=>dialog.querySelector('[data-act="biz:'+k+'"]');
+   const scene=name=>test(dialog.dataset.scene===name,'expected '+name+', got '+dialog.dataset.scene);
+   const step=(name,n)=>{
+    scene(name);const active=dialog.querySelectorAll('[aria-current=step]');
+    test(active.length===1&&active[0].textContent.startsWith(n),'step '+name);
+   };
+   const receipt=text=>{
+    scene('result');test(dialog.textContent.includes(text)&&dialog.querySelector('.bill')&&dialog.querySelector('.coach'),'receipt '+text)
+   };
+   const move=c=>{click('close');click('cities');test(dialog.querySelectorAll('.ticketCity').length===5,'five business choices');click('visit:'+c);scene('main');biz('start')};
+   test(has('start')&&dialog.textContent.includes('刷新重置'),'direct preview');
+   biz('start');step('setup',1);test(!has('inn'),'no early payment');
+   biz('pick:1');biz('pick:0');biz('theme');step('theme',2);biz('style:0');biz('fit:0');
+   test(has('improve:5')&&!has('improve:0'),'guided fit');biz('improve:5');biz('back');
+   biz('style:2');biz('pricing');step('pricing',3);biz('price:1');biz('back');step('theme',2);
+   test(has('style:2').getAttribute('aria-pressed')==='true','remembered theme');
+   biz('pricing');test(has('price:1').getAttribute('aria-pressed')==='true','remembered rate');
+   test(!pilot.business.areas[1].inns.length,'no premature shop');
+   biz('inn');receipt('开业成功');
+   test(pilot.business.areas[1].inns.length===1,'open hotel');
+   click('close');test(el('goalTitle').textContent.includes('升四星'),'next step on map');
+   el('mission').click();check('resume');scene('room');
+   biz('decor');receipt('装修完成');biz('toRoom:1');biz('adjust');biz('price:3');
+   test(pilot.business.areas[1].inns[0].price===1,'unconfirmed price');
+   biz('reprice');biz('changeMode');biz('toggle');biz('toggle');biz('back');biz('back');biz('how');biz('back');biz('community');biz('route:0');
+   move(0);step('neighbors',1);biz('match:0');step('match',2);biz('pick:0');biz('leaseReview');step('leaseReview',3);
+   test(!pilot.business.areas[0].leases.length,'no premature lease');
+   biz('lease');receipt('已入住');biz('service:0');biz('haggle');biz('refer');biz('back');biz('gear:0');
+   move(2);step('contracts',1);biz('bid:1');step('allocate',2);biz('fit:0');biz('improve:3');biz('improve:5');test(!has('improve:5'),'gift meets final requirement');biz('back');
+   biz('fill');biz('unit:0:-1');biz('unit:0:1');biz('contract');step('contract',3);
+   test(!pilot.business.areas[2].jobs.length,'selection does not sign');biz('back');biz('contract');biz('sign');receipt('企业签约成功');
+   test(pilot.business.areas[2].jobs.length===1,'sign contract');
+   biz('service:2');biz('relationships');biz('back');
+   move(3);step('market',1);biz('inspect:1');test(!pilot.business.areas[3].deals.length,'view without charge');
+   biz('acquire:1');receipt('已拿下产权');biz('toDeal:1');step('deal',2);biz('design');biz('finish:1');biz('remodel:1');biz('rent');
+   biz('buyers');step('buyers',3);biz('sell:1');biz('back');biz('sell:0');
+   test(pilot.business.areas[3].deals.length===1,'still owns until confirmation');biz('sold:0');receipt('买卖已成交');
+   test(pilot.business.areas[3].deals.length===0,'trade');
+   move(4);step('build',1);biz('plan:1');biz('funding');step('funding',2);biz('mode:2');biz('mode:1');biz('blueprint');step('blueprint',3);
+   test(!pilot.business.areas[4].project,'preview without construction');biz('develop');
+   click('close');w.inspectLot(0,0);check('worksite');
+   test(el('dialog').querySelector('[data-build-progress]'),'inspect development');
+   pilot.stamp-=102000;click('close');click('take');biz('main');biz('native');
+   biz('sellUnits:1');biz('deliver');receipt('交楼完成');biz('toStock');biz('liquid:1');
+   test(pilot.business.areas[4].stock[1]===6,'allocate after delivery');
+   click('close');check('final map');
   }catch(e){err.add(frame.width+' '+String(e))}
  }
  out.textContent=(err.size?'失败 '+err.size+' '+[...err].slice(0,16).join(' • '):'通过')+' 共 '+num+' 个界面';

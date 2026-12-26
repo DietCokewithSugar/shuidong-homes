@@ -22,7 +22,7 @@ function kit(){
  const doc={createElement:element,addEventListener(){},hidden:false};
  const win={devicePixelRatio:1,addEventListener(){}};
  return Function('document','window','token','cancelAnimationFrame',
-  ['model','venues','resorts','atlas','regions','site-work','avenue'].map(source).join('\n')+'\nreturn {Mini,Atlas,Avenue}'
+  ['model','venues','resorts','atlas','frontage','regions','site-work','avenue'].map(source).join('\n')+'\nreturn {Mini,Atlas,Avenue,Frontage}'
  )(doc,win,()=>'',()=>{})
 }
 
@@ -154,7 +154,7 @@ test('首套真实施工、面板暂停、原地翻新、关闭特效终态与�
  let frame=null,time=0;
  const queue=cb=>{frame=cb;return 1},cancel=()=>frame=null;
  const {Mini,Avenue,SiteWork}=Function('document','window','token','cancelAnimationFrame','requestAnimationFrame','setTimeout','clearTimeout',
-  ['model','venues','resorts','atlas','regions','site-work','avenue'].map(source).join('\n')+'\nreturn {Mini,Avenue,SiteWork}'
+  ['model','venues','resorts','atlas','frontage','regions','site-work','avenue'].map(source).join('\n')+'\nreturn {Mini,Avenue,SiteWork}'
  )(doc,win,()=>'',cancel,queue,queue,cancel);
  const root=Object.assign(element(),{clientWidth:320,clientHeight:320});
  const draws=[],jobs=[],paint=Mini.paint,work=SiteWork.mesh;
@@ -226,4 +226,28 @@ test('奖台入场使用真实几何，六城落定角度与对应图鉴一致',
   draw(1);assert.equal(fingerprint(canvas.pixels),ref);
   assert.equal(fingerprint(Atlas.house(t,c,2).pixels),ref)
  }
+});
+
+test('民宿按星级更换实体外观，五种主题、客房、街灯与开发模型保持有限规模',()=>{
+ const {Mini,Atlas,Frontage}=kit();
+ const art=new Set();
+ for(let theme=0;theme<5;theme++)for(const stars of [1,3,5]){
+  const tag=[theme,stars,0,0,-1,-1,-1],m=new Mini.Mesh();
+  const height=Frontage.build(m,0,1,false,0,tag),mesh=m.seal();
+  assert.ok(height>=8&&height<12&&mesh.every(Number.isFinite));
+  assert.ok(mesh.length/18<2200);
+  art.add(fingerprint(Atlas.house(0,1,0,tag).pixels))
+ }
+ assert.equal(art.size,15);
+ for(let c=0;c<5;c++)for(let t=0;t<10;t++)for(const lod of [true,false]){
+  const m=new Mini.Mesh();
+  Frontage.build(m,t,c,lod,4,[2,5,1,1,1,-1,-1]);
+  const mesh=m.seal();assert.ok(mesh.every(Number.isFinite));
+  assert.ok(mesh.length/18<=(lod?1100:2850),[c,t,lod,mesh.length/18].join('/'))
+ }
+ const tags=Frontage.tags({inns:[[0,2,5],[0,3,3],[2,0,1]],festival:false,tower:-1,site:-1,route:-1},[0,1,0,2]);
+ assert.deepEqual(tags.map(v=>v?.[1]||0),[5,0,3,1]);
+ const towers=new Set();
+ for(let i=0;i<5;i++)towers.add(fingerprint(Atlas.house(0,4,0,[0,0,0,0,-1,i,-1]).pixels));
+ assert.equal(towers.size,5)
 });

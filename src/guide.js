@@ -1,0 +1,66 @@
+// The goal bar and the city desk share the same action. No cost or game
+// progress is tied to viewing a goal, closing a panel, or reviewing a choice.
+function createGuide(E){
+ const B=E.business;
+ const roles=['二房东','民宿老板','公寓经理','房产投资人','地产开发商'];
+ const lessons=[
+  ['帮街坊找到家','普通房已经在收租。满足街坊的心愿，同一套房能多赚租差。',
+   ['选街坊','看谁想住进来'],['配房','按要求选一套，差一点就装修'],['签约','持续多收租，还能拿到熟人推荐']],
+  ['开一家人气民宿','让游客住到店铺楼上，赚房费。随时可改回长租。',
+   ['选房','挑一套可用的房子'],['定主题','两项条件都达标，开店就是三星'],['定价','比较每秒收入，付开业费迎客']],
+  ['接第一笔企业单','把几套房一起租给企业。合同期内，每秒多收一笔补贴。',
+   ['看订单','看需要几套、要什么条件'],['凑房','同城不同房型可以拼在一起'],['签约','合同到期自动还房，积累合作次数']],
+  ['做一笔翻新买卖','在产权市场买入一套房，按买家的喜好翻新，再找好时机卖出。',
+   ['选房','先看总成本和当前买家出价'],['翻新','挑合适的风格，提高报价'],['卖出','扣完费用才是净利，也可以先出租']],
+  ['盖第一栋楼','决定盖什么、谁来出钱。产权越多，交楼时能分到的房子越多。',
+   ['选项目','比较工期和总套数'],['选出资','自己盖、找合伙人或帮人代建'],['开工','等交楼，再决定卖几套、留几套']]
+ ];
+ const aims=['帮三位街坊安家','开满一个旺季，季末达到五星','完成三类订单，其中一家合作两次','翻新盈利三次，并达到累计盈利目标','独资、合伙各交楼，建成自有地标'];
+ const rewards=['在其他城市也能买到熟人推荐的折扣房','解锁后，回惠州也能开民宿','回其他城市也能签企业单','在其他城市也能翻新转售','在其他城市也能盖楼'];
+ const first=['选一位街坊','挑一套房','去看订单','去看挂牌','选开发项目'];
+ const views=['neighbors','hotel','contracts','market','build'];
+ function bestRoom(s,c){
+  const active=B.estate(s,c).inns.filter(a=>a.on);
+  return active.reduce((best,a)=>{
+   const score=x=>B.innInfo(s,c,x).stars*100+x.reviews*10+x.peak;
+   return !best||score(a)>score(best)?a:best
+  },null)
+ }
+ function task(s,c){
+  const r=B.entry(s,c),d=B.estate(s,c);
+  const step=(title,hint,n,total,view=views[c],args={})=>({title,hint,n,total,view,args});
+  if(!r.started)return step(lessons[c][0],'开始',0,3,'main');
+  if(c===4&&d.project){
+   const left=Math.ceil(d.project.end-s.time);
+   return left>0?step('正在盖'+B.plans[d.project.i][0],left+'秒',d.project.seconds-left,d.project.seconds):
+    step(d.project.share?'交楼分房':'领回管理费','已竣工',1,1)
+  }
+  if(B.mastered(s,c))return step(B.badges[c],'已精通',1,1,'hub');
+  if(c===0){
+   const n=B.wishes.filter((_,i)=>r.wishes&(1<<i)).length;
+   return step('帮街坊安家',n+'/3 人',n,3)
+  }
+  if(c===1){
+   const a=bestRoom(s,c);
+   if(!a)return d.inns.length?step('恢复民宿营业','去查看',0,5):step('开第一家民宿','选房',0,5,'setup');
+   const v=B.innInfo(s,c,a),room=(t,h,n,m)=>step(t,h,n,m,'room',{id:a.id});
+   if(v.stars<3)return room('补齐主题配套',v.stars-1+'/2 项',v.stars-1,2);
+   if(!a.decor)return room(a.reviews>=8?'装修直升五星':'特色装修升四星','去装修',3,5);
+   if(v.stars<5)return room('攒好评升五星',a.reviews+'/8 条',a.reviews,8);
+   return room('开满一个旺季',B.season(s)?a.peak+'/6 月':'等旺季',a.peak,6)
+  }
+  if(c===2&&d.jobs.length){
+   const end=Math.min(...d.jobs.map(j=>j.end));
+   return step('企业合同履约中',Math.ceil(end-s.time)+'秒',r.relations.filter(Boolean).length,3)
+  }
+  if(c===3&&d.deals.length){
+   const a=d.deals[d.deals.length-1];
+   return step(a.style<0?'挑选翻新风格':'比较买家报价',B.listings[a.i][0],a.style<0?1:2,3,'deal',{id:a.id})
+  }
+  const [name,info,n,m]=B.progress(s,c);
+  if(c===4)return step(['盖第一栋楼','完成合伙开发','完成独立开发','建成自有地标'][r.builds&3],n+'/3 项',n,3);
+  return step(name,info,n,m)
+ }
+ return {roles,lessons,aims,rewards,first,views,task}
+}
+if(typeof module!=='undefined')module.exports=createGuide;

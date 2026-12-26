@@ -42,11 +42,12 @@ const Avenue=(()=>{
  }
  // Each visible type has a shared local mesh, used for rendering and picking.
  const parcels=new Map(),parks=new Map();
- function parcel(t,city,lod,level,a){
-  const id=[city,t,+lod,min(5,level),a].join('/');
+ let tags=[],appearance="";
+ function parcel(t,city,lod,level,a,tag){
+  const id=[city,t,+lod,min(5,level),a,tag].join('/');
   if(!parcels.has(id)){
    const m=new Mini.Mesh(),k=t===9?.85:1;
-   m.locate(0,0,.073,k,a);const h=Atlas.build(m,t,city,lod,level);
+   m.locate(0,0,.073,k,a);const h=tag?Frontage.build(m,t,city,lod,level,tag):Atlas.build(m,t,city,lod,level);
    parcels.set(id,{h:h*k,mesh:m.seal()});
    if(parcels.size>42)parcels.delete(parcels.keys().next().value)
   }
@@ -92,7 +93,7 @@ const Avenue=(()=>{
    }
    m.locate(x,y,0,1,a);
    m.box(.26,-.24,.05,10.26,10.21,0,['93ac6d','789e54','beced6','8cb19a','909853','26afaa'][city]);
-   const {h,mesh}=parcel(t,city,types.length>5,levels[t],a);
+   const {h,mesh}=parcel(t,city,types.length>5,levels[t],a,tags[i]);
    pins.push({t,x,y,h,a,slot:i,mesh});
    if(i===arriving){
     fresh=new Float32Array(mesh.length);offset(fresh,0,mesh,x,y)
@@ -404,6 +405,7 @@ const Avenue=(()=>{
   if(paused&&scene){
    stop();key.getAnimations?.().forEach(a=>a.cancel());return
   }
+  const keyStreet=JSON.stringify(state.street||null),decorated=appearance!==keyStreet;
   const incoming=state.levels||Array(10).fill(0);
   const upgraded=incoming.findIndex((v,i)=>v>levels[i]);
   const added=next.findIndex((v,i)=>v>(counts[i]||0));
@@ -417,7 +419,7 @@ const Avenue=(()=>{
   }
   waiting=null;
   rates=state.rates;
-  if(!changed&&!newWork&&n===k&&next.every((x,i)=>counts[i]===x)){
+  if(!changed&&!decorated&&!newWork&&n===k&&next.every((x,i)=>counts[i]===x)){
    if(enabled!==active())refresh();
    return
   }
@@ -433,7 +435,8 @@ const Avenue=(()=>{
   const show=active()&&newWork&&!!n;
   // A full city has a fixed sample. Show an addition on a visible matching
   // building even if its representative slot didn't change this purchase.
-  const stable=!changed&&scale===before&&fresh<0&&!repair&&types.length===previous.length;
+  appearance=keyStreet;tags=state.street?Frontage.tags(state.street,types):[];
+  const stable=!changed&&!decorated&&scale===before&&fresh<0&&!repair&&types.length===previous.length;
   if(!show&&stable){
    if(enabled!==active())refresh();
    return
