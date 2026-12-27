@@ -36,7 +36,7 @@ function beijing(s){
  a.ok(B.mastered(s,2))
 }
 function shanghai(s){
- for(let n=0;n<3;n++){
+ for(let n=0;n<10&&!B.mastered(s,3);n++){
   const i=1;a.ok(B.acquire(s,3,i));
   const d=B.estate(s,3),asset=d.deals[0],v=B.valuation(s,3,asset);
   a.ok(B.remodel(s,3,asset.id,v.buyer));a.ok(B.trade(s,3,asset.id,0));a.ok(d.receipt.profit>0);

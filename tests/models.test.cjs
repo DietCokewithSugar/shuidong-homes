@@ -258,3 +258,11 @@ test('水东街介绍租约只装饰对应的空房，保留民宿外观，三�
  const images=tags.slice(2,5).map(tag=>fingerprint(Atlas.house(0,0,0,tag).pixels));
  images.push(fingerprint(Atlas.house(0,0,0).pixels));assert.equal(new Set(images).size,4)
 });
+test('滨江产权房保留相邻民宿，毛坯和三种翻新能在街景区分',()=>{
+ const {Atlas,Frontage}=kit();
+ const street={trades:[[0,0],[1,1],[2,3]],inns:[[0,1,2]],festival:false,landmark:false,tower:-1,route:-1,site:-1};
+ const tags=Frontage.tags(street,[0,0,0,0]);
+ assert.equal(tags[0].length,7);assert.deepEqual(tags.slice(1).map(t=>t.slice(8)),street.trades);
+ const images=[-1,0,1,2].map(k=>fingerprint(Atlas.house(0,3,0,[0,0,0,0,-1,-1,-1,-1,k,0]).pixels));
+ assert.equal(new Set(images).size,4)
+});

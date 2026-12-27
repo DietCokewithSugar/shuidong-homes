@@ -1,10 +1,12 @@
 # 房产大亨 · 收租街
 
-v0.21.0　｜　惠州街坊长租　｜　移动端优先的 3D 放置游戏
+v0.22.0　｜　上海滨江交易　｜　移动端优先的 3D 放置游戏
 
 [正式站](https://shuidong-homes.littlezhou.chatgpt.site/)　[开发约束](docs/开发约束.md)　[数值模拟](docs/项目概述.md)
 
 ## 五座城市，五种生意
+
+[直接试玩上海](https://shuidong-homes.littlezhou.chatgpt.site/#shanghai)。带 5 亿现金进滨江大道。先免费试卖花店楼上，比较周先生和顾桐的净利。再去本期挂牌，用自己的钱买房，或替房东代售。临时入口刷新即重置，普通进度独立保存。
 
 [直接试玩成都](https://shuidong-homes.littlezhou.chatgpt.site/#five)。先帮邱姨为乐队报价，再把串串摊楼上的一套房改成民宿，自己定价、接包场单、做四星布置。再试北京，把不同房型凑成一笔企业订单。各城的毕业能力能带回老街。完整规则和模拟结果见[五城经营](docs/五城经营.md)。
 
@@ -50,6 +52,7 @@ npm test
 npm run pace
 npm run pace:city
 npm run pace:huizhou
+npm run pace:shanghai
 python3 build.py --web web-dist
 python3 -m http.server 8080 --directory web-dist
 ```

@@ -45,14 +45,14 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
   return body+tip('切换城市后，之前的生意照常经营。刷新页面会重置这次试玩。','clock')
  }
  const cityGoal=(s,c)=>{
-  if(!ready(s,c)||B.mastered(s,c)&&!(c===4&&B.estate(s,c).project))return null;
+  if(!ready(s,c)||B.mastered(s,c)&&!(c===4&&B.estate(s,c).project||c===3&&B.exchange.live(s).length))return null;
   const m=G.task(s,c);
   return ['venture',m.title,m.hint,m.n,m.total,'biz:continue',icons[c]]
  };
  function stamp(s,c){
   if(c>=5)return '';
   const m=G.task(s,c);
-  return '<small class="seal">'+B.titles[c]+' · Lv.'+B.level(s,c)+' · '+(B.mastered(s,c)?'已精通':m.title)+'</small>'
+  return '<small class="seal">'+B.titles[c]+' · Lv.'+B.level(s,c)+(c===3&&B.exchange.live(s).some(a=>B.exchange.liveQuote(s,a))?' · 收到答复':'')+' · '+(B.mastered(s,c)?'已精通':m.title)+'</small>'
  }
  function radar(s,c,t,focus=[],points=B.specs(s,c,t)){
   const hex=r=>points.map((n,i)=>{
@@ -75,6 +75,7 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
  function reset(){
   s=state();c=s.city;d=B.estate(s,c);r=B.entry(s,c)
  }
+ const river=createRiverside({E,read:()=>({s,c,d,r,draft,route}),show,jump,root,render,save,redraw,tone,toast,act,btn,brief,box,label,tiny,stat,link,choice,feature,current,mainBtn,until,untilNext,ico,pill,track,art,tip,trial});
  const back=()=>btn('back',ico('back',16)+'返回');
  function clock(){
   for(const el of $('dialog').querySelectorAll('[data-until]'))Numbers.text(el,fmtLeft(Math.max(0,Math.ceil(+el.dataset.until-s.time))));
@@ -82,7 +83,7 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
   if(bar&&d.project)bar.style.width=Math.max(0,Math.min(100,100*(1-(d.project.end-s.time)/d.project.seconds)))+'%'
  }
  function revision(){
-  return [c,c<=1?H.stamp(s):null,route==='room'&&nights(roomById())>=40,d?.innStart!=null&&['room','theme','history','pricing','changeMode','hotel','setup','fit','main'].includes(route)?L.clock(s,c).m:B.month(s),['deal','sell','buyers','remodel'].includes(route)?d?.deals.map(a=>Math.floor((s.time-a.at+.000001)/30)).join(','):'',E.maxType(s,c),E.count(s,c),B.level(s,c),d?.jobs.length,
+  return [c,c===3?B.exchange.stamp(s):'',c<=1?H.stamp(s):null,route==='room'&&nights(roomById())>=40,d?.innStart!=null&&['room','theme','history','pricing','changeMode','hotel','setup','fit','main'].includes(route)?L.clock(s,c).m:B.month(s),['deal','sell','buyers','remodel'].includes(route)?d?.deals.map(a=>Math.floor((s.time-a.at+.000001)/30)).join(','):'',E.maxType(s,c),E.count(s,c),B.level(s,c),d?.jobs.length,
    d?.project&&s.time>=d.project.end,d?.referral>s.time,s.offices.length,s.offices[c].h.map(h=>h?.lv)].join('/')
  }
  function show(title,body,foot='',stay=false){
@@ -110,6 +111,7 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
  function open(key='main',t){
   reset();if(!ready(s,c))return;
   path=[];route='main';draft={};
+  if(key==='shAlbum'&&c===3){jump('shAlbum');return}
   if(key==='letter'&&c===1){jump('letter');return}
   if(key==='locals'&&!c&&r.started){jump(B.rep(s)?'locals':'neighbors');return}
   if(key==='continue'&&r.started){follow();return}
@@ -124,6 +126,7 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
  }
  function render(stay=false){
   reset();
+  if(river.view(stay))return;
   const views={main,how,hub,letter,locals,tenant,selectHome,offers,fit,community,neighbors,match,leaseReview,recommend,hotel,setup,theme,pricing,room,changeMode,practice,history,
    contracts,allocate,contract,relationships,market,inspect,deal,remodel,buyers,sell,build,funding,blueprint,stock,result};
   views[route](stay)
@@ -152,7 +155,8 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
  function main(stay){
   if(r.started){hub(stay);return}
   let body=(c===1?sampleLink():'')+lesson()+(c===1?mail(s):'');
-  if(trial())body+='<div class="trialNote">'+ico('city',22)+'五城已开 · 刷新重置'+act('cities','换城市','plain')+'</div>';
+  if(c===1||c===2)body+=river.storyLink(s,c);
+  if(trial())body+='<div class="trialNote">'+ico('city',22)+(s.offices.length===5?'五城已开':'临时试玩')+' · 刷新重置'+act('cities','换城市','plain')+'</div>';
   show(gameName(c)+' · '+B.titles[c],body,mainBtn('start',G.first[c],'第一步 · 免费查看'),stay)
  }
  function how(stay){
@@ -165,8 +169,14 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
   let body=hero(c===1?building(1,0,2,5):c===4?building(c,10):prop(c,0),m.title,award,pill('Lv.'+lv+' · '+m.hint));
   if(!c&&B.rep(s))body+=localLink();
   if(c===1)body+=mail(s)+(done?homeLink():'');
+  if(c===1||c===2)body+=river.storyLink(s,c);
+  if(c===3){
+   const a=B.exchange.live(s).find(v=>B.exchange.liveQuote(s,v));
+   if(a)body+=link('deal:'+a.id,river.scene(a.i,a.style),'收到买家答复',river.status(s,a));
+   body+=link('shAlbum',ico('album',27),'滨江手记 · '+r.wins+' 笔盈利翻新','累计 '+money(r.net*B.tradeBase(3))+' / '+money(B.tradeBase(3)))+btn('shTry','免费试卖 · 花店楼上','tool')
+  }
   if(!done)body+=track(m.n,m.total);
-  if(!done&&m.view!==G.views[c])body+=btn('continue',ico('key',22)+'继续 · '+m.title,'green');
+  if((!done||c===3&&m.view==='deal')&&m.view!==G.views[c])body+=btn('continue',ico('key',22)+'继续 · '+m.title,'green');
   body+=duo(btn('how',ico('album',24)+'怎么玩','ticket'),btn('fit:'+B.types(s,c)[0],ico('hammer',22)+'配套装修','ticket'));
   if(lv>=3)body+=link('community',ico('city',31),d.route<0?'选一条共建路线':B.routes[c][d.route][0],d.route<0?'本轮只能选一次':B.routes[c][d.route][1]);
   if(c===0&&B.rep(s))body+=link('service:0',ico('gift',32),'熟人带看','优质起 · 口碑 '+B.rep(s));
@@ -191,7 +201,7 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
     '<div class="bill">'+rows.map(([a,b])=>stat(a,b)).join('')+'</div>'+
     (badge?brief(badge,G.rewards[c],'trophy'):'')+tip(next[0])+
     (c===0&&next[1]==='service:0'?localLink():'')+(c===0&&next[1]==='locals'?goBackToCity():'');
-  show(gameName(c)+' · 经营成果',body,btn('main','经营主页','plain')+mainBtn(next[1],cta),stay)
+  show(gameName(c)+' · 经营成果',body+(c===2?river.storyLink(s,c):''),btn('main','经营主页','plain')+mainBtn(next[1],cta),stay)
  }
  function community(stay){
   const body=B.routes[c].map(([k,v],i)=>box(row(ico(i?'talents':'city',34),k,v,d.route===-1?pay('route:'+i,'建设',B.base(c)*3):pill(i===d.route?'已建成':'未选',i===d.route)))).join('');
@@ -800,6 +810,7 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
    const b=[...$('dialog').querySelectorAll('button')].find(t=>t.dataset.act===cmd);
    if(!b||b.disabled||+b.dataset.cost!==+shown){render(true);toast('报价变了，请确认');return}
   }
+  if(key.startsWith('sh')){river.handle(key,i);return}
   if(key==='native'||key==='service'){
    const k=key==='native'?c:i;
    if(!B.available(s,c,k))return;

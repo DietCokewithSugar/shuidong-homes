@@ -10,8 +10,8 @@ function createGuide(E){
    ['选房','挑一套可用的房子'],['定主题','两项条件都达标，开店就是三星'],['定价','比较每秒收入，付开业费迎客']],
   ['接第一笔企业单','把几套房一起租给企业。合同期内，每秒多收一笔补贴。',
    ['看订单','看需要几套、要什么条件'],['凑房','同城不同房型可以拼在一起'],['签约','合同到期自动还房，积累合作次数']],
-  ['做一笔翻新买卖','在产权市场买入一套房，按买家的喜好翻新，再找好时机卖出。',
-   ['选房','先看总成本和当前买家出价'],['翻新','挑合适的风格，提高报价'],['卖出','扣完费用才是净利，也可以先出租']],
+  ['花店楼上，卖给谁？','比较两位买家的到访时间与净利。自购赚差价，代售赚分成。',
+   ['选房','先看总成本和当前买家出价'],['翻新','挑合适的风格，提高报价'],['谈价','接现价或提价一次，被拒后再决定卖不卖']],
   ['盖第一栋楼','决定盖什么、谁来出钱。产权越多，交楼时能分到的房子越多。',
    ['选项目','比较工期和总套数'],['选出资','自己盖、找合伙人或帮人代建'],['开工','等交楼，再决定卖几套、留几套']]
  ];
@@ -35,6 +35,15 @@ function createGuide(E){
    const left=Math.ceil(d.project.end-s.time);
    return left>0?step('正在盖'+B.plans[d.project.i][0],left+'秒',d.project.seconds-left,d.project.seconds):
     step(d.project.share?'交楼分房':'领回管理费','已竣工',1,1)
+  }
+  if(c===3){
+   const X=B.exchange,open=X.live(s),a=open.find(a=>X.liveQuote(s,a))||open.find(a=>!a.rented&&!X.waiting(s,a))||open[0];
+   if(a){
+    const waiting=X.waiting(s,a);
+    const title=a.rented?'过渡出租中':waiting?'等买家答复':a.ask?'核对最终报价':a.style<0?'挑选翻新风格':'比较买家报价';
+    const sub=a.rented||waiting?Math.ceil((a.rented?a.until:a.ask.end)-s.time)+' 秒':X.homes[a.i];
+    return step(title,sub,a.style<0?1:2,3,'deal',{id:a.id})
+   }
   }
   if(B.mastered(s,c))return step(B.badges[c],'已精通',1,1,'hub');
   if(c===0){

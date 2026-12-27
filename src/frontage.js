@@ -135,10 +135,49 @@ const Frontage=(()=>{
   };
   return front
  }
+ // Street-level project additions keep the base store selectable.
+ function studio(m,h,k,state,lod){
+  const wood='a25537',aqua='60acc1',flower='d94e66';
+  if(k===0){
+   for(const x of [-3,1.6])m.box(x,4.25,.22,.32,.3,3,wood);
+   m.box(-.7,4.24,3.15,5.43,1.18,.27,wood);
+   for(const x of [-2.5,-1.3,-.1,1.1])m.box(x,4.25,3.42,.22,1.45,.26,amber);
+   m.box(-1.8,4,.24,1.6,1,.81,wood);
+   m.leaf(-1.95,4,1,.81,1.22,'75a253',5);
+   if(!lod)lantern(m,1.12,4.39,2)
+  }else if(k===1){
+   const z=Math.max(2,h-.42);
+   m.box(-.15,.4,z,4.9,4.7,.4,pine);
+   for(const x of [-1.27,.97]){
+    m.box(x,.4,z+.4,2.06,4.43,.55,aqua);
+    m.box(x,-.35,z+.96,2.06,.18,.05,cream);
+    m.box(x,1.19,z+.96,2.06,.18,.05,cream)
+   }
+   m.box(-.15,4.1,2.45,5,1.32,.24,cream);
+   m.box(-.15,4.77,2.15,5,.14,.41,aqua);
+   h=z+1.03
+  }else if(k===2){
+   m.box(-.35,4,.21,5.32,.41,2.97,cream);
+   for(const [i,col] of [flower,aqua,amber].entries()){
+    m.box(i*1.62-2,4.26,.65,1.37,.18,2.1,wood);
+    m.box(i*1.62-2,4.38,.8,1.1,.15,1.8,col);
+    m.box(i*1.62-2,4.49,1.35,.55,.06,.69,cream)
+   }
+   m.box(-.35,4.22,3.21,5.59,1,.37,flower)
+  }else{
+   m.box(-2,4.3,.25,.25,.22,2.87,wood);
+   m.box(-2,4.36,1.56,2.22,.2,1.38,cream);
+   m.box(-2,4.51,1.88,1.72,.12,.73,flower)
+  }
+  if(state===1)for(const x of [-2.25,1.75])lantern(m,x,4.59,1.58);
+  if(state===2||state===3)guest(m,2.62,4.27,state===2?'486979':flower);
+  return Math.max(4,h)
+ }
  function build(mesh,t,c,lod,level,tag){
   const m=facade(mesh);
   const [theme,stars,festival,badge,route,tower,site,neighbor=-1]=tag;
   let h=tower>=0||site>=0?skyline(m,site>=0?site:tower,site>=0,lod):stars&&c===1&&t<3?courtyard(m,t,theme,stars,lod,level):Atlas.build(mesh,t,c,lod,level);
+  if(c===3&&tag.length>8)h=studio(m,h,tag[8],tag[9],lod);
   if(stars){lodge(m,theme,stars,lod);h=Math.max(4.5,h)}
   if(neighbor>=0){
    const shade=['448b82','be6046','507caf'][neighbor];
@@ -174,12 +213,15 @@ const Frontage=(()=>{
   for(const [t,theme,stars] of street.inns)queues[t<10?t:0].push([theme,stars]);
   const homes=Array.from({length:10},()=>[]);
   street.locals?.forEach((t,i)=>{if(t>=0)homes[t<10?t:0].push(i)});
+  const trades=street.trades?.slice();
   return types.map((t,i)=>{
    const [theme,stars]=queues[t].shift()||[0,0];
    const neighbor=stars?undefined:homes[t].shift();
-   if(neighbor===undefined&&!stars&&!street.festival&&(i||!street.landmark&&street.route<0&&street.tower<0&&street.site<0))return null;
+   const trade=stars?null:trades?.shift();
+   if(!trade&&neighbor===undefined&&!stars&&!street.festival&&(i||!street.landmark&&street.route<0&&street.tower<0&&street.site<0))return null;
    const tag=[theme,stars,+street.festival,+(!i&&street.landmark),i?-1:street.route,i?-1:street.tower,i?-1:street.site];
    if(neighbor!==undefined)tag.push(neighbor);
+   if(trade)tag.push(-1,...trade);
    return tag
   })
  }

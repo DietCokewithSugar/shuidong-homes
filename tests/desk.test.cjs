@@ -11,7 +11,7 @@ function fixture(){
  const dialog={dataset:{},querySelector:q=>q==='.content'?area:null,
   querySelectorAll:q=>q==='button'?[...html.matchAll(/data-act="([^"]+)"[^>]*data-cost="(\d+)"/g)].map(m=>({dataset:{act:m[1],cost:m[2]}})):[]};
  const create=vm.runInNewContext(fs.readFileSync(require.resolve('../src/desk.js'),'utf8')+'\ncreateDesk',
-  {Empire:E,createGuide,document:{getElementById:()=>dialog}});
+  {Empire:E,createGuide,createRiverside:require('../src/river.js'),document:{getElementById:()=>dialog}});
  const act=(key,t,cl='',off=false,extra='')=>'<button data-act="'+key+'" '+(off?'disabled':'')+' '+extra+'>'+t+'</button>';
  const desk=create({state:()=>s,trial:()=>true,page:()=>'biz',panel:(_,t,body,foot)=>{html=t+body+foot},
   quiet:()=>true,save(){},redraw(){},tone(){},toast:x=>{toast=x},act,
@@ -76,4 +76,45 @@ test('比价期间收入、房屋或档期改变必须重新确认，重复提�
  desk.handle('biz:rentTo',undefined,quoted);assert.equal(view(),'offers');assert.equal(B.local.data(s),undefined);
  const now=desk.revision();desk.handle('biz:rentTo',undefined,now);assert.equal(view(),'result');
  const signed=JSON.stringify(s);desk.handle('biz:rentTo',undefined,now);assert.equal(JSON.stringify(s),signed)
+});
+
+function riverside(){
+ const ui=fixture(),{s,desk}=ui;
+ for(let i=2;i<=3;i++){
+  s.time+=1200;s.offices[i-1].earned=1e10;assert.ok(E.open(s,i));s.city=i
+ }
+ s.time=4380;s.money=5e8;desk.open();
+ return ui
+}
+test('玉林路来信与滨江试卖都不占房，能等摄影师递价、签字、回看并继续',()=>{
+ const story=fixture(),before=story.s.money;
+ for(const k of ['shStory','shPhoto:1','shSkip'])story.click(k);
+ assert.ok(story.s.seen.includes('riverPhoto'));assert.equal(story.s.money,before);
+ const {s,desk,click,html}=riverside(),saved=JSON.stringify(s);
+ for(const k of ['shTry','shSample:1','shRate:2','back'])click(k);
+ assert.equal(JSON.stringify(s),saved);
+ for(const k of ['start','shView:0','shChoose:1','shTake','shBuild','shVisitors','shBuyer:1'])click(k);
+ assert.match(html(),/后可签/);E.advance(s,30);desk.refresh();
+ click('shRate:1');click('shSend');E.advance(s,10);desk.refresh();
+ click('shSell:1');click('shClose');click('shAlbum');assert.match(html(),/顾桐/);
+ click('back');click('shBoard');assert.ok(E.valid(s));assert.equal(B.estate(s,3).history.length,1)
+});
+test('上海跨期核价、代售退还、过渡出租换客都可从交易桌完成',()=>{
+ const {s,desk,click,html}=riverside();
+ click('start');click('shView:0');E.advance(s,60);desk.refresh();
+ click('shRefresh');click('shMode:1');const cash=s.money;
+ click('shTake');assert.equal(cash,s.money);click('shSell:-2');click('shClose');click('shBoard');
+ for(const k of ['shView:1','shTake','shRent','shLet'])click(k);
+ E.advance(s,60);desk.refresh();assert.doesNotMatch(html(),/biz:shRent/);
+ for(const k of ['shBuild','shVisitors','shBuyer:2','shSell:2','shClose'])click(k);
+ assert.equal(B.estate(s,3).history[0].rent,4*B.exchange.U);assert.ok(E.valid(s))
+});
+test('上海直达入口可重置，试玩加载和自动保存均不会访问普通档',()=>{
+ const body=fs.readFileSync(require.resolve('../src/studio.js'),'utf8').split('let mapEvent=')[0];
+ const io=[],ctx={Empire:E,location:{hash:'#shanghai'},token:()=>'',createDesk:()=>({}),panel(){},redraw(){},
+  localStorage:{getItem:key=>io.push(key),setItem:key=>io.push(key)}};
+ const [fresh,state]=vm.runInNewContext(body+'s=load();B.start(s,3);B.acquire(s,3,0);save();return [load(),s]})()',ctx);
+ assert.equal(fresh.money,5e8);assert.equal(fresh.city,3);assert.equal(fresh.offices.length,4);
+ assert.equal(fresh.business,undefined);assert.equal(B.exchange.live(state).length,1);
+ assert.ok(E.valid(fresh)&&E.valid(state));assert.deepEqual(io,[])
 });

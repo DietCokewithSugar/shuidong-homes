@@ -11,7 +11,7 @@ function createBusiness(E){
   [['江畔夜市','本城长租 +6%'],['骑楼书屋','口碑翻倍']],
   [['河畔茶集','旺季每月多住 1 晚'],['社区琴房','两项主题门槛各降 5']],
   [['胡同小集','多一份订单'],['人才社区','配套改造省 30%']],
-  [['梧桐花市','买家报价 +5%'],['弄堂美术馆','装修增值 +12%']],
+  [['梧桐花市','新项目对口现签多收 1,824 万'],['弄堂美术馆','保留原特色并高价成交，多收 4,377.6 万']],
   [['西村商圈','开发成本省 8%'],['金融中心','合伙出资降至 48%']]
  ];
  const axes=['便捷','舒适','奢华','安全','采光','静谧'];
@@ -92,7 +92,7 @@ function createBusiness(E){
  function start(s,c){
   if(!integer(c,4)||!s.offices[c]||!E.count(s,c)||entry(s,c).started)return false;
   s.business??={v:2,book:Array.from({length:5},record),areas:Array.from({length:5},blank),gear:-1};
-  s.business.book[c].started=true;return true
+  s.business.book[c].started=true;if(c===3)estate(s,3).marketSeed=s.seed;return true
  }
  function inherit(s,a){
   if(!s.business)return;
@@ -216,7 +216,10 @@ function createBusiness(E){
  // One opportunity per listing per period. The life of an asset is separate
  // from the market tape, so expiry never liquidates a player's property.
  const tradeBase=c=>base(c)*12;
+ const exchange=(typeof createExchange==='function'?createExchange:require('./exchange.js'))(
+  {estate,entry,available,level,tradeBase,listings,integer,pay});
  function listingsNow(s,c){
+  if(c===3)return exchange.board(s);
   if(!available(s,c,3))return [];
   const d=estate(s,c),cycle=floor(month(s)/6),p=market(s);
   const count=[5,4,3,4][p],pool=[0,1,2,3,4].slice(0,unlocked(s,c,3)+1);
@@ -227,7 +230,8 @@ function createBusiness(E){
    return {i,name,price:ceil(unit*k*markets[p][2]),repair:ceil(unit*repair)}
   })
  }
- function acquire(s,c,i){
+ function acquire(s,c,i,agency=false){
+  if(c===3)return exchange.take(s,i,agency);
   const d=estate(s,c),a=listingsNow(s,c).find(a=>a.i===i);
   if(!a||!pay(s,a.price+a.repair))return false;
   d.bought[i]=floor(month(s)/6)+1;
@@ -237,10 +241,16 @@ function createBusiness(E){
  const renoCost=(c,i)=>ceil(tradeBase(c)*(i===1?.21:.14));
  function remodel(s,c,id,k){
   const d=estate(s,c),a=d?.deals.find(x=>x.id===id);
+  if(a?.sh)return exchange.renovate(s,a,k);
   if(!a||a.style>=0||!index(k,styles)||!pay(s,renoCost(c,a.i)))return false;
   a.style=k;a.renovation=renoCost(c,a.i);return true
  }
  function valuation(s,c,a,style=a.style,ordinary=false){
+  if(a.sh){
+   const j=exchange.visits(a)[0],v=exchange.options(a,j,s.time,style);
+   const result=ordinary?exchange.plain(a,s.time,style):exchange.liveQuote(s,a)?exchange.account(a,a.ask.quote,s.time):v.rows[0].yes;
+   return {...result,buyer:v.buyer,match:v.match}
+  }
   const unit=tradeBase(c),p=market(s),d=estate(s,c);
   const buyer=(a.i+floor(month(s)/6))%3,match=style===buyer;
   const hold=ceil(unit*.01*min(12,floor((s.time-a.at+.000001)/30)));
@@ -257,6 +267,11 @@ function createBusiness(E){
  function trade(s,c,id,mode){
   const d=estate(s,c),a=d?.deals.find(x=>x.id===id);
   if(!a||!integer(mode,2))return false;
+  if(a.sh){
+   if(mode===2)return exchange.rental(s,a);
+   const j=mode?-1:exchange.visits(a)[0],v=exchange.final(s,a,j);
+   return !!v&&exchange.close(s,id,j,v.cash)
+  }
   if(mode===2){a.rented=!a.rented;return true}
   const result=valuation(s,c,a,a.style,mode===1);
   d.deals.splice(d.deals.indexOf(a),1);
@@ -310,16 +325,17 @@ function createBusiness(E){
  function other(s,c){
   const d=estate(s,c);if(!d)return 0;
   let sum=0;
-  for(const a of d.deals)if(a.rented)sum+=tradeBase(c)/360;
+  for(const a of d.deals)if(a.rented)sum+=a.sh?exchange.rentRate:tradeBase(c)/360;
   for(let i=0;i<5;i++)if(d.stock[i])sum+=adjust(s,c,i+10,d.stock[i]*rental(s,c,i+10));
   return sum
  }
  const running=d=>!!d.offer||d.inns.some(a=>a.on);
- const active=s=>s.business&&s.business.areas.some(d=>d.jobs.length||running(d)||d.locals?.lines.some(l=>l?.active));
+ const active=s=>s.business&&s.business.areas.some(d=>d.jobs.length||running(d)||d.deals.some(a=>a.sh&&a.rented)||d.locals?.lines.some(l=>l?.active));
  function next(s){
   let dt=Infinity;
   for(let c=0;c<data(s).areas.length;c++){
    const d=estate(s,c);
+   if(c===3)for(const a of d.deals)if(a.sh&&a.rented)dt=min(dt,a.until-s.time);
    if(d.locals)for(const l of d.locals.lines)if(l?.active)dt=min(dt,l.active.end-s.time);
    if(running(d))dt=min(dt,lodge.clock(s,c).monthEnd-s.time);
    for(const j of d.jobs)dt=min(dt,j.end-s.time)
@@ -330,6 +346,7 @@ function createBusiness(E){
   let changed=!!estate(s,0).locals&&local.advance(s,from);
   for(let c=0;c<min(s.offices.length,5);c++){
    const d=estate(s,c);
+   if(c===3&&exchange.advance(s,d))changed=true;
    if(running(d)&&lodge.advance(s,c,d,from,report))changed=true;
    for(let k=d.jobs.length-1;k>=0;k--){
     const job=d.jobs[k];if(job.end>s.time+1e-7)continue;
@@ -341,7 +358,8 @@ function createBusiness(E){
  function street(s,c){
   const d=estate(s,c);if(!d)return null;
   const inns=d.inns.filter(a=>a.on).map(a=>[a.t,a.theme,lodge.rating(s,c,a)]).sort((a,b)=>b[2]-a[2]);
-  return {inns,locals:d.locals?.lines.map(l=>l?.active?.t??-1),festival:inns.filter(a=>a[2]>=3).length>=3,landmark:mastered(s,c),route:d.route,
+  const trades=c===3?[...exchange.live(s).map(a=>[a.style,a.rented?1:a.ask?2:0]),...(d.sold?[[d.sold.style,3]]:[])]:undefined;
+  return {inns,trades,locals:d.locals?.lines.map(l=>l?.active?.t??-1),festival:inns.filter(a=>a[2]>=3).length>=3,landmark:mastered(s,c),route:d.route,
    tower:d.built.reduce((top,n,i)=>n?i:top,-1),
    site:d.project?.i??-1}
  }
@@ -357,6 +375,7 @@ function createBusiness(E){
   if(!local.valid(s)||s.gift?.localGain!==undefined&&!Number.isFinite(s.gift.localGain))return false;
   return list(b.areas,5,(d,c)=>{
    if(c!==0&&d.locals!==undefined)return false;
+   if(c===3?!exchange.valid(s,d,entry(s,c)):d.deals.some(a=>a.sh))return false;
    const ints=a=>list(a,5,v=>integer(v)),ids=new Set();
    function unique(a){if(!a.id||!integer(a.id,d.serial)||ids.has(a.id))return false;ids.add(a.id);return true}
    if(!Number.isFinite(d.profit)||!integer(d.serial)||![-1,0,1].includes(d.route)||!ints(d.signed)||!ints(d.skipped)||!ints(d.built)||!ints(d.stock)||
@@ -379,6 +398,6 @@ function createBusiness(E){
  return {titles,badges,powers,goals,levels,routes,axes,upgrades,wishes,gear,themes,prices,clients,markets,listings,styles,buyers,plans,modes,
   estate,entry,level,mastered,available,progress,start,inherit,route,base,stock,spare,types,homeName,specs,fitCost,fit,meets,lease,equip,rep,referral,haggle,recommend,
   month,lodge,local,fitStep,market,rental,innInfo,innCost,inn,manage,milestones,round,orders,offer,skip,sign,
-  tradeBase,listingsNow,acquire,renoCost,remodel,valuation,trade,proposal,develop,deliver,sellStock,adjust,other,active,next,advance,street,valid}
+  exchange,tradeBase,listingsNow,acquire,renoCost,remodel,valuation,trade,proposal,develop,deliver,sellStock,adjust,other,active,next,advance,street,valid}
 }
 if(typeof module!=='undefined')module.exports=createBusiness;
