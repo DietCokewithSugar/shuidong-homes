@@ -7,7 +7,7 @@
 const frames=[390,360,320].map((w,i)=>{
  const el=document.createElement('iframe'),wide=location.search==='?wide',h=[844,640,568][i];
  el.width=wide?h:w;el.height=wide?w:h;
- el.src='street-test.html?walk'+el.width+'#walk';document.querySelector('main').append(el);return el
+ el.src='street-test.html?walk'+el.width;document.querySelector('main').append(el);return el
 });
 const list=fun=>frames.forEach(el=>fun(el.contentDocument,el)),press=(doc,key)=>{
  const b=doc.querySelector('[data-w="'+key+'"]');if(!b)throw Error('missing '+key);b.click()
@@ -36,9 +36,20 @@ run.onclick=async()=>{
   }
   try{
    const p=k=>press(doc,k);
-   check('start');
-   if(doc.querySelector('[data-w=buy]'))p('buy');
-   if(!doc.querySelector('[data-w=home]'))throw Error('purchase failed');
+   const el=id=>doc.getElementById(id),goal=()=>el('goalTitle').textContent;
+   if(!el('riverwalk').hidden||!el('walkIn').hidden||goal()!=='买下第一套房')throw Error('first action');
+   el('mission').click();
+   if(el('walkIn').hidden||goal()!=='买下第二套房'||!el('riverwalk').hidden)throw Error('second action');
+   for(let i=0;i<3;i++)el('list').querySelector('[data-act="buy:0:1"]').click();
+   if(!goal().includes('翻新'))throw Error('lost rental objective');
+   f.contentWindow.advanceBusiness(18);
+   el('list').querySelector('[data-act="buy:0:1"]').click();
+   f.contentWindow.advanceBusiness(14);
+   if(goal()!=='翻新毛坯房')throw Error('renovate target');
+   el('mission').click();el('dialog').querySelector('[data-act="renovate:0"]').click();
+   if(goal()!=='买下老破小')throw Error('new tier');
+   el('walkIn').click();check('start');
+   if(!doc.querySelector('.w-quest').textContent.includes('继续买房'))throw Error('rental shortcut');
    p('clock');check('forecast');p('time:0');check('sunrise');p('photo:0');check('shoot');p('shoot');check('receipt');
    if(!doc.querySelector('.w-photo'))throw Error('snapshot failed');
    p('floor:0');check('shop');p('floor:1');check('suite');p('floor:2');check('roof');p('floors');check('floors');

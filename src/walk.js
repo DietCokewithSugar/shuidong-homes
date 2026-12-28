@@ -90,7 +90,7 @@ function makeWalk({root,s,E,quiet,tone,toast,price,tick,money,modal,storeKey,cha
   const {e}=r,home=floor!=null;
   const place=subject!=null?'取景':home?['一楼 · 茶室','二楼 · 起居室','天台 · 花园'][floor]:map?'惠州 · 江湾':'惠州 · 水东街';
   $('.w-head').innerHTML='<div class="w-loc">'+btn(subject!=null||home||map?'street':'map',icon(subject!=null||home||map?'back':'map',29)+place,'w-sign')+
-    btn('deal',icon('coin',26)+'<b class="w-money"></b><small class="w-rate"></small><span class="w-buylabel">找房</span>','w-funds')+'</div>'+
+    btn('deal',icon('coin',26)+'<b class="w-money"></b><small class="w-rate"></small><span class="w-buylabel">买房</span>','w-funds')+'</div>'+
     (subject!=null?btn('street',icon('close',23),'w-circle','aria-label="退出取景"'):btn('clock',weather(e)+notice(e.label,e.time+' · '+e.weather)+'<span class="w-sec"></span>','w-weather'));
   $('.w-zoom').innerHTML=map||subject!=null?'':btn('in','+','','aria-label="放大"')+btn('recenter','100%','','aria-label="回正视角"')+btn('out','−','','aria-label="缩小"');
   $('.w-zoom').hidden=map||subject!=null
@@ -112,7 +112,7 @@ function makeWalk({root,s,E,quiet,tone,toast,price,tick,money,modal,storeKey,cha
   $('.w-pins').innerHTML=html
  }
  function nav(r){
-  const n=r.total,buttons=[['map','map','全城'],['home','home','小楼'],['album','album','风物册'],['manage','city','经营']];
+  const n=r.total,buttons=[['map','map','全城'],['home','home','小楼'],['album','album','风物册'],['manage','city','收租']];
   return '<div class="w-nav">'+buttons.map(([a,i,name])=>btn(a===('map')&&map?'street':a,icon(i,33)+'<span>'+(a==='map'&&map?'回老街':name)+'</span>'+(a==='album'?'<em>'+n+'/12</em>':''),((a==='map'&&map)||(a==='home'&&floor!=null))?'w-here':'')).join('')+'</div>'
  }
  function mission(r){
@@ -121,15 +121,10 @@ function makeWalk({root,s,E,quiet,tone,toast,price,tick,money,modal,storeKey,cha
     '<div>'+['一楼','二楼','天台'].map((s,i)=>btn('floor:'+i,s,floor===i?'w-chosen':'')).join('')+'</div></div>';
   if(!r.homes){
    shown=E.quote(s(),0,0,1);
-   return '<div class="w-quest">'+icon('key',45)+notice('拿下第一套房','毛坯房 · 每秒 +¥'+tick(E.boost(s(),0,0))+' 起')+btn('buy','找房 '+price(shown),'w-action')+'</div>'
+   return '<div class="w-quest">'+icon('key',45)+notice('买下第一套房','毛坯房 · 每秒 +¥'+tick(E.boost(s(),0,0))+' 起')+btn('buy','买房 '+price(shown),'w-action')+'</div>'
   }
-  const need=p=>p.when(r.e)&&p.need<=r.homes;
-  const list=places.filter(p=>!book.marks[p.id]);
-  const ready=list.find(need),miss=list.find(p=>p.need<=r.homes),p=ready||miss||list[0];
-  if(!p)return '<div class="w-quest">'+icon('trophy',43)+notice('风物册已集齐','金印 '+golds()+' / 12 · 夜夜有烟花')+btn('clock','看夜景','w-action')+'</div>';
-  const text=ready?'拍下'+p.name:miss?'下一景 · '+p.name:'迎接'+p.name;
-  return '<div class="w-quest">'+icon('camera',41)+notice(text,ready?p.hint:miss?C.sky(C.next(p.id,book.slot)).label:'惠州房产 '+r.homes+' / '+p.need+' 套')+
-    btn((ready?'photo:':miss?'info:':'deal:')+p.id,ready?'去拍照':miss?'查线索':'去找房','w-action')+'</div>'
+  return '<div class="w-quest">'+icon('home',41)+notice('惠州 · '+r.homes+' 套房','每秒租金 ¥'+tick(E.local(s(),0)))+
+   btn('manage','继续买房','w-action')+'</div>'
  }
  function repaint(reset=false){
   stats=sig();const r=state();
@@ -183,7 +178,7 @@ function makeWalk({root,s,E,quiet,tone,toast,price,tick,money,modal,storeKey,cha
   const display=frame(id)+'<div class="w-display '+(mark===2?'w-gold':'')+'">'+thumb(id)+notice(mark?(mark===2?'金印 · ':'')+p.gift:p.hint,mark?p.story:scene)+'</div>'+reward;
   const spot=['一楼茶室','二楼起居室','天台花园'][Math.floor(id/4)];
   const guest=mark&&p.topic===1&&homes()>=p.need?btn('invite:'+id,book.guest===id?'已入住二楼':book.guest!=null?'换住二楼 · 仅一位':'邀请住进二楼','w-plain'):'';
-  const go=btn(locked?'deal':'go:'+id,locked?'去找房':ready?mark?'重拍':'去拍照':'等到此时','w-action');
+  const go=btn(locked?'deal':'go:'+id,locked?'去买房':ready?mark?'重拍':'去拍照':'等到此时','w-action');
   const text=mark?'<p>'+p.hint+'。'+scene+'<br>'+p.gift+'已摆在'+spot+'。</p>':'';
   panel(title,display+text+guest,btn(result?'street':'album',result?'继续逛':'风物册','w-plain')+
    (mark&&homes()?btn('floor:'+Math.floor(id/4),'看展品','w-plain'):'')+(result&&mark===2?btn('album','风物册','w-action'):go))
@@ -192,7 +187,7 @@ function makeWalk({root,s,E,quiet,tone,toast,price,tick,money,modal,storeKey,cha
   const guest=book.guest!=null?places[book.guest].name:'还没有入住的街坊';
   panel('我的小楼','<div class="w-reward">'+icon('home',39)+notice('惠州 · '+homes()+' 套',guest)+'</div>'+
     ['一楼茶室','二楼起居室','天台花园'].map((a,i)=>btn('floor:'+i,icon('album',30)+notice(a,book.marks.slice(i*4,i*4+4).filter(Boolean).length+' / 4 件展品')+icon('next',18),'w-row')).join('')+
-   '<p>每拍到一处新风物，就会多一件展品。拍到有缘租客后，可以邀请一位住进二楼。</p>',btn('tab:1','邀请租客','w-plain')+btn('deal','找房与翻新','w-action'))
+   '<p>每拍到一处新风物，就会多一件展品。拍到有缘租客后，可以邀请一位住进二楼。</p>',btn('tab:1','邀请租客','w-plain')+btn('deal','买房与翻新','w-action'))
  }
  function scene(f=null,p=null,wide=false){
   close();floor=f;subject=p;map=wide;started=performance.now();repaint(true)
@@ -213,7 +208,7 @@ function makeWalk({root,s,E,quiet,tone,toast,price,tick,money,modal,storeKey,cha
    case 'recenter':V.step(0);break;
    case 'buy':{
     if(shown!==E.quote(s(),0,0,1)){repaint();toast('报价已更新，请重新确认');break}
-    buy(shown);if(homes())toast('第一套房已开租，点相机拍下街景');break
+    buy(shown);if(homes())toast('已出租，租金自动到账');break
    }
    case 'deal':close();deal();break;
    case 'home':if(!homes()){deal();break}if(floor!=null)floors();else scene(0);break;

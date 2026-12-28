@@ -280,7 +280,7 @@ const Avenue=(()=>{
    tag.style.left=clamp(x,69,max(69,fullWidth()-69))+'px';
    tag.style.top=clamp(y,155,max(155,height-94))+'px'
   }
-  tag.textContent='+'+format(value)+(bought?'/秒':'');labels.append(tag);
+  tag.textContent='+¥'+format(value)+(bought?'/秒':'');labels.append(tag);
   const effect=tag.animate([
    {transform:'translate(-50%,-40%) scale(.65)',opacity:0},
    {transform:'translate(-50%,-70%) scale(1.12)',opacity:1,offset:.16},
@@ -335,9 +335,18 @@ const Avenue=(()=>{
   }
   return best||nearest
  }
+ let light=null;
+ // Grade a copy once per change of daylight, never the cached parcel geometry.
+ function tinted(mesh){
+  if(!light||(!light.rain&&light.phase<2))return mesh;
+  const painted=Quay.grade(mesh.slice(),light);
+  if(light.phase===3)for(let i=3;i<mesh.length;i+=6)
+   for(let j=i;j<i+3;j++)painted[j]=.70*painted[j]+.30*mesh[j];
+  return painted
+ }
  function bake(){
   if(!dirty||!width||!height||!scene)return;
-  Mini.paint(still,scene.solid,view(still.width,still.height,n));
+  Mini.paint(still,tinted(scene.solid),view(still.width,still.height,n));
   raster=Mini.dynamicLayer(motion.getContext('2d'),scene.solid,view(motion.width,motion.height,n));
   dirty=false
  }
@@ -348,17 +357,19 @@ const Avenue=(()=>{
  }
  function draw(){
   if(job&&clock-start>=job.duration)settle();
+  const sky=city===0&&!quiet?WalkClock.sky(floor(clock/WalkClock.period)):null;
+  if(sky?.slot!==light?.slot){light=sky;dirty=true}
   bake();
-  let mesh=traffic(city,ring,clock+4);
+  let mesh=traffic(city,ring,clock+4,n,sky?.rain);
   const p=job?min(1,(clock-start)/job.duration):0;
   if(job){
    const [structure,worksite]=SiteWork.mesh(job,p);
    mesh=combine(combine(mesh,structure),worksite)
   }
-  raster(mesh);
+  raster(tinted(mesh));
   const ctx=motion.getContext('2d'),{scale:k,dx,dy,mid}=view(motion.width,motion.height,n);
   if(active()){
-   SiteWork.climate(ctx,city,clock,k,x=>{
+   SiteWork.climate(ctx,sky?.rain?1:city,clock,k,x=>{
     const y=city===3?-20.5:-14,xx=((x-motion.width/2-dx)/k+y*S)/C;
     return motion.height/2+dy+((xx*S+y*C)*Q+(1.4+mid)*P)*k
    })

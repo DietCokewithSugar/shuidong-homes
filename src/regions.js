@@ -876,7 +876,7 @@ const Regions=(()=>{
   if(second===9)return 9+(u-9)*(9-first)/60;
   return u>=-21?9+(u-9)*(9-second)/30:second+(u+21)*(second-first)/30
  }
- function traffic(city,wide,t){
+ function traffic(city,wide,t,homes=0,rain=false){
   const m=new District(city),b=m.box.bind(m);
   const colors=['f9be33','dd5539','fffaec','4a99a1','f99359'];
   const reach=wide?84:47;
@@ -966,6 +966,7 @@ const Regions=(()=>{
    const v=channel(city,u)+sin(i*16.542)*(plans[city].radius-1);
    b(u,v,-1.34,1.3+.83*cos(f),.08+.036*sin(f),0,cos(f)>-.1?'a6ece1':'76d8cc')
   }
+  if(!city&&homes)Quay.neighbors(m,homes,t,rain);
   return m.seal()
  }
 

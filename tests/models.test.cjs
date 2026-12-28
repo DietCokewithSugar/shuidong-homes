@@ -22,7 +22,7 @@ function kit(){
  const doc={createElement:element,addEventListener(){},hidden:false};
  const win={devicePixelRatio:1,addEventListener(){}};
  return Function('document','window','token','cancelAnimationFrame',
-  ['model','venues','resorts','atlas','frontage','regions','site-work','avenue'].map(source).join('\n')+'\nreturn {Mini,Atlas,Avenue,Frontage}'
+  ['model','venues','resorts','atlas','frontage','regions','site-work','walk-clock','quay','avenue'].map(source).join('\n')+'\nreturn {Mini,Atlas,Avenue,Frontage}'
  )(doc,win,()=>'',()=>{})
 }
 
@@ -154,7 +154,7 @@ test('首套真实施工、面板暂停、原地翻新、关闭特效终态与�
  let frame=null,time=0;
  const queue=cb=>{frame=cb;return 1},cancel=()=>frame=null;
  const {Mini,Avenue,SiteWork}=Function('document','window','token','cancelAnimationFrame','requestAnimationFrame','setTimeout','clearTimeout',
-  ['model','venues','resorts','atlas','frontage','regions','site-work','avenue'].map(source).join('\n')+'\nreturn {Mini,Avenue,SiteWork}'
+  ['model','venues','resorts','atlas','frontage','regions','site-work','walk-clock','quay','avenue'].map(source).join('\n')+'\nreturn {Mini,Avenue,SiteWork}'
  )(doc,win,()=>'',cancel,queue,queue,cancel);
  const root=Object.assign(element(),{clientWidth:320,clientHeight:320});
  const draws=[],jobs=[],paint=Mini.paint,work=SiteWork.mesh;

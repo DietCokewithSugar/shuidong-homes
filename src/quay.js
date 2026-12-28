@@ -529,5 +529,21 @@ const Quay=(()=>{
   for(let i=0;i<37;i++)m.box(24*sin(i*8.68)+cos(i+t*.91)*.79,10.51+((i*5.33)%12),-.448,.21+.74*(1+cos(i*6.55+t)),.061,0,night?'ffcd64':'e4fff6');
   return grade(m.seal(),e)
  }
- return {street,room,moving,item,grade}
+ // Share the close-up cast with the management map. Keep pedestrians on the
+ // two pavements along the starter block, away from the clickable lots.
+ function neighbors(m,homes,t,rain){
+  const colors=['e9614e','328c92','f5a131','506eac','7ba849','da7896'];
+  const count=min(6,1+Math.floor(homes/2));
+  for(let i=0;i<count;i++){
+   const cross=i%2===1,speed=1.28+(i%3)*.12;
+   const step=(t*speed+i*3.97+6)%24,dir=step<12?1:-1;
+   const u=5.2-Math.abs(step-12),v=6.32+(i%3-1)*.18;
+   m.pose(cross?v:u,cross?u:v,.19,.97,cross?(dir<0?PI:0):-dir*PI/2);
+   people(m,0,0,0,1,colors[i],sin(6*t+i),rain,i%3===0,dir)
+  }
+  if(homes>=5){
+   m.pose(4.3,5.49,.19,.91,.5+.27*sin(t*1.35));cat(m)
+  }
+ }
+ return {street,room,moving,item,grade,neighbors}
 })();

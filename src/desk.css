@@ -1,5 +1,5 @@
 /* The city ticket lives beside the existing city switcher. */
-#localBiz{gap:4px;background:#ffda6b;box-shadow:0 2px #41321e,inset 0 -3px #f4b545;border:var(--line);padding:2px 9px;font-size:14px}
+#localBiz{gap:4px;background:var(--paper);box-shadow:0 2px #41321e;border-radius:20px;border:var(--line);padding:2px 9px;font-size:14px}
 #localBiz small{font-size:12px;font-weight:700;color:#6a401f}
 #corner:has(#localBiz:not([hidden])) #location{padding-inline:7px;gap:2px}
 #corner:has(#localBiz:not([hidden])) #demo{padding-inline:5px;font-size:12px}
