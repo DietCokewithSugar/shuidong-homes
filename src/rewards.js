@@ -119,7 +119,7 @@ const Rewards=(()=>{
    tokenAt(xx,yy,p*7+i*3.7,(mint?9:11)*(.55+.45*z),mint)
   }
   if(t>.71&&!e.hit){
-   e.hit=true;pulse($(mint?'rate':'cash'),e.color)
+   e.hit=true;pulse(e.target,e.color)
   }
  }
  function draw(now){
@@ -173,7 +173,7 @@ const Rewards=(()=>{
   a.onfinish=()=>{animations.delete(el);el.remove()};
   a.oncancel=()=>el.remove()
  }
- function play(kind,source,q=0,count=1,delay=0){
+ function play(kind,source,q=0,count=1,delay=0,target=null){
   if(!enabled()||!source)return;
   if(kind==='rent'){coin(source);return}
   const local=kind==='press'||kind==='node'||kind==='trait';
@@ -181,10 +181,11 @@ const Rewards=(()=>{
   const mint=['build','renovate','open'].includes(kind);
   const amount=kind==='take'?11:mint?min(8,3+q+Math.floor(sqrt(count))):0;
   const [x,y]=Array.isArray(source)?source:center(source);
-  const [tx,ty]=amount?center($(mint?'rate':'cash')):[0,0];
+  if(amount)target??=$(mint?'rate':'cash');
+  const [tx,ty]=amount?center(target):[0,0];
   const color=kind==='renovate'?'#4affc6':colors[q]||colors[0];
   const r=local?(kind==='press'?42:31):big?min(228,innerWidth*.49):min(134,76+q*13+count*3);
-  const e={x,y,tx,ty,mint,amount,color,r,local,big,at:performance.now()+delay,life:big?1.8:amount?1.14:.9};
+  const e={x,y,tx,ty,target,mint,amount,color,r,local,big,at:performance.now()+delay,life:big?1.8:amount?1.14:.9};
   if(kind==='node')pulse(source,color);
   if(events.length>=5)events.shift();
   events.push(e);start();

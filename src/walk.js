@@ -1,4 +1,12 @@
-function makeWalk({root,s,E,canWrite=()=>true,quiet,tone,toast,price,tick,money,modal,storeKey,change,buy,deal}){
+function readWalkBook(key,seals){
+ let raw;
+ try{raw=JSON.parse(localStorage.getItem(key))}catch{}
+ const b=WalkClock.clean(raw);
+ // A photo or album write can fail after the wallet has been saved.
+ seals?.forEach((amount,id)=>{if(amount)b.marks[id]=2});
+ return b
+}
+function makeWalk({root,s,E,canWrite=()=>true,sync,save,focusHome,quiet,tone,toast,price,tick,money,modal,storeKey,change,buy,deal}){
  const C=WalkClock,$=sel=>root.querySelector(sel),places=C.places;
  const btn=(a,label,cl='',attr='')=>'<button class="'+cl+'" data-w="'+a+'" '+attr+'>'+label+'</button>';
  const icons={
@@ -13,7 +21,7 @@ function makeWalk({root,s,E,canWrite=()=>true,quiet,tone,toast,price,tick,money,
  const weather=e=>icon(e.rain?'rain':e.phase===3?'moon':'sun',30);
  root.innerHTML='<canvas class="w-land" aria-label="惠州江畔街景"></canvas><canvas class="w-motion"></canvas><canvas class="w-sky"></canvas><div class="w-pins"></div><div class="w-head"></div><div class="w-zoom"></div><div class="w-dock"></div><div class="w-overlay" hidden></div><div class="w-flash"></div>';
  const V=walkView(root,{press,quiet}),overlay=$('.w-overlay');
- let book=C.clean(),floor=null,subject=null,map=false,dialog='',tab=0,raf=0,stamp=0,started=0,active=false,stats='',shown=0,warn=false;
+ let book=C.clean(),floor=null,subject=null,map=false,dialog='',tab=0,raf=0,stamp=0,started=0,active=false,stats='',shown=0,warn=false,needle=0;
  const homes=()=>E.portfolio(s(),0).total,total=()=>book.marks.filter(Boolean).length,golds=()=>book.marks.filter(x=>x===2).length;
  const state=()=>({...book,total:total(),homes:homes(),level:s().offices[0].h[0]?.lv||0,e:C.sky(book.slot),map,subject,floor});
  function write(){
@@ -42,12 +50,12 @@ function makeWalk({root,s,E,canWrite=()=>true,quiet,tone,toast,price,tick,money,
  }
  function open(){
   if(active)return;
-  try{book=C.clean(JSON.parse(localStorage.getItem(storeKey)))}catch{book=C.clean()}
+  book=readWalkBook(storeKey,s().seals);
   active=true;root.hidden=false;document.body.classList.add('walking');change(true);
   floor=subject=null;map=false;dialog='';root.inert=false;stamp=0;repaint(true);loop()
  }
  function leave(discard=false){
-  if(!discard)write();active=false;root.hidden=true;overlay.hidden=true;cancelAnimationFrame(raf);V.release();
+  if(!discard)write();close();active=false;root.hidden=true;cancelAnimationFrame(raf);V.release();
   document.body.classList.remove('walking');change(false)
  }
  function sig(){return [homes(),s().offices[0].h[0]?.lv,book.slot].join('/')}
@@ -58,6 +66,9 @@ function makeWalk({root,s,E,canWrite=()=>true,quiet,tone,toast,price,tick,money,
   if(a)Numbers.amount(a,money(s().money));
   if(b)b.textContent='+'+tick(E.rate(s()))+'/秒';
   const rent=$('.w-current');if(rent)rent.textContent='每秒租金 ¥'+tick(E.local(s(),0));
+  const preview=$('.w-preview');
+  if(preview)preview.textContent='金印 +'+money(E.sealQuote(s(),subject))+' · 惠州房租 +1%';
+  if(dialog==='payout')updateTarget();
   if($('.w-sec'))$('.w-sec').textContent=Math.ceil(C.period-book.elapsed)+' 秒'
  }
  function loop(){
@@ -69,8 +80,8 @@ function makeWalk({root,s,E,canWrite=()=>true,quiet,tone,toast,price,tick,money,
     if(sig()!==stats){write();repaint()}
    }
    if(subject!=null){
-    const p=quiet()?.5:C.focus(now-started);
-    const marker=$('.w-meter i');if(marker)marker.style.left=(p*100)+'%'
+    needle=quiet()?.5:C.focus(now-started);
+    const marker=$('.w-meter i');if(marker)marker.style.left=(needle*100)+'%'
    }
    V.draw(now/1000)
   }
@@ -107,7 +118,7 @@ function makeWalk({root,s,E,canWrite=()=>true,quiet,tone,toast,price,tick,money,
    }else{
     html+=pin(r.homes?'home':'deal',0,-2.77,5.94,icon(r.homes?'home':'key',30),'w-main',r.homes?'进小楼':'看房');
     for(const p of places.filter(p=>p.when(r.e)).sort((a,b)=>book.marks[a.id]-book.marks[b.id])){
-     const lock=p.need>r.homes,done=book.marks[p.id];
+     const lock=p.need>r.homes,done=book.marks[p.id]===2;
      html+=pin((lock?'info:':'photo:')+p.id,p.x,p.y,p.z+.31,icon(lock?'lock':done?'check':'camera',26),lock?'w-off':done?'w-got':'',p.name)
     }
    }
@@ -135,7 +146,7 @@ function makeWalk({root,s,E,canWrite=()=>true,quiet,tone,toast,price,tick,money,
   root.dataset.phase=r.e.phase;
   header(r);markers(r);
   $('.w-dock').innerHTML=subject==null?mission(r)+nav(r):
-   '<div class="w-quest w-shoot">'+notice(places[subject].name,quiet()?'按快门收录金印':'指针进入金色区时拍下，获得金印')+
+   '<div class="w-quest w-shoot">'+notice(places[subject].name,book.marks[subject]===2?'金印已到手 · 重拍留念':(quiet()?'按快门领红包':'指针进入金色区时拍照')+'<strong class="w-preview"></strong>')+
    '<div class="w-meter"><i></i></div>'+btn('shoot',icon('camera',28)+'拍照','w-action')+'</div>';
   V.sync(r,reset);refresh()
  }
@@ -153,14 +164,15 @@ function makeWalk({root,s,E,canWrite=()=>true,quiet,tone,toast,price,tick,money,
  function clock(){
   const e=C.sky(book.slot);
   const grid=C.days.map((day,d)=>'<h3>'+day+'</h3><div class="w-slots">'+C.phases.map((phase,j)=>{
-   const f=C.sky(d*4+j),ready=places.filter(p=>p.when(f)&&!book.marks[p.id]&&p.need<=homes()).length;
+   const f=C.sky(d*4+j),ready=places.filter(p=>p.when(f)&&book.marks[p.id]<2&&p.need<=homes()).length;
    return btn('time:'+f.slot,weather(f)+'<b>'+phase+'</b><small>'+(e.slot===f.slot?'此刻':ready?ready+' 处可拍':f.weather)+'</small>',e.slot===f.slot?'w-chosen':'')
   }).join('')+'</div>').join('');
   panel('等一等天色',grid+'<p>每 45 秒换一景。选时段直接前往，租金和合约时间照常计算。</p>','','clock')
  }
  function album(t=tab){
   tab=t;const n=total(),i=Math.floor(n/3);
-  const guide='<div class="w-reward">'+icon(n===12?'trophy':'gift',36)+notice(n===12?'图鉴集齐 · 每晚看烟花':(3*(i+1))+' 张解锁 · '+C.prizes[i],n+' / 12 张照片 · '+golds()+' 枚金印')+btn('prizes','奖励','w-small')+'</div>';
+  const guide='<div class="w-reward w-seal-guide">'+icon('coin',32)+notice(golds()?'惠州房租永久 +'+golds()+'%':'首枚金印至少领 ¥64',golds()+' / 12 枚金印 · '+(golds()?'已领 '+money(E.sum(s().seals)):'每枚加租 1%'))+btn('prizes','奖励','w-small')+'</div>'+
+    '<div class="w-milestone">'+(n===12?'图鉴集齐 · 每晚看烟花':n+' / '+(3*(i+1))+' 张 · '+C.prizes[i])+'</div>';
   const tabs='<div class="w-tabs">'+C.topics.map((label,j)=>btn('tab:'+j,label,tab===j?'w-chosen':'')).join('')+'</div>';
   const rows=places.filter(p=>p.topic===tab).map(p=>{
    const a=book.marks[p.id];
@@ -170,19 +182,54 @@ function makeWalk({root,s,E,canWrite=()=>true,quiet,tone,toast,price,tick,money,
  }
  function prizes(){
   const n=total();
-  panel('收藏奖励',C.prizes.map((s,i)=>'<div class="w-reward">'+icon(n>i*3+2?'check':'gift',37)+notice(s,n>i*3+2?'已解锁':n+' / '+(3*i+3)+' 张')+'</div>').join('')+'<p>每景首次拍摄永久收录。金印可反复挑战，已获得的金印会保留。</p>',btn('album','回风物册','w-action'))
+  panel('收藏奖励','<div class="w-reward w-seal-guide">'+icon('coin',36)+notice('金印 '+golds()+' / 12 · 惠州房租 +'+golds()+'%','红包累计 +'+money(E.sum(s().seals||[])))+'</div>'+
+   '<p>每处风物首次拿金印，送 8 秒惠州租金，首枚至少 ¥64。每枚永久加租 1%，集齐加租 12%。</p><h3>照片收藏</h3>'+C.prizes.map((s,i)=>'<div class="w-reward">'+icon(n>i*3+2?'check':'gift',37)+notice(s,n>i*3+2?'已解锁':n+' / '+(3*i+3)+' 张')+'</div>').join(''),btn('album','回风物册','w-action'))
  }
- function info(id,result=null){
+ // Use the player's earmarked home first, then the same next step as the main guide.
+ function target(){
+  const a=s(),goal=a.plan||RentalGoals.next(E,a),c=goal?.c??0,t=goal?.t??E.maxType(a,0);
+  const fix=goal?.kind==='renovate';
+  return {t,fix,name:(c?E.cities[c]+' · ':'')+E.label(c,t),cost:fix?goal.cost:E.price(a,c,t)}
+ }
+ function updateTarget(){
+  const {fix,name,cost}=target(),funds=s().money,gap=cost-funds;
+  $('.w-aim').textContent=(fix?'翻新':'买')+name;
+  $('.w-gap').textContent=gap>0?'还差 '+price(gap):fix?'够翻新了':'房款已攒够';
+  $('.w-bar i').style.width=Math.min(100,100*funds/cost)+'%';
+  const b=$('[data-w="invest"]');
+  b.textContent=fix?'去翻新':'去买房'
+ }
+ function payout(id,receipt,spot,guest,milestone){
+  const p=places[id],{amount,before,after}=receipt;
+  const picture=frame(id,true);
+  const item=homes()?btn('floor:'+Math.floor(id/4),picture+notice(p.name,p.gift+' · '+spot)+icon('next',17),'w-keepsake'):'<div class="w-keepsake">'+picture+'<b>'+p.name+'</b></div>';
+  const prize='<div class="w-jackpot"><div class="w-imprint">'+thumb(id)+'<span>金印</span></div>'+
+   '<div class="w-paid"><b>租金红包已到账</b><strong>+'+money(amount)+'</strong></div></div>';
+  const lift='<div class="w-lift"><b>惠州房租永久 +'+golds()+'%</b>'+
+   (before&&tick(before)!==tick(after)?'<span>每秒 ¥'+tick(before)+' → ¥'+tick(after)+'</span>':'')+'</div>';
+  const plan='<div class="w-plan">'+icon('key',24)+'<b class="w-aim"></b><b class="w-gap"></b><div class="w-bar"><i></i></div></div>';
+  panel('第 '+golds()+' 枚金印',prize+lift+item+milestone+guest+plan,btn('street','继续逛','w-plain')+btn('invest','去买房','w-action'),'payout');
+  updateTarget();
+  if(!quiet()){
+   $('.w-imprint span').animate?.([{opacity:0,transform:'scale(2.2) rotate(-25deg)'},{opacity:1,transform:'scale(.91) rotate(-12deg)',offset:.72},{transform:'scale(1) rotate(-12deg)'}],{duration:340,delay:110,fill:'backwards'});
+   const funds=s().money,limit=target().cost,from=Math.max(0,funds-amount)/Math.min(funds,limit);
+   if(from<1)$('.w-bar i').animate?.([{transform:'scaleX('+from+')'},{transform:'scaleX(1)'}],{duration:620,delay:210,fill:'backwards',easing:'ease-out'});
+   Rewards.play('take',$('.w-paid strong'),0,1,180,$('.w-money'))
+  }
+ }
+ function info(id,result=null,receipt=null){
   const p=places[id],n=total(),mark=book.marks[id],wait=C.next(id,book.slot),locked=p.need>homes(),ready=wait===book.slot;
   tab=p.topic;
   const scene=locked?'持有 '+p.need+' 套惠州房产后出现，现有 '+homes()+' 套。':ready?'现在就能拍到。':'下一次出现在'+C.sky(wait).label+'。';
-  const title=result?(result.first?'新收录 · ':result.improved?'金印达成 · ':mark===2?'保留金印 · ':'已重拍 · ')+p.name:p.name;
+  const title=result?(result.first?'新收录 · ':'重拍 · ')+p.name:p.name;
   const reward=result?.first&&n%3===0?'<div class="w-reward">'+icon('gift',35)+'已解锁 · '+C.prizes[n/3-1]+'</div>':'';
-  const display=frame(id)+'<div class="w-display '+(mark===2?'w-gold':'')+'">'+thumb(id)+notice(mark?(mark===2?'金印 · ':'')+p.gift:p.hint,mark?p.story:scene)+'</div>'+reward;
   const spot=['一楼茶室','二楼起居室','天台花园'][Math.floor(id/4)];
   const guest=mark&&p.topic===1&&homes()>=p.need?btn('invite:'+id,book.guest===id?'已入住二楼':book.guest!=null?'换住二楼 · 仅一位':'邀请住进二楼','w-plain'):'';
-  const go=btn(locked?'deal':'go:'+id,locked?'去买房':ready?mark?'重拍':'去拍照':'等到此时','w-action');
-  const text=mark?'<p>'+p.hint+'。'+scene+'<br>'+p.gift+'已摆在'+spot+'。</p>':'';
+  if(receipt){payout(id,receipt,spot,guest,reward);return}
+  const display=frame(id)+'<div class="w-display '+(mark===2?'w-gold':'')+'">'+thumb(id)+notice(mark?(mark===2?'金印 · ':'')+p.gift:p.hint,mark?p.story:scene)+'</div>'+reward;
+  const go=btn(locked?'deal':'go:'+id,locked?'去买房':ready?mark===1?'再拍金印':mark?'重拍':'去拍照':'等到此时','w-action');
+  const benefit=mark===2?'已领 '+money(s().seals[id])+' · 惠州房租永久 +1%':locked?'':(quiet()?'拍照':'拍中金色区')+'领 '+money(E.sealQuote(s(),id))+' · 惠州房租 +1%';
+  const text=benefit?'<div class="w-benefit">'+icon('coin',24)+benefit+'</div>':'';
   panel(title,display+text+guest,btn(result?'street':'album',result?'继续逛':'风物册','w-plain')+
    (mark&&homes()?btn('floor:'+Math.floor(id/4),'看展品','w-plain'):'')+(result&&mark===2?btn('album','风物册','w-action'):go))
  }
@@ -193,7 +240,7 @@ function makeWalk({root,s,E,canWrite=()=>true,quiet,tone,toast,price,tick,money,
    '<p>每拍到一处新风物，就会多一件展品。拍到有缘租客后，可以邀请一位住进二楼。</p>',btn('tab:1','邀请租客','w-plain')+btn('deal','买房与翻新','w-action'))
  }
  function scene(f=null,p=null,wide=false){
-  close();floor=f;subject=p;map=wide;started=performance.now();repaint(true)
+  close();floor=f;subject=p;map=wide;started=performance.now();needle=0;repaint(true)
  }
  function press(action,id){
   if(modal()||!active)return;
@@ -206,6 +253,9 @@ function makeWalk({root,s,E,canWrite=()=>true,quiet,tone,toast,price,tick,money,
    case 'street':scene();break;
    case 'jump':scene();V.jump(...[[0,-3,3,1.18],[-14,-12,5.4,1.13],[-19,13,2.17,1.19],[8.45,5.1,2.56,1.58],[-4,13,1.3,1.46]][id]);break;
    case 'manage':leave();break;
+   case 'invest':{
+    const {t}=target();leave();focusHome(t);break
+   }
    case 'in':V.step(.25);break;
    case 'out':V.step(-.25);break;
    case 'recenter':V.step(0);break;
@@ -225,13 +275,21 @@ function makeWalk({root,s,E,canWrite=()=>true,quiet,tone,toast,price,tick,money,
    case 'go':book.slot=C.next(id,book.slot);book.elapsed=0;write();
    case 'photo':if(!places[id].when(C.sky(book.slot))||homes()<places[id].need){info(id);break}scene(null,id);break;
    case 'shoot':{
-    if(subject==null)return;
-    const id=subject,hit=quiet()||Math.abs(C.focus(performance.now()-started)-.5)<=.165;
-    const shot=V.photo(),r=C.shoot(book,id,homes(),hit);
+    if(subject==null||!canWrite())return;
+    // Judge the position the player saw, even on a slow frame.
+    const id=subject,hit=quiet()||Math.abs(needle-.5)<=.165;
+    if(sync())return;
+    const r=C.shoot(book,id,homes(),hit);
     if(!r){scene();break}
-    write();if(hit||book.marks[id]<2)saveFrame(id,shot);tone(hit?3:1);
+    const receipt=hit&&r.improved?E.redeemSeals(s(),book.marks):null;
+    if(receipt)save();
+    write();
+    if(hit||book.marks[id]<2){
+     try{saveFrame(id,V.photo())}catch{toast('已记录收藏，本次照片未能保存')}
+    }
+    tone(receipt?3:1);
     if(!quiet())$('.w-flash').animate?.([{opacity:.78},{opacity:0}],{duration:310});
-    scene();info(id,r);break
+    scene();info(id,r,receipt);break
    }
   }
  }

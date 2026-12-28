@@ -37,3 +37,12 @@ window.terraceSetup=k=>{
  effects();redraw(true);return true
 };
 window.terraceTime=n=>{E.advance(s,n);sync()};
+window.walkSnapshot=()=>({money:s.money,earned:s.earned,rate:E.local(s,0),count:E.sealCount(s),paid:E.sum(s.seals||[]),away:s.gift?.amount||0});
+window.walkQuiet=value=>{s.quiet=value;effects()};
+window.seedOldAlbum=()=>{
+ window.terraceSetup('new');
+ E.buy(s,0,0,1);s.stamp-=90000;
+ localStorage.setItem(key+'_walk_1',JSON.stringify(WalkClock.clean({marks:[2,1]})));
+ if(!save())throw Error('save failed');
+ return window.walkSnapshot()
+};

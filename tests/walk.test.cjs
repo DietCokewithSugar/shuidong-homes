@@ -36,7 +36,7 @@ test('收齐十二件后重拍不重复领奖，金印、租客能恢复，异�
  a.deepEqual(C.clean({slot:99,marks:[-1,4,7],elapsed:Infinity,guest:5}),C.clean());
  a.equal(C.focus(475),.5);a.equal(C.focus(0),0);a.equal(C.focus(1900),0)
 });
-test('切时段、拍照不改变经营现金、租金、计时、持有费和抽取种子',()=>{
+test('纯景观时钟和取景判定不结算红包或改变经营状态',()=>{
  const s=E.start(789);E.buy(s,0,0,3);E.advance(s,420);
  const snapshot=JSON.stringify(s),b=C.clean();
  for(let i=0;i<120;i++){

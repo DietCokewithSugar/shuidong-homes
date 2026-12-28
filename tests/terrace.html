@@ -34,6 +34,27 @@ function check(){
  return {bad:[...new Set(bad)],label:fr.width+'×'+fr.height+' '+find('goalTitle').textContent+' '+find('goalTrack').firstChild.style.width+' / 列表 '+list.clientHeight}
 }
 function inspect(){const s=check();log(s.label+' '+(s.bad.join(' | ')||'正常'))}
+async function checkOldAlbum(){
+ const before=w().seedOldAlbum();
+ const reload=async()=>{
+  await new Promise(resolve=>{fr.onload=resolve;fr.contentWindow.location.reload()});
+  while(!find('goalTitle')?.textContent)await wait();
+  return w().walkSnapshot()
+ };
+ // One home and no spending. Cancel out rent earned while the browser loads.
+ const windfall=x=>x.money+x.away-x.earned-before.money;
+ const valid=x=>x.count===1&&x.paid===64&&Math.abs(windfall(x)-64)<1e-6;
+ const once=await reload();
+ if(!valid(once)||once.away<=0||Math.abs(once.rate-before.rate*1.01)>1e-6||
+    !find('dialog').textContent.includes('金印红包已到账'))throw Error('旧金印到账 '+JSON.stringify({before,once}));
+ const twice=await reload();
+ if(!valid(twice)||twice.away!==once.away)throw Error('重复到账');
+ act('take').click();
+ if(!valid(w().walkSnapshot())||w().walkSnapshot().away!==0)throw Error('离线收入重复');
+ act('ledger').click();
+ if(!find('dialog').textContent.includes('金印红包累计'))throw Error('账本缺失');
+ log('旧金印通过 · 两次读档只补发 ¥64 · 离线收入已核对')
+}
 async function suite(){
  let n=0,issues=[];const add=label=>{const s=check();n++;if(s.bad.length)issues.push(s.label+' '+label+' '+s.bad.join('、'))};
  for(const [x,y] of [[320,568],[360,640],[390,844],[568,320],[600,320],[640,360],[844,390],[1024,768]]){
@@ -64,7 +85,7 @@ async function run(){
   b=build('乙');button('关闭甲',()=>fr.remove());button('关闭乙',()=>b.remove());button('重开',()=>{fr=build('重新读取')});
  }else{
   const test=params.get('case')||'new';w().terraceSetup(test);
-  button('检查界面',inspect);button('运行验收',suite);
+  button('检查界面',inspect);button('运行验收',suite);button('检查旧金印',checkOldAlbum);
   for(const t of [15,30.1,60])button('推进 '+t+' 秒',()=>{w().terraceTime(t);inspect()});
   for(const k of ['new','active','contract','legacy','plan','interior'])button(k,()=>{w().terraceSetup(k);inspect()});
   for(const key of ['skyline','tour','shanghai'])button(key,()=>{w().scenario(key);inspect()});
