@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
 const E=Empire,$=id=>document.getElementById(id), $$=(sel,el=document)=>Array.from(el.querySelectorAll(sel));
-const key='rent_street_14',preview=['#shanghai','#five','#agents','#talents','#skyline','#districts','#tour','#away','#villa'].includes(location.hash)?location.hash:'';
+const key='rent_street_14',preview=['#terrace','#shanghai','#five','#agents','#talents','#skyline','#districts','#tour','#away','#villa'].includes(location.hash)?location.hash:'';
 const fresh=()=>E.start(new Uint32Array(crypto.getRandomValues(new Uint32Array(1)))[0]);
 let returnTab='houses',tab='houses',mode=1,page='',arg=0,plan=[],s,saveOK=true,prevKey='',mapKey='',held=null,ignore=0,timer,noticeTimer,sfx;
 const fmt=(v,up=false)=>{
@@ -46,14 +46,24 @@ function toast(msg){
  const el=$('toast');el.textContent=msg;el.classList.add('on');clearTimeout(timer);
  timer=setTimeout(()=>el.classList.remove('on'),1800)
 }
+let vault;
+const playing=()=>!!preview||!!vault?.active();
+const current=()=>!!preview||!!vault?.owns();
+function unavailable(){saveOK=false;$('saveWarning').hidden=false}
 function save(state=s){
  if(preview)return true;
- try{localStorage.setItem(key+'_five',JSON.stringify(state));saveOK=true;return true}
- catch{if(saveOK)toast('存档空间不足');saveOK=false;return false}
+ if(!vault?.write(state))return false;
+ saveOK=true;$('saveWarning').hidden=true;return true
 }
 const B=E.business;
 const desk=createDesk({state:()=>s,trial:()=>preview==='#five'||preview==='#shanghai',page:()=>page,panel,redraw,save,toast,tone,act,priceBtn,ico,fmt,money,price,tick,span,track,stat,art,quiet});
 function sample(){
+ if(preview==='#terrace'){
+  const a=E.start(51);
+  E.buy(a,0,0,4);E.advance(a,18);E.buy(a,0,0);E.advance(a,14);
+  E.improve(a,0,0);E.advance(a,9);
+  return a
+ }
  const a=E.start(921451);
  if(preview==='#shanghai'){
   E.buy(a,0,0,3);a.money=a.earned=1e10;
@@ -100,16 +110,27 @@ function sample(){
  if(preview==='#away'){a.stamp-=360000;E.settle(a,a.stamp+360000)}
  return a
 }
-function load(){
+function load(last,prev){
  if(preview)return sample();
- let raw;
- try{raw=localStorage.getItem(key+'_five')??localStorage.getItem(key);if(raw){const a=JSON.parse(raw);if(E.valid(a))return E.migrate(a);throw Error()}}
- catch{if(raw){try{localStorage.setItem(key+'_five_recover',raw)}catch{}toast('原档异常，已切换到新进度')}else saveOK=false}
+ let legacy;
+ try{legacy=localStorage.getItem(key)}catch{}
+ for(const raw of [last,prev,legacy]){
+  if(!raw)continue;
+  try{
+   const a=JSON.parse(raw);
+   if(E.valid(a)){
+    if(last&&raw!==last)toast('已恢复上一次有效存档');
+    return E.migrate(a)
+   }
+  }catch{}
+  if(raw===last)try{localStorage.setItem(key+'_five_recover',raw)}catch{}
+ }
+ if(last||legacy)toast('存档异常，已保留原始记录');
  return fresh()
 }
 let mapEvent=null,mapSlot=-1,walk=null;
 function paintMap(force=false){
- const c=city(),h=office().h,paused=!!page||document.hidden||!!walk?.active();
+ const c=city(),h=office().h,paused=!playing()||!!page||document.hidden||!!walk?.active();
  const levels=E.names.map((_,i)=>h[i]?.lv||0);
  const street=B.street(s,c);
  const key=[c,E.count(s,c),paused,quiet(),E.rate(s),...levels,JSON.stringify(street)].join(':');
@@ -126,11 +147,13 @@ function header(){
  $('rate').closest('button').setAttribute('aria-label','每秒租金 '+tick(r));
  $('mapTools').lastElementChild.hidden=!s.gift;
  $('demo').hidden=!preview;
- $('walkIn').hidden=c!==0||!!preview||!E.count(s,0);
+ $('walkIn').hidden=c!==0||!!preview||!E.portfolio(s,0).total;
+ document.body.dataset.city=c;
+ $('wallet').classList.toggle('compact',money(s.money).length+tick(r).length>10);
  const ready=desk.ready(s,c),id=[c,ready,B.level(s,c)].join('/');
  if($('location').dataset.key!==id){
   $('location').dataset.key=id;
-  $('location').innerHTML=ico('city',22)+'<b>'+(c===4?'纽约 · 曼哈顿':E.cities[c]+' · '+E.streets[c])+'</b>'+(ready||!c?'':'<small>'+Regions.profiles[c].weather+'</small>')+ico('next',14);
+  $('location').innerHTML=ico('city',22)+'<b>'+(c===4?'纽约 · 曼哈顿':E.cities[c]+' · '+E.streets[c])+'</b>'+(ready||!c?'':'<small>'+Regions.profiles[c].weather+'</small>');
   $('localBiz').hidden=!ready;
   if(ready)$('localBiz').innerHTML='<b>'+B.titles[c]+'</b><small>Lv.'+B.level(s,c)+'</small>'
  }
@@ -142,16 +165,29 @@ function affordable(){
   b.disabled=missing;b.classList.toggle('short',missing);
   const em=b.querySelector('em');em.hidden=!missing;
   if(missing){
-   const wait=b.matches('[data-act^="buy:"],[data-act^="renovate:"]')?RentalGoals.wait(s,cost,rate??=E.rate(s)):0;
+   const wait=b.matches('[data-act^="buy:"],[data-act^="renovate:"],[data-act^="finish:"]')?RentalGoals.wait(s,cost,rate??=E.rate(s)):0;
    Numbers.text(em,'差 '+price(left)+(wait&&wait<100?' · 约'+wait+'秒':''))
   }
  }
 }
 const nextCity=()=>s.offices.length;
+const delayLabel=seconds=>seconds>3600?'约'+Math.ceil(seconds/3600)+'小时':seconds>=100?'约'+Math.ceil(seconds/60)+'分':'约'+seconds+'秒';
+function savingsGoal(){
+ const {c,t}=s.plan,cost=E.price(s,c,t),wait=RentalGoals.wait(s,cost,E.rate(s));
+ const label=(city()===c?'攒钱买':E.cities[c]+' · ')+nameOf(t,c);
+ const status=cost<=s.money?'已攒够 '+price(cost):wait?delayLabel(wait):'差 '+price(cost-s.money);
+ return ['saving',label,status,s.money,cost,'target','key']
+}
+function amountLabel(n){return fmt(n)+' 套'}
+function holdings(c){
+ const p=E.portfolio(s,c);
+ return amountLabel(p.total)+(p.kept?' · 珍藏 '+p.kept:'')+(p.developed?' · 开发 '+p.developed:'')
+}
 function goal(){
  const n=E.owned(s),c=nextCity(),t=E.maxType(s,city())+1,o=office();
+ if(s.plan)return savingsGoal();
  const guide=RentalGoals.next(E,s);
- if(!n&&guide)return ['start',guide.title,price(guide.cost)+' 开始收租',0,1,'start','key'];
+ if(!n&&guide)return ['start',s.kept.length?'本轮第一套':guide.title,price(guide.cost)+' 开始收租',0,1,'start','key'];
  const here=city(),units=E.count(s,here),needed=E.agentNeed[here];
  const gate=E.opening(s);
  if(preview==='#five'&&s.offices[4]&&tab==='houses'&&here<5){
@@ -161,15 +197,18 @@ function goal(){
  // The city stories have dedicated demo links and never displace ordinary rental goals.
  if(guide){
   const fix=guide.kind==='renovate',cost=guide.cost,missing=cost-s.money;
-  const seconds=RentalGoals.wait(s,cost,E.rate(s)),soon=seconds&&seconds<600;
-  const value=missing>0?'差'+price(missing)+(soon?' · 约'+seconds+'秒':''):
-   fix?'租金 '+gain(guide.gain):guide.target===5?guide.done+' / 5 套':price(cost)+' · '+gain(guide.gain);
-  return ['rentStep',guide.title,value,missing>0?s.money:guide.done,missing>0?cost:guide.target,'house:'+guide.t,fix?'hammer':'home']
+  const seconds=RentalGoals.wait(s,cost,E.rate(s));
+  const countGoal=!fix&&!guide.t;
+  const value=countGoal?guide.done+' / '+guide.target+' 套':missing>0?'差'+price(missing)+(seconds?' · '+delayLabel(seconds):''):
+   fix?'租金 '+gain(guide.gain):price(cost)+' · '+gain(guide.gain);
+  const quick=countGoal&&guide.done<3&&missing<=0;
+  return ['rentStep',guide.title,quick?price(cost)+' · '+gain(guide.gain)+' 起':value,countGoal?guide.done:s.money,countGoal?guide.target:cost,
+   quick?'quick:0:1':'house:'+guide.t,fix?'hammer':guide.t?'key':'home']
  }
  const mission=preview==='#shanghai'?desk.cityGoal(s,here):null;
  if(mission&&tab==='houses')return mission;
  if(!E.agentOpen(s,here))return ['hire','买房解锁中介',units+' / '+needed+' 套',units,needed,'tab:houses','home'];
- if(!o.team.length&&units<12)return ['hire','雇中介自动买房',price(E.hireCost(s,here)),s.money,E.hireCost(s,here),'tab:agents','agents'];
+ if(!o.team.length&&units<12&&s.money>=E.hireCost(s,here))return ['hire','雇中介自动买房',price(E.hireCost(s,here)),s.money,E.hireCost(s,here),'tab:agents','agents'];
  const {earned,next}=E.progress(s,here);
  const unlock=()=>['goal','解锁'+nameOf(t),fmt(earned)+' / '+fmt(next,true),earned,next,'nextHome','key'];
  if(s.points<20&&E.award(s))return ['prestige','可以传承了','+'+E.award(s)+' 天赋点',1,1,'tab:talents','talents'];
@@ -196,6 +235,11 @@ function goalBar(){
   $('goalIcon').innerHTML=ico(icon,27)
  }
  el.dataset.act=cmd;
+ if(cmd.startsWith('quick:')||cmd==='start'){
+  el.dataset.quote=String(E.price(s,city(),0));el.setAttribute('aria-label',title+'，'+price(+el.dataset.quote)+'，买下即收租')
+ }else{
+  delete el.dataset.quote;el.setAttribute('aria-label',title+'，'+value+(cmd.startsWith('house:')?'，查看详情':''))
+ }
  $('goalTrack').firstElementChild.style.width=Math.min(100,100*amount/total)+'%';
  Numbers.text($('goalValue'),value)
 }
@@ -275,7 +319,7 @@ function nav(){
 let unlockFlash=null;
 function houseTitle(){
  const active=unlockFlash&&unlockFlash.city===city();
- return active?ico('key',23)+'解锁'+nameOf(unlockFlash.type):ico('home')+'我的房产 <small>'+fmt(E.count(s,city()))+' 套</small>'
+ return active?ico('key',23)+'解锁'+nameOf(unlockFlash.type):ico('home')+'我的房产 <small>'+amountLabel(E.portfolio(s,city()).total)+'</small>'
 }
 function announceTier(type){
  if(folded||tab!=='houses'||page){
@@ -294,22 +338,45 @@ function announceTier(type){
 }
 function houseRows(){
  const c=city(),o=office(),top=E.maxType(s,city()),qty=E.owned(s)>=5?mode:1;
+ const assets=E.portfolio(s,c);
+ $('menu').dataset.empty=String(!assets.total);
  const buttons=E.owned(s)>=5?'<div class="segments">'+[1,5,10].map(v=>act('qty:'+v,'×'+v,qty===v?'selected':'')).join('')+'</div>':'';
- $('head').innerHTML='<h2>'+houseTitle()+'</h2>'+(buttons||'<span class="rentState">'+(E.count(s,c)?ico('coin',19)+'自动收租中':'攒租金买下一套')+'</span>');
- let html='';
+ $('head').innerHTML='<h2>'+(assets.total?houseTitle():ico('home',30)+'挑一套好房')+'</h2>'+(buttons||'<span class="rentState">'+(assets.total?ico('coin',19)+'自动收租中':ico('rent',20)+'买房收租')+'</span>');
+ let html=assets.kept||assets.developed?act('ledger','常规 '+assets.regular+(assets.kept?' · 珍藏 '+assets.kept:'')+(assets.developed?' · 开发 '+assets.developed:'')+ico('rent',22),'holdings'):'';
  for(let i=0;i<=top;i++){
   const h=o.h[i],n=h?.n||0,can=n>=E.step(h?.lv||0);
   const keep=carried(c,i);
-  const body=art(i)+'<span><b>'+nameOf(i)+'</b><small>'+(n||keep?'<span class="qty">'+(keep?'★ ':'')+'×'+fmt(n)+'</span><span>'+moneyPrecise(E.income(s,c,i))+'/秒</span>':'买下即出租')+'</small></span>';
-  html+='<div class="row homeRow">'+act('house:'+i,body,'details'+(n||keep?'':' vacant'))+
-   (can?act('house:'+i,ico('hammer',25),'renovate',false,'aria-label="翻新'+nameOf(i)+'"'):'')+
-   priceBtn('buy:'+i+':'+qty,(qty===1?'买房':'买 '+qty+' 套'),E.quote(s,c,i,qty),'租金 '+gain(E.boost(s,c,i)*qty)+' 起')+'</div>'
+  const count=n+(keep?1:0),pinned=E.saving(s,c,i);
+  const rent=count?'<span class="qty">'+(keep?'★ ':'')+fmt(count)+' 套'+'</span><span>'+moneyPrecise(E.income(s,c,i))+'/秒</span>':'买下即出租';
+  const badge=pinned?'攒钱中':h?.finish?'精装 '+h.finish:h?.lv?'翻新 '+h.lv:'';
+  const body='<i class="parcelArt">'+art(i)+(badge?'<em>'+badge+'</em>':'')+'</i><span><b>'+nameOf(i)+'</b><small>'+rent+'</small></span>';
+  const extra=can?'翻新':h?.lv>(h?.finish||0)?'精装':'';
+  const enhance=extra?act('house:'+i,ico(can?'hammer':'spark',22)+'<small>'+extra+'</small>','renovate',false,'aria-label="查看'+nameOf(i)+extra+'报价"'):'';
+  const entry=act('house:'+i,body,'details'+(count?'':' vacant'));
+  const label=qty===1?'买房':'买 '+qty+' 套';
+  const pay=priceBtn('buy:'+i+':'+qty,label,E.quote(s,c,i,qty),'租金 '+gain(E.boost(s,c,i)*qty)+' 起');
+  html+='<div class="row homeRow'+(pinned?' pinned':'')+'">'+entry+enhance+pay+'</div>';
+  if(!s.plan&&!c&&!i&&top===1&&h?.lv&&!o.h[1]?.n&&qty===1&&RentalGoals.compare(E,s,0,1,0)){
+   html+='<div class="fork">'+ico('clock',22)+'<span><b>预计多久能买老破小</b><span id="reinvest"></span></span>'+act('house:1','看报价','inspect')+'</div>'
+  }
  }
  if(top<9){
   const k=top+1;
   html+='<div class="row nextHouse">'+art(k)+'<div><b>'+ico('lock',17)+'解锁'+nameOf(k)+'</b><small id="tierDue"></small></div></div>';
  }
  return html
+}
+function refreshInvestment(){
+ const note=$('reinvest');
+ if(note&&!folded&&city()===0&&tab==='houses'){
+  const d=RentalGoals.compare(E,s,0,1,0);
+  if(d)Numbers.text(note,d.direct>0?'直攒 '+d.direct+'秒 · 加购 '+d.via+'秒'+(d.fitted==null?'':' · 精装 '+d.fitted+'秒'):'已攒够，随时可以买');
+ }
+ const forecast=$('forecast');
+ if(forecast&&page==='house'){
+  const cost=E.price(s,city(),arg),seconds=RentalGoals.wait(s,cost,E.rate(s));
+  Numbers.text(forecast,cost<=s.money?'现在可买':seconds?delayLabel(seconds)+'可买':'还差 '+price(cost-s.money))
+ }
 }
 function moneyPrecise(v){return '¥'+tick(v)}
 function agentRows(){
@@ -335,7 +402,7 @@ function cityRows(inPanel=false){
  let html='';
  for(let c=0;c<=Math.min(nextCity(),5);c++){
   const ok=c<nextCity(),fee=E.fees[c],gate=E.opening(s,c);
-  const sub=ok?fmt(E.count(s,c))+' 套 · '+moneyPrecise(E.local(s,c))+'/秒':'开业送'+nameOf(0,c);
+  const sub=ok?'<span data-city-total="'+c+'">'+amountLabel(E.portfolio(s,c).total)+' · '+moneyPrecise(E.local(s,c))+'/秒</span>':'开业送'+nameOf(0,c);
   const {climate,terrain}=Regions.profiles[c];
   const status=ok||gate.ready?climate+' · '+terrain:'<span data-clock>'+(gate.wait?'还需 '+span(gate.wait):'时间达标')+'</span>';
   if(c===0&&city()===1)html+=act('biz:letter',ico('key',22)+'水东街来信 · 看看街坊近况','tool');
@@ -369,7 +436,7 @@ function redraw(scroll=false){
  // Keep the wallet, map and goal active. Hidden lists need no models or layout.
  if(folded){prevKey=signature();paintMap();refresh();return}
  const list=$('list'),old=scroll?0:list.scrollTop;
- nav();Numbers.html(list,({houses:houseRows,agents:agentRows,cities:cityRows,album:albumRows,talents:talentRows})[tab](),tab+':'+city()+':'+mode);
+ nav();$('menu').dataset.tab=tab;Numbers.html(list,({houses:houseRows,agents:agentRows,cities:cityRows,album:albumRows,talents:talentRows})[tab](),tab+':'+city()+':'+mode);
  list.scrollTop=old;models(list);prevKey=signature();paintMap();refresh()
 }
 function signature(){
@@ -387,27 +454,48 @@ function refresh(){
   for(const tag of $$('[data-clock]'))Numbers.text(tag,gate.wait?'还需 '+span(gate.wait):'时间达标')
  }
  if(!folded&&$('work')&&o.team.length){
-  const p=E.price(s,c,E.candidate(s,c)),v=Math.min(o.credit,s.money-s.reserve);
-  Numbers.text($('work'),!o.on?'已暂停':!o.budget?'预算为零':v<p?'还差 '+price(p-v):'下套约 '+Math.max(1,Math.ceil(Math.min(...o.team.map((r,i)=>E.period(s,r)*(1-o.cycles[i])))))+' 秒')
+  const p=E.price(s,c,E.candidate(s,c)),v=Math.min(o.credit,s.money-E.floorCash(s));
+  Numbers.text($('work'),!o.on?'已暂停':E.saving(s,c,E.candidate(s,c))?'正在攒房款':!o.budget?'预算为零':v<p?'还差 '+price(p-v):'下套约 '+Math.max(1,Math.ceil(Math.min(...o.team.map((r,i)=>E.period(s,r)*(1-o.cycles[i])))))+' 秒')
  }
  if(!folded&&$('rebirth'))Numbers.text($('rebirth'),s.points===20?'已收租 '+money(s.earned):E.award(s)?'本轮已收租 '+money(s.earned):'还差 '+price(E.goal(s)-s.earned));
  if($('openGoal')){
   Numbers.text($('openGoal'),exact(s.earned));Numbers.text($('available'),exact(s.money));
-  Numbers.text($('unitsNow'),fmt(E.owned(s))+' 套');Numbers.text($('automaticNow'),fmt(s.automatic)+' 套');Numbers.text($('elapsed'),span(s.time))
+  Numbers.text($('unitsNow'),amountLabel(E.portfolio(s).total));Numbers.text($('automaticNow'),fmt(s.automatic)+' 套');Numbers.text($('elapsed'),span(s.time))
  }
- if($('liveRate'))Numbers.text($('liveRate'),moneyPrecise(E.rate(s))+'/秒')
+ if($('liveRate')){
+  Numbers.text($('liveRate'),moneyPrecise(E.rate(s))+'/秒');
+  for(const el of $$('[data-line]',$('dialog'))){
+   const i=+el.dataset.line;
+   Numbers.text(el.querySelector('small'),holdings(i));
+   Numbers.text(el.querySelector('b'),moneyPrecise(E.local(s,i))+'/秒')
+  }
+ }
+ if(page==='cities'||tab==='cities')for(const el of $$('[data-city-total]')){
+  const i=+el.dataset.cityTotal;
+  Numbers.text(el,amountLabel(E.portfolio(s,i).total)+' · '+moneyPrecise(E.local(s,i))+'/秒')
+ }
+ refreshInvestment()
 }
+let focusOrigin=null;
 function panel(name,title,body,foot='',wide=''){
- if(name!==page)Rewards.clear();
+ if(!page)focusOrigin=document.activeElement;
+ const entering=page!==name;
+ if(entering)Rewards.clear();
  if(walk?.active())$('riverwalk').inert=true;
  page=name;const d=$('dialog');d.className=wide;
  d.innerHTML='<div class="title"><h1 id="title">'+title+'</h1>'+act('close',ico('close',23),'round',false,'aria-label="关闭"')+'</div><div class="content">'+body+'</div>'+(foot?'<div class="foot">'+foot+'</div>':'');
  $('veil').hidden=false;$('play').inert=true;$('wallet').inert=true;
- models(d);affordable();paintMap()
+ models(d);affordable();paintMap();
+ if(entering)d.querySelector('.title button').focus({preventScroll:true})
 }
 function close(){
  if(page)Rewards.clear();
- page='';$('veil').hidden=true;$('dialog').replaceChildren();$('play').inert=!!walk?.active();$('wallet').inert=!!walk?.active();$('riverwalk').inert=false;paintMap()
+ page='';$('veil').hidden=true;$('dialog').replaceChildren();$('play').inert=!!walk?.active();$('wallet').inert=!!walk?.active();$('riverwalk').inert=false;paintMap();
+ if(focusOrigin&&focusOrigin!==document.body){
+  const back=focusOrigin.isConnected?focusOrigin:$('mission');
+  back.focus({preventScroll:true})
+ }
+ focusOrigin=null
 }
 function card(a,large=false){
  return '<div class="relic q'+a.q+'">'+art(a.t,a.c)+'<div class="labels"><b>'+E.qual[a.q]+' · '+nameOf(a.t,a.c)+'</b><strong>×'+a.power+'</strong></div><div class="tags">'+a.traits.map(([id,v],i)=>'<span style="--i:'+i+'">'+ico('spark',18)+E.amenities[a.c][id]+' +'+v+'%</span>').join('')+'</div></div>'
@@ -427,18 +515,26 @@ function statList(vals){return vals.map(([n,v])=>stat(n,v)).join('')}
 let detailKey='';
 function detailSignature(t){
  const c=city(),h=office().h[t];
- return [c,t,h?.n,h?.lv,E.boost(s,c,t),E.income(s,c,t)].join(':')
+ return [c,t,h?.n,h?.lv,h?.finish,E.boost(s,c,t),E.income(s,c,t)].join(':')
 }
 function houseDetail(t,slot=-1){
  const scroll=page==='house'?$('dialog').querySelector('.content').scrollTop:0;
  arg=t;mapSlot=slot;detailKey=detailSignature(t);
  const c=city(),h=office().h[t],u=E.upgrade(s,c,t),n=h?.n||0,keep=carried(c,t);
  const info='<div class="rentPair"><div><small>持有数量</small><b>'+fmt(n+(keep?1:0))+' 套</b></div><div><small>每秒租金</small><b>'+moneyPrecise(E.income(s,c,t))+'</b></div></div>';
- const best=h?card({...h.top,c}): '<div class="introArt">'+art(t)+'</div>';
+ const best=h?'<details class="propertyExtra"><summary>最佳房契 · '+E.qual[h.top.q]+' ×'+h.top.power+'</summary>'+card({...h.top,c})+'</details>':'';
+ const inside=Interiors.html(c,t,h?.lv||0,h?.finish||0);
+ const offer=E.finishOffer(s,c,t),pinned=E.saving(s,c,t);
+ const planView=E.owned(s)>=5||s.plan?'<div class="planLine"><div><b>'+gain(E.boost(s,c,t))+' 起</b><small id="forecast"></small></div>'+
+  act('pin:'+t,ico(pinned?'check':'key',20)+(pinned?'取消攒钱':s.plan?'改攒这套':'攒钱买这套'),pinned?'green':'plain')+'</div><small class="planHelp">攒钱时中介和自动化会留足房款，买房由你确认。</small>':'';
+ const option=offer?'<div class="fitLine">'+ico('spark',28)+'<div><b>整批精装</b><small>本轮同型房都增租</small></div>'+priceBtn('finish:'+t,'精装',offer.cost,gain(offer.gain),'green')+'</div>':'';
+ const side=desk.property(s,c,t);
+ const optional=side?'<details class="propertyExtra"><summary>'+B.titles[c]+' · 配套与委托</summary>'+side+'</details>':'';
  const progress='<div class="levelLine">'+ico('hammer',21)+'翻新 Lv.'+(h?.lv||0)+track(n,u.need)+'<span>'+fmt(n)+' / '+fmt(u.need)+'</span></div>';
  const find=priceBtn('buy:'+t+':1','买房',E.price(s,c,t),'租金 '+gain(E.boost(s,c,t))+' 起');
  const fix=n>=u.need?priceBtn('renovate:'+t,'翻新',u.cost,gain(u.gain),'green'):act('renovate:'+t,'<b>'+ico('lock',16)+'翻新</b><small>还差 '+(u.need-n)+' 套</small>','plain pay short',true);
- panel('house',E.cities[c]+' · '+nameOf(t),info+best+(keep?stat('★ 珍藏','1 套 · '+E.qual[keep.q]):'')+progress+desk.property(s,c,t)+(c===3&&B.estate(s,3)?.sold?act('biz:shAlbum',ico('album',20)+'查看滨江作品','tool'):''),find+fix,'property');
+ panel('house',E.cities[c]+' · '+nameOf(t),inside+info+planView+(keep?stat('★ 珍藏','1 套 · '+E.qual[keep.q]):'')+progress+option+best+optional+(c===3&&B.estate(s,3)?.sold?act('biz:shAlbum',ico('album',20)+'查看滨江作品','tool'):''),find+fix,'property');
+ Interiors.mount($('dialog'));refreshInvestment();
  $('dialog').querySelector('.content').scrollTop=scroll
 }
 function budget(){
@@ -510,11 +606,14 @@ function confirm(){
 function settings(){
  panel('settings','设置',stat('动态特效',act('quiet',s.quiet?'已关闭':'已开启',s.quiet?'plain':'green'))+stat('音效',act('sound',s.sound?'已开启':'已关闭',s.sound?'green':'plain'))+
 
-  '<small>收租街 · 滨江交易版　·　'+(preview?'临时体验':saveOK?'本机自动存档':'存档不可用')+'</small>',
+  '<small>收租街 · 临江新居 v0.24　·　'+(preview?'临时体验':saveOK?'本机自动存档':'存档不可用')+'</small>',
   act('close','继续经营','green'))
 }
 function ledger(){
- panel('ledger','收租账本',statList([['可用资金','<span id="available">'+exact(s.money)+'</span>'],['每秒租金','<span id="liveRate">'+moneyPrecise(E.rate(s))+'/秒</span>'],['本轮收租','<span id="openGoal">'+exact(s.earned)+'</span>'],['本轮房产','<span id="unitsNow">'+fmt(E.owned(s))+' 套</span>'],['中介买房','<span id="automaticNow">'+fmt(s.automatic)+' 套</span>'],['本轮时长','<span id="elapsed">'+span(s.time)+'</span>']])+s.offices.map((o,i)=>stat(E.cities[i],gain(E.local(s,i)))).join(''),act('close','继续收租','green'))
+ const lines=s.offices.map((o,i)=>'<div data-line="'+i+'" class="ledgerLine">'+art(0,i)+'<div>'+E.cities[i]+'<small>'+holdings(i)+'</small></div><b>'+moneyPrecise(E.local(s,i))+'/秒</b></div>').join('');
+ const stats=statList([['可用资金','<span id="available">'+exact(s.money)+'</span>'],['每秒租金','<span id="liveRate">'+moneyPrecise(E.rate(s))+'/秒</span>'],['本轮收租','<span id="openGoal">'+exact(s.earned)+'</span>'],['持有房产','<span id="unitsNow">'+amountLabel(E.portfolio(s).total)+'</span>'],['中介买房','<span id="automaticNow">'+fmt(s.automatic)+' 套</span>'],['本轮时长','<span id="elapsed">'+span(s.time)+'</span>']]);
+ panel('ledger','收租账本',stats+lines+(s.plan?act('target',ico('key',22)+'正在攒钱买'+nameOf(s.plan.t,s.plan.c),'tool'):''),
+  act('close','继续收租','green'),'accountBook')
 }
 
 function odds(){
@@ -538,6 +637,7 @@ function away(){
  act('take',g.amount?'领取 '+money(g.amount):'收下报告','gold'))
 }
 function action(cmd,shown){
+ if(!current())return;
  const [k,x,y]=cmd.split(':'),i=+x,j=+y,c=city(),o=office();
  const prior=desk.revision();
  if(sync())return;
@@ -550,7 +650,7 @@ function action(cmd,shown){
  }
  // Check the actual price again after settling brokers and technology.
  if(shown!=null){
-  const costs={buy:()=>E.quote(s,c,i,j),promote:()=>E.promotionCost(c,o.team[i]),hire:()=>E.hireCost(s,c),expand:()=>E.officeCost(s,c),renovate:()=>E.upgrade(s,c,i).cost,open:()=>s.offices[i]?null:E.fees[i]};
+  const costs={quick:()=>E.price(s,c,0),start:()=>E.price(s,c,0),finish:()=>E.finishOffer(s,c,i)?.cost,buy:()=>E.quote(s,c,i,j),promote:()=>E.promotionCost(c,o.team[i]),hire:()=>E.hireCost(s,c),expand:()=>E.officeCost(s,c),renovate:()=>E.upgrade(s,c,i).cost,open:()=>s.offices[i]?null:E.fees[i]};
   if(costs[k]?.()!==+shown){
    if(page==='house')houseDetail(i,mapSlot);else if(page==='staff')staff(i);else if(page==='cities')cities();else redraw();
    toast('报价已更新，请重新确认');return
@@ -566,12 +666,28 @@ function action(cmd,shown){
  }
  if(k==='qty'){mode=i;redraw();return}
  if(k==='start'){setFolded(false,false);if(!E.owned(s)){tab='houses';redraw(true);purchase(0,1,false)}return}
+ if(k==='quick'){if(!E.owned(s)||E.owned(s)>=3)return;setFolded(false,false);tab='houses';purchase(0,1,false);return}
+ if(k==='target'){
+  if(!s.plan)return;
+  const {c:place,t}=s.plan;
+  if(c!==place){s.city=place;mode=1;mapEvent=null;save()}
+  setFolded(false,false);tab='houses';redraw(true);houseDetail(t);return
+ }
+ if(k==='pin'){
+  if(!E.pin(s,c,i))return;
+  save();close();tab='houses';setFolded(false,false);redraw(true);
+  toast(s.plan?'已为'+nameOf(i)+'留钱 · 不会自动成交':'已取消攒钱计划');return
+ }
  if(k==='buy'){purchase(i,j,false);return}
  if(k==='house'){houseDetail(i);return}
  if(k==='card'){const a=s.album[i];if(a)panel('best',nameOf(a.t,a.c)+' · 最佳',card(a)+stat('所在城市',E.cities[a.c])+stat('累计买房',s.lifetime+' 套'),act('close','收下','green'));return}
  if(k==='apply'){
   const reserve=$('reserve').valueAsNumber;if(!E.assign(s,c,{reserve,budget:+$('budget').value,target:+$('target').value,on:o.on})){toast('请输入有效的保留金额');return}
   toast('托管已更新')
+ }else if(k==='finish'){
+  const deal=E.finishOffer(s,c,i);if(!deal||!E.finish(s,c,i))return;
+  mapEvent={kind:'renovate',t:i,slot:mapSlot,gain:deal.gain,priority:true};
+  toast('精装完成　'+gain(deal.gain))
  }else if(k==='renovate'){const a=E.upgrade(s,c,i);if(!E.improve(s,c,i))return;mapEvent={kind:'renovate',t:i,slot:mapSlot,gain:a.gain,priority:true};toast('翻新完成　'+gain(a.gain))}
  else if(k==='hire'){if(!E.hire(s,c))return;toast('实习生已到岗')}
  else if(k==='expand'){if(!E.expand(s,c))return;toast('新增 1 个岗位')}
@@ -630,6 +746,7 @@ function action(cmd,shown){
 }
 let streak=0,streakRent=0,lastBuy=-Infinity;
 function purchase(t,n,repeat){
+ if(!current())return false;
  const result=E.buy(s,city(),t,n);if(!result)return false;
  const a=result.best;
  const now=performance.now();
@@ -644,7 +761,7 @@ function purchase(t,n,repeat){
  if(page)close();
  if(!repeat||a.q>=2)tone(a.q);
  save();redraw();
- if(a.q>=3&&!quiet()&&!repeat){reveal(a)}
+ if(a.q>=3&&!quiet()&&!repeat&&(preview||a.record||s.totalGrades[a.q]===1)){reveal(a)}
  else if(quiet()||streak>1||a.q>0||E.owned(s)===1){
   const m=$('message');
   if(streak>1){
@@ -682,10 +799,11 @@ document.addEventListener('click',e=>{
  if(performance.now()<ignore&&e.target.closest('#list')){ignore=0;return}
  if(e.target===$('veil')){close();return}
  const b=e.target.closest('button[data-act]');if(!b||b.disabled)return;
- action(b.dataset.act,b.dataset.cost)
+ action(b.dataset.act,b.dataset.cost??b.dataset.quote)
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&page)close()});
 function sync(){
+ if(!playing())return true;
  const old=E.maxType(s,city()),n=s.automatic,was=s.offices.length,prev=!page&&!quiet()&&s.offices.some(o=>o.on&&o.team.length)?E.rate(s):null,g=E.settle(s,Date.now());
  if(signature()!==prevKey)redraw();else refresh();
  if(g){save();away();return true}
@@ -712,8 +830,7 @@ function inspectLot(t,slot){
  if(slot===0&&d&&(d.project||d.built.some(Boolean)))desk.open('build');
  else houseDetail(t,slot)
 }
-function boot(){
- s=load();
+function launch(){
  $('cashIcon').innerHTML=ico('coin',35);$('rentIcon').innerHTML=ico('rent',29);
  $('mapTools').firstElementChild.innerHTML=ico('settings',27);$('mapTools').lastElementChild.innerHTML=ico('gift',28);
  $('demo').onclick=null;
@@ -724,11 +841,11 @@ function boot(){
  },Rewards.play);
  matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',effects);
  E.settle(s,Date.now());effects();save();
- if(preview==='#five'||preview==='#shanghai')$('demo').textContent='普通档';
+ if(preview==='#five'||preview==='#shanghai'||preview==='#terrace')$('demo').textContent='普通档';
  if(preview==='#agents')tab='agents';
  if(preview==='#talents')tab='talents';
  redraw(true);
- walk=makeWalk({root:$('riverwalk'),s:()=>s,E,quiet,tone,toast,price,tick,money,modal:()=>!!page,
+ walk=makeWalk({root:$('riverwalk'),s:()=>s,E,canWrite:current,quiet,tone,toast,price,tick,money,modal:()=>!!page,
   storeKey:key+'_walk_1',change:on=>{
    $('play').inert=$('wallet').inert=on;Rewards.clear();paintMap(true);
    if(!on)redraw()
@@ -737,12 +854,43 @@ function boot(){
  $('walkIn').onclick=()=>{if(!page&&!preview&&!city())walk.open()};
  if(!preview&&!city()&&location.hash==='#walk')walk.open();
  if(s.gift)away();else if(preview==='#five'||preview==='#shanghai')desk.open();else if(preview==='#talents')openTree();else if(preview==='#villa'){s.money=2e8;s.myth=219;purchase(6,1,false)}
- document.addEventListener('visibilitychange',()=>{
-  stop();if(document.hidden)save();else sync();paintMap(true)
- });
+ if(preview)document.addEventListener('visibilitychange',()=>{stop();if(!document.hidden)sync();paintMap(true)});
  window.addEventListener('hashchange',()=>location.reload());
- window.addEventListener('pagehide',()=>save());setInterval(()=>{if(!document.hidden)sync()},400);
- setInterval(()=>{if(!document.hidden)save()},5000)
+ setInterval(()=>{if(!document.hidden&&playing())sync()},400);
+ setInterval(()=>{if(!document.hidden&&playing())save()},5000)
+}
+function boot(){
+ if(preview){s=load();launch();return}
+ const pause=$('elsewhere');
+ $('occupiedIcon').innerHTML=ico('home',64);
+ function shield(on){
+  for(const id of ['play','wallet','riverwalk','veil'])$(id).inert=on;
+  pause.hidden=!on;
+  if(on)$('takeHere').focus({preventScroll:true})
+ }
+ vault=RentalVault.open({key:key+'_five',problem:unavailable,
+  suspend:()=>{stop();save()},
+  paused:()=>{
+   stop();
+   if(s){if(walk?.active())walk.leave();if(page)close();paintMap(true)}
+   shield(true)
+  },
+  ready:(last,prev,changed)=>{
+   const blocked=!pause.hidden;
+   if(blocked)shield(false);
+   if(!s){s=load(last,prev);launch();return}
+   if(changed){
+    if(walk?.active())walk.leave(true);
+    if(page)close();
+    s=load(last,prev);tab='houses';mode=1;streak=0;lastBuy=-Infinity;
+    unlockFlash=null;mapEvent=null;setFolded(false,false);
+    E.settle(s,Date.now());effects();redraw(true);if(s.gift)away()
+   }else{sync();paintMap(true)}
+   save()
+  }
+ });
+ $('takeHere').onclick=()=>vault.takeover();
+ vault.claim()
 }
 boot()
 })();

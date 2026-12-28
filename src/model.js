@@ -69,9 +69,13 @@ const Mini=(()=>{
  function software(ctx,data,w,h,C,S,P,Q,k,mid,dx,dy,out=cache,mask=false){
   let {frame,rgba,depth}=out;
   if(frame?.width!==w||frame.height!==h){
-   frame=ctx.createImageData(w,h);rgba=new Uint32Array(frame.data.buffer);depth=new Float32Array(w*h);Object.assign(out,{frame,rgba,depth})
+   frame=ctx.createImageData(w,h);rgba=new Uint32Array(frame.data.buffer);depth=new Float32Array(w*h);
+   Object.assign(out,{frame,rgba,depth,base:mask?new Float32Array(w*h):null})
   }else rgba.fill(0);
-  if(out.base)depth.set(out.base);else depth.fill(-Infinity);
+  // Repaint the static mask into its own array. Reusing a camera must not
+  // carry depth values from the previous pan into newly uncovered streets.
+  if(mask)depth=out.base;
+  if(!mask&&out.base)depth.set(out.base);else depth.fill(-Infinity);
   const p=new Float32Array(9);
   for(let i=0;i<data.length;i+=18){
    for(let a=0;a<3;a++){
@@ -108,11 +112,11 @@ const Mini=(()=>{
     }
    }
   }
-  if(mask)out.base=depth.slice();else ctx.putImageData(frame,0,0)
+  if(!mask)ctx.putImageData(frame,0,0)
  }
  // Keep the city depth mask until a camera, land or building change. Rasterize only the moving mesh.
- function dynamicLayer(ctx,mesh,{yaw,pitch,scale,mid,dx,dy}){
-  const {width:w,height:h}=ctx.canvas,layer={};
+ function dynamicLayer(ctx,mesh,{yaw,pitch,scale,mid,dx,dy},layer={}){
+  const {width:w,height:h}=ctx.canvas;
   const C=cos(yaw),S=sin(yaw),P=cos(pitch),Q=sin(pitch);
   const raster=(data,mask)=>software(ctx,data,w,h,C,S,P,Q,scale,mid,dx,dy,layer,mask);
   raster(mesh,true);return data=>raster(data,false)

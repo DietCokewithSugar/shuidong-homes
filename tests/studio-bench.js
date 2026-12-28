@@ -1,5 +1,6 @@
 // Injected only in work/qa, never part of a release build or the production save namespace.
 window.inspectLot=inspectLot;
+window.parcelCenter=i=>Avenue.parcelCenter(i);
 const realNow=Date.now;
 window.scenario=k=>{
  // The scripted negotiation advances time explicitly via advanceBusiness.
@@ -12,3 +13,27 @@ window.scenario=k=>{
 }
 
 window.advanceBusiness=seconds=>{E.advance(s,seconds);redraw();desk.refresh()};
+
+// These hooks exist only in the generated local harness. Ordinary HUD and
+// controls stay visible to exercise their real geometry at narrow breakpoints.
+window.terraceSetup=k=>{
+ if(!playing())return false;
+ if(walk?.active())walk.leave();
+ close();if(folded)setFolded(false);preview='';tab='houses';mode=1;unlockFlash=null;
+ const now=realNow();Date.now=()=>now;s=E.start(51,now);s.quiet=true;
+ if(k==='contract'){
+  E.buy(s,0,0,3);B.start(s,0);B.lease(s,0,0,0);B.local.sign(s,0,0,2)
+ }
+ if(k==='legacy'){
+  E.buy(s,0,0,3);for(let i=0;i<5;i++){E.advance(s,300);E.buy(s,0,0)}E.advance(s,1e8);
+  s=E.rebirth(s,[0,0,0,0,1])
+ }
+ if(k==='plan'||k==='interior'){
+  E.buy(s,0,0,4);E.advance(s,18);E.buy(s,0,0);E.advance(s,14);E.improve(s,0,0);
+  if(k==='interior')E.advance(s,9)
+ }
+ if(k==='active'){Date.now=realNow;s.quiet=false}
+ if(!E.valid(s))throw Error('invalid test state');
+ effects();redraw(true);return true
+};
+window.terraceTime=n=>{E.advance(s,n);sync()};

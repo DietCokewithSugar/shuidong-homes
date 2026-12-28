@@ -1,8 +1,18 @@
 # 房产大亨 · 收租街
 
-v0.23.0-beta.2　｜　买房收租　｜　移动端优先的 3D 放置游戏
+v0.24.0-beta.1 · 临江新居　｜　买房收租　｜　移动端优先的 3D 放置游戏
 
 [正式站](https://shuidong-homes.littlezhou.chatgpt.site/)　[开发约束](docs/开发约束.md)　[数值模拟](docs/项目概述.md)
+
+## 临江新居试玩
+
+[从第一套房开始](https://shuidong-terrace.littlezhou.chatgpt.site/)　[直接试翻新后的选择](https://shuidong-terrace.littlezhou.chatgpt.site/#terrace)　[逛六座城市](https://shuidong-terrace.littlezhou.chatgpt.site/#tour)
+
+普通档自动保存到当前浏览器。带有 `#terrace` 和 `#tour` 的临时体验刷新后重置，两者都不写入普通档。测试站与正式站各自保存进度。
+
+- 买房后租金自动到账。前 3 套可以直接点目标条成交。之后先凑满 5 套，再比较翻新和加购。点房屋或列表里的房型可查看室内、换视角、确认报价。
+- 首次翻新后，在房产列表里比较直攒、加购和精装三种方式预计还要多久能买到老破小。先花 ¥40 精装，能给本轮惠州的同型房加租。点「看报价」可把老破小设成购房目标。
+- 选「攒钱买这套」后，中介和自动化会预留一套房款。攒够后点目标条确认购买，也可取消或换成别的目标。精装、老街漫游和城市特色经营都可跳过。
 
 ## 从一套房开始收租
 
@@ -63,6 +73,7 @@ python3 -m http.server 8080 --directory web-dist
 ```sh
 npm test
 npm run pace
+npm run pace:terrace
 npm run pace:city
 npm run pace:huizhou
 npm run pace:shanghai
@@ -72,4 +83,4 @@ python3 -m http.server 8080 --directory web-dist
 
 [本地试玩](http://localhost:8080/)　·　运行 `python3 build.py` 生成带有 game 目录的 game.zip。压缩包只含 game/index.html。
 
-运行 `python3 tools/layout.py` 后，在 work/qa 目录启动静态服务器。打开 qa.html 与 qa.html?wide，点「回归」检查竖屏和横屏。测试目录只供本地验收。更改中文文案后用安装了 fonttools 和 Noto CJK 的 Python 环境运行 `python3 tools/font.py`，再重新构建。
+运行 `python3 tools/layout.py` 后，在 work/qa 目录启动静态服务器。打开 qa.html 与 qa.html?wide，点「回归」检查竖屏和横屏。打开 terrace.html 并点「运行验收」可检查八种视窗的普通档，打开 terrace.html?two=1 可在两个窗口间移交进度。测试目录只供本地验收。更改中文文案后用安装了 fonttools 和 Noto CJK 的 Python 环境运行 `python3 tools/font.py`，再重新构建。

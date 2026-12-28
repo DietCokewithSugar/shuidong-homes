@@ -21,6 +21,13 @@ const SiteWork=(()=>{
    }
    for(let z=1;z<cap;z+=3.4){
     box(0,4.53,z,9.1,.13,.13,'ffe3a3');box(4.53,0,z,.13,9.1,.13,'ffe3a3')
+    // Cross-braces lock into the newly raised storey.
+    const high=min(z+3.4,cap);
+    for(const s of [-1,1]){
+     const a=4.54*s;
+     m.f('b37844',1,[a,4.54,z],[0,4.54,high],[0,4.54,high+.15],[a,4.54,z+.15]);
+     m.f('ce9455',1,[4.54,a,z],[4.54,0,high],[4.54,0,high+.15],[4.54,a,z+.15])
+    }
    }
    const bar=min(level,cap);
    for(const side of [-1,1]){
@@ -32,6 +39,10 @@ const SiteWork=(()=>{
     }
    }
    if(!work)box(0,0,bar+.01,8.5,8.5,.10,'f3c985')
+   // A small pennant travels on the work deck, clear of the roof.
+   box(4.51,-4.51,bar,.12,.12,1.91,'674735');
+   m.f(work?'3eaf96':'e96337',1,[4.51,-4.51,bar+1.92],[4.51,-4.51,bar+.78],
+    [5.91,-4.51+.32*sin(16*p),bar+1.32])
   }
   // Small solid puffs expand at the foot of the scaffold, then dissipate.
   const dust=unit((p-.09)/.56);
@@ -40,7 +51,8 @@ const SiteWork=(()=>{
    m.leaf(cos(a)*r,sin(a)*r,.18+dust*.79,size,size*1.25,'fff0ce',5)
   }
   const src=work&&p<.46&&before?before:after;
-  const frame=src.slice();
+  if(job.frame?.length!==src.length)job.frame=new Float32Array(src.length);
+  const frame=job.frame;frame.set(src);
   for(let j=0;j<frame.length;j+=6){
    const z=frame[j+2];
    if(!work&&p<.73)frame[j+2]=min(level,z);
@@ -61,17 +73,25 @@ const SiteWork=(()=>{
    const tone=job.renovate?'#46ffd3':['#ffc444','#82ffaf','#51dbff','#dc94ff','#ffe343'][job.quality||0];
    const open=smooth(p/.25),fade=1-smooth((p-.6)/.4);
    ctx.save();ctx.translate(x,base);ctx.globalAlpha=open*fade;
-   // A light runs around the lot then follows the construction deck upwards.
-   for(let n=0;n<2;n++){
-    const lift=n?smooth((p-.1)/.65):0,rad=r*(.9+lift*.14);
-    const y=(top-base)*lift;
-    ctx.beginPath();ctx.ellipse(0,y,rad,rad*.46,0,0,2*PI);
-    ctx.strokeStyle=tone+'77';ctx.lineWidth=6*scale;ctx.stroke();
-    ctx.strokeStyle='#fff9cf';ctx.lineWidth=1.7*scale;ctx.stroke();
-    for(let a=0;a<3;a++){
-     const phi=p*6+PI*2*a/3;
-     ctx.beginPath();ctx.ellipse(0,y,rad,rad*.46,0,phi,phi+.7);
-     ctx.strokeStyle=tone;ctx.lineWidth=3.3*scale;ctx.stroke()
+   // Trace the four actual corners of this parcel before the roof lands.
+   const a=.68+(job.pin.a||0),s=k*5.02;
+   ctx.lineJoin='round';ctx.beginPath();
+   for(let i=0;i<4;i++){
+    const u=i===1||i===2?1:-1,v=i>1?1:-1;
+    const dx=s*(u*cos(a)-v*sin(a)),dy=s*(u*sin(a)+v*cos(a))*sin(.738);
+    if(!i)ctx.moveTo(dx,dy);else ctx.lineTo(dx,dy)
+   }
+   ctx.closePath();
+   ctx.strokeStyle=tone+'91';ctx.lineWidth=5*scale;ctx.stroke();
+   ctx.strokeStyle='#fff9cf';ctx.lineWidth=1.6*scale;ctx.stroke();
+   if(!job.renovate&&p>.55){
+    const f=(p-.55)/.45;
+    ctx.globalAlpha=sin(PI*f);
+    for(let j=0;j<10;j++){
+     const a=PI*j/5,u=r*cos(a)*(.46+f*.8),v=r*sin(a)*(.3+.21*f);
+     ctx.save();ctx.translate(u,v+(top-base)*.78-r*1.08*sin(PI*f));
+     ctx.rotate(a+f*6);ctx.fillStyle=[tone,'#fff2ae','#ea7958','#6fe4bf'][j%4];
+     ctx.fillRect(-1.55*scale,-3*scale,3.1*scale,6*scale);ctx.restore()
     }
    }
    if(job.renovate){

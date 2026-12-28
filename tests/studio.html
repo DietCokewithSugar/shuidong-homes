@@ -10,7 +10,7 @@ const set=k=>frames.forEach(f=>f.contentWindow.scenario(k));
 if(location.search==='?wide'){
  frames.forEach((f,i)=>{f.width=[844,740,667][i];f.height=[390,360,320][i]});document.body.style.flexWrap='wrap'
 }
-window.onload=()=>{out.textContent='准备好';set('start')};
+window.onload=()=>{const begin=()=>{if(frames.some(f=>!f.contentDocument.getElementById('goalTitle').textContent))return requestAnimationFrame(begin);set('start');out.textContent='准备好'};begin()};
 function run(){
  let num=0;const err=new Set();
  for(const frame of frames){
@@ -80,9 +80,11 @@ function run(){
    gesture('fold',-53);
    const tap=()=>{
     const r=el('avenue').getBoundingClientRect();
-    el('avenue').dispatchEvent(new w.MouseEvent('click',{clientX:r.left+r.width/2,clientY:r.top+r.height*.45,bubbles:true}));
+    const [x,y]=w.parcelCenter(0);
+    test(x>0&&x<1&&y>0&&y<1,'first lot visible');
+    el('avenue').dispatchEvent(new w.MouseEvent('click',{clientX:r.left+r.width*x,clientY:r.top+r.height*y,bubbles:true}));
     check('tap map');
-    test(el('dialog').querySelector('.rentPair')&&el('dialog').querySelector('[data-act="buy:0:1"]')&&el('dialog').querySelector('[data-act="renovate:0"]'),'map actions')
+    test(el('dialog').querySelector('.roomView canvas')&&el('dialog').querySelector('.rentPair')&&el('dialog').querySelector('[data-act="buy:0:1"]')&&el('dialog').querySelector('[data-act="renovate:0"]'),'map actions')
    };
    click('buy:0:1');
    const point=(type,id,x)=>el('avenue').dispatchEvent(new w.PointerEvent('pointer'+type,{pointerId:id,pointerType:'touch',isPrimary:id===41,clientX:x,clientY:156,bubbles:true}));

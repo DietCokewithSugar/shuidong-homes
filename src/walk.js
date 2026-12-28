@@ -1,4 +1,4 @@
-function makeWalk({root,s,E,quiet,tone,toast,price,tick,money,modal,storeKey,change,buy,deal}){
+function makeWalk({root,s,E,canWrite=()=>true,quiet,tone,toast,price,tick,money,modal,storeKey,change,buy,deal}){
  const C=WalkClock,$=sel=>root.querySelector(sel),places=C.places;
  const btn=(a,label,cl='',attr='')=>'<button class="'+cl+'" data-w="'+a+'" '+attr+'>'+label+'</button>';
  const icons={
@@ -14,15 +14,17 @@ function makeWalk({root,s,E,quiet,tone,toast,price,tick,money,modal,storeKey,cha
  root.innerHTML='<canvas class="w-land" aria-label="惠州江畔街景"></canvas><canvas class="w-motion"></canvas><canvas class="w-sky"></canvas><div class="w-pins"></div><div class="w-head"></div><div class="w-zoom"></div><div class="w-dock"></div><div class="w-overlay" hidden></div><div class="w-flash"></div>';
  const V=walkView(root,{press,quiet}),overlay=$('.w-overlay');
  let book=C.clean(),floor=null,subject=null,map=false,dialog='',tab=0,raf=0,stamp=0,started=0,active=false,stats='',shown=0,warn=false;
- const homes=()=>E.count(s(),0),total=()=>book.marks.filter(Boolean).length,golds=()=>book.marks.filter(x=>x===2).length;
+ const homes=()=>E.portfolio(s(),0).total,total=()=>book.marks.filter(Boolean).length,golds=()=>book.marks.filter(x=>x===2).length;
  const state=()=>({...book,total:total(),homes:homes(),level:s().offices[0].h[0]?.lv||0,e:C.sky(book.slot),map,subject,floor});
  function write(){
+  if(!canWrite())return;
   try{localStorage.setItem(storeKey,JSON.stringify({...book,elapsed:Math.floor(book.elapsed)}))}
   catch{if(!warn)toast('风物册未能保存');warn=true}
  }
  // Save camera frames separately, never blocking the original rent save on quota errors.
  function photoKey(id){return storeKey+'_pic_'+id}
  function saveFrame(id,url){
+  if(!canWrite())return;
   try{
    if(url.length>110000)throw Error('size');
    localStorage.setItem(photoKey(id),JSON.stringify([book.slot,url]))
@@ -44,8 +46,8 @@ function makeWalk({root,s,E,quiet,tone,toast,price,tick,money,modal,storeKey,cha
   active=true;root.hidden=false;document.body.classList.add('walking');change(true);
   floor=subject=null;map=false;dialog='';root.inert=false;stamp=0;repaint(true);loop()
  }
- function leave(){
-  write();active=false;root.hidden=true;overlay.hidden=true;cancelAnimationFrame(raf);V.release();
+ function leave(discard=false){
+  if(!discard)write();active=false;root.hidden=true;overlay.hidden=true;cancelAnimationFrame(raf);V.release();
   document.body.classList.remove('walking');change(false)
  }
  function sig(){return [homes(),s().offices[0].h[0]?.lv,book.slot].join('/')}
@@ -55,6 +57,7 @@ function makeWalk({root,s,E,quiet,tone,toast,price,tick,money,modal,storeKey,cha
   const a=$('.w-money'),b=$('.w-rate');
   if(a)Numbers.amount(a,money(s().money));
   if(b)b.textContent='+'+tick(E.rate(s()))+'/秒';
+  const rent=$('.w-current');if(rent)rent.textContent='每秒租金 ¥'+tick(E.local(s(),0));
   if($('.w-sec'))$('.w-sec').textContent=Math.ceil(C.period-book.elapsed)+' 秒'
  }
  function loop(){
@@ -123,7 +126,7 @@ function makeWalk({root,s,E,quiet,tone,toast,price,tick,money,modal,storeKey,cha
    shown=E.quote(s(),0,0,1);
    return '<div class="w-quest">'+icon('key',45)+notice('买下第一套房','毛坯房 · 每秒 +¥'+tick(E.boost(s(),0,0))+' 起')+btn('buy','买房 '+price(shown),'w-action')+'</div>'
   }
-  return '<div class="w-quest">'+icon('home',41)+notice('惠州 · '+r.homes+' 套房','每秒租金 ¥'+tick(E.local(s(),0)))+
+  return '<div class="w-quest">'+icon('home',41)+notice('惠州 · '+r.homes+' 套房','<span class="w-current"></span>')+
    btn('manage','继续买房','w-action')+'</div>'
  }
  function repaint(reset=false){

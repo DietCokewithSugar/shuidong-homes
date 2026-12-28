@@ -12,7 +12,7 @@ const frames=[390,360,320].map((w,i)=>{
 const list=fun=>frames.forEach(el=>fun(el.contentDocument,el)),press=(doc,key)=>{
  const b=doc.querySelector('[data-w="'+key+'"]');if(!b)throw Error('missing '+key);b.click()
 };
-onload=()=>out.textContent='准备好';
+onload=()=>{const begin=()=>{if(frames.some(f=>!f.contentDocument.getElementById('goalTitle').textContent))return requestAnimationFrame(begin);out.textContent='准备好'};begin()};
 album.onclick=()=>list(d=>press(d,'album'));map.onclick=()=>list(d=>press(d,'map'));
 night.onclick=()=>list(d=>{press(d,'clock');press(d,'time:11')});
 sun.onclick=()=>list(d=>{press(d,'clock');press(d,'time:0')});

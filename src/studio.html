@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#fff6df"><title>房产大亨 · 收租街</title>
+<meta name="theme-color" content="#164e47"><title>收租街 · 临江新居</title>
 <style><!--STYLE--></style></head>
 <body>
 <main id="play">
@@ -35,8 +35,12 @@
  </section>
 </main>
 <header id="wallet"><button data-act="ledger"><i id="cashIcon"></i><span class="fund"><small>可用现金</small><strong id="cash"></strong></span></button><button data-act="ledger"><i id="rentIcon"></i><span class="fund"><small>每秒租金</small><strong id="rate"></strong></span></button></header>
+<section id="elsewhere" role="dialog" aria-modal="true" aria-labelledby="elseTitle" hidden>
+ <div><i id="occupiedIcon"></i><h2 id="elseTitle">另一页正在收租</h2><p>为保护房产进度，同时只能在一页经营。切换后会读入最新存档。</p><button class="gold" id="takeHere">在这里继续</button></div>
+</section>
 <section id="riverwalk" aria-label="水东街漫游" hidden></section>
 <div id="veil" hidden><section id="dialog" role="dialog" aria-modal="true" aria-labelledby="title"></section></div>
+<div id="saveWarning" role="alert" hidden>无法存档，请检查浏览器存储空间</div>
 <div id="toast" role="status"></div>
 <script><!--LOGIC--></script>
 </body></html>
