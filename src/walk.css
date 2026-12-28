@@ -129,3 +129,42 @@
  .w-funds{position:absolute;left:0;top:56px}
  .w-sign{padding-inline:8px}.w-weather{flex:none}
 }
+
+/* First gold at a scene pays straight into the rent wallet. */
+.w-preview{display:block;margin-top:3px;color:#17604d;font-size:14px}
+.w-seal-guide{background:linear-gradient(120deg,#ffe098,#fff0c4);gap:7px}
+.w-seal-guide small{color:#6a4525}
+.w-milestone{font-weight:400;font-size:14px;color:#664c31;text-align:center}
+.w-benefit,.w-lift,.w-jackpot,.w-keepsake{display:flex;align-items:center;gap:9px}
+.w-benefit{color:var(--w-green);border-radius:14px;padding:9px;background:#e1efcd;font-size:14px}
+.w-jackpot{position:relative;border-radius:20px 20px 0 0;padding:12px 12px 14px;gap:3%;background:radial-gradient(circle at 21% 46%,#fffef0 0,#fff5b666 32%,transparent 56%),repeating-conic-gradient(from -3deg at 21% 46%,#fff9d52b 0deg 10deg,transparent 10deg 20deg),linear-gradient(140deg,#ffe786,#ffc146)}
+.w-imprint{width:35%;position:relative;flex:none;display:grid;place-items:center}
+.w-imprint .w-art{width:100%;max-width:123px;height:auto}
+.w-imprint span{position:absolute;right:-1%;bottom:-1%;transform:rotate(-12deg);color:#fff9cf;background:#b73a21;border-radius:7px;padding:4px 7px 5px;border:1.5px solid #8d331c;box-shadow:inset 0 0 0 2px #fff5c0,0 2px #99382052;font-size:15px;letter-spacing:.04em}
+.w-paid{min-width:0;display:grid;gap:4px;text-align:center;flex:1;color:#673a19}
+.w-paid b{font-size:16px}
+.w-paid strong{font-size:clamp(32px,10vw,43px);line-height:1.2;letter-spacing:-.04em;color:#6a2a0f;text-shadow:0 2px #fff4ae;white-space:nowrap}
+.w-lift{justify-content:center;gap:3px 10px;flex-wrap:wrap;padding:10px 8px;background:#196451;color:#fffdf0;border-radius:0 0 18px 18px;font-size:16px}
+.w-lift span{font-size:14px;color:#dff9d2}
+.w-keepsake{width:100%;border-radius:0;border-bottom:1.5px dashed #d6bb8e;padding:12px 3px;margin-bottom:6px}
+.w-keepsake .w-photo{width:23%;max-width:83px;aspect-ratio:1.43;object-fit:cover;border-radius:10px}
+.w-keepsake .w-label{flex:1;gap:1px}.w-keepsake b{font-size:16px}
+.w-plan{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px 5px;padding:6px 3px 2px;font-size:16px}
+.w-gap{color:#16634e}
+.w-bar{grid-column:1/-1;height:11px;border-radius:8px;background:#efdfbe;box-shadow:inset 0 1px 2px #75512e44;overflow:hidden}
+.w-bar i{transform-origin:left;height:100%;display:block;background:linear-gradient(#61c09e,#389872);border-radius:inherit}
+@media(max-width:369px){
+ .w-seal-guide{padding:8px;gap:4px}.w-seal-guide>svg{width:25px}.w-seal-guide small{font-size:12px}
+ .w-preview{font-size:12px}.w-plan,.w-keepsake b{font-size:14px}.w-imprint span{font-size:13px}
+ .w-jackpot{padding:9px 8px 12px}.w-paid b{font-size:14px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .w-jackpot{padding:4px 12px;gap:4%}.w-imprint .w-art{max-width:74px}
+ .w-imprint span{right:9%;font-size:12px}.w-paid{gap:0}.w-paid strong{font-size:31px}
+ .w-lift{padding:5px 8px;font-size:15px}.w-keepsake{padding:5px;margin-bottom:0}.w-keepsake .w-photo{max-width:66px}
+ .w-preview{display:inline;margin-left:7px;font-size:12px}
+ .w-paper:has(.w-jackpot){width:min(610px,100%)}
+ .w-scroll:has(.w-jackpot){display:grid;grid-template-columns:53% 1fr;column-gap:12px;align-content:start}
+ .w-jackpot,.w-lift{grid-column:1}.w-keepsake,.w-plan{grid-column:2}.w-keepsake{grid-row:1}.w-plan{grid-row:2;font-size:14px;gap:2px}
+ .w-scroll:has(.w-jackpot)>.w-reward,.w-scroll:has(.w-jackpot)>.w-plain{grid-column:1/-1;margin-top:6px}
+}

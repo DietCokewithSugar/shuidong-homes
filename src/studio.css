@@ -26,14 +26,13 @@ small{font-size:13px;color:var(--earth);font-weight:400}
 #wallet #rate{font-size:clamp(17px,4.25vw,23px)}#wallet small{color:inherit;font-weight:700}
 #wallet game-digit{display:block}
 #corner{top:calc(var(--top) + 62px);left:var(--side);gap:5px}
-#location,#demo,#mapTools button,.round{padding:0 12px;border:var(--line);box-shadow:0 2px 0 #45341e,0 3px 7px #57471222;background:var(--paper);border-radius:20px;gap:5px}
+#location,#mapTools button,.round{padding:0 12px;border:var(--line);box-shadow:0 2px 0 #45341e,0 3px 7px #57471222;background:var(--paper);border-radius:20px;gap:5px}
 #location{font-size:14px}
 #location small{color:var(--leaf);font-weight:700;font-size:12px}
 .cityRow .terrain{font-size:12px;font-weight:400;color:var(--earth)}
 #mapTools{flex-direction:column;right:var(--side);top:var(--top);gap:12px}
 #mapTools button,.round{width:48px;height:48px;padding:0;border-radius:17px}
 #mapTools button+button{background:var(--sun)}
-#demo{font-size:13px;padding:0 11px;background:#ffdf88}
 #message,#toast{position:absolute;z-index:5;bottom:89px;left:50%;transform:translate(-50%,5px);pointer-events:none;opacity:0;max-width:92%;background:#214c3e;color:#fff9e9;padding:10px 16px;border-radius:17px;font-size:15px;box-shadow:0 3px 0 #35291980;transition:opacity .18s,transform .18s;white-space:nowrap}
 @media(max-height:670px) and (orientation:portrait){
  #message{bottom:76px;padding:4px 10px;font-size:13px}

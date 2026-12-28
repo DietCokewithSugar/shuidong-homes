@@ -1,0 +1,110 @@
+const test=require('node:test'),a=require('node:assert/strict'),{readFileSync}=require('node:fs');
+const source=n=>readFileSync('src/'+n+'.js','utf8');
+function node(){
+ return {style:{},events:{},children:[],setAttribute(){},
+  addEventListener(type,f){this.events[type]=f},
+  append(...parts){this.children.push(...parts)},
+  replaceChildren(...parts){this.children=parts},
+  getContext(type){
+   if(type==='webgl')return null;
+   return {canvas:this,createImageData:(width,height)=>({width,height,data:new Uint8ClampedArray(4*width*height)}),
+    putImageData:frame=>{this.pixels=frame.data},drawImage:layer=>{
+     let peak=0;for(let i=3;i<layer.pixels.length;i+=4)peak=Math.max(peak,layer.pixels[i]);
+     this.peakShade=peak
+    },clearRect(){},setTransform(){},fillRect(){},save(){},restore(){},scale(){},fillText(){}}
+  }}
+}
+function kit(ratio=1){
+ const doc={createElement:node,addEventListener(){},hidden:false};
+ const win={devicePixelRatio:ratio,addEventListener(){},matchMedia:()=>({matches:true})};
+ return Function('document','window','token','cancelAnimationFrame','devicePixelRatio',
+  ['model','venues','resorts','atlas','frontage','regions','site-work','walk-clock','quay','avenue','walk-view'].map(source).join('\n')+
+  '\nreturn {Mini,Avenue,Quay,WalkClock,walkView,Regions}')(doc,win,()=>'',()=>{},ratio)
+}
+const homes=n=>[n,...Array(9).fill(0)];
+test('逛街缩放固定双指中心，三倍视图反复微移不会飞出街区',()=>{
+ const {walkView,WalkClock,Mini}=kit(),parts={},buffers=new Set();
+ const paint=Mini.paint;
+ Mini.paint=(canvas,mesh,view)=>{buffers.add(mesh.buffer);paint(canvas,mesh,view)};
+ const root=Object.assign(node(),{clientWidth:390,clientHeight:844,querySelector:s=>parts[s]??=node()});
+ const v=walkView(root,{press(){},quiet:()=>true});
+ const cat={dataset:{x:'-4.8,-2.52,1'},style:{}};
+ parts['.w-pins'].children.push(cat);
+ v.sync({...WalkClock.clean(),homes:5,total:0,level:0,e:WalkClock.sky(0),map:false,subject:null,floor:null},true);
+ const events=parts['.w-land'].events,xy=()=>[parseFloat(cat.style.left),parseFloat(cat.style.top)];
+ const start=xy();
+ function touch(kind,id,x,y=380){
+  events['pointer'+kind]({button:0,clientX:x,clientY:y,pointerId:id});v.draw(1)
+ }
+ touch('down',1,135);touch('down',2,235);touch('move',1,35);touch('move',2,335);
+ const large=xy();
+ a.ok(!cat.hidden);
+ for(const i of [0,1]){
+  const center=[185,380][i];
+  a.ok(Math.abs(large[i]-center-(start[i]-center)*3)<.01)
+ }
+ for(let i=0;i<3;i++){
+  touch('move',1,36);touch('move',1,35);
+  a.equal(cat.hidden,false);a.deepEqual(xy(),large)
+ }
+ touch('up',1,35);touch('up',2,335);v.step(0);v.draw(2);
+ a.deepEqual(xy(),start);a.equal(buffers.size,1);v.release()
+});
+test('夜景移动镜头复用静态调色、图像及两块深度内存，遮挡重建不含上一帧',()=>{
+ const {Mini,Avenue,WalkClock}=kit(2);
+ const root=Object.assign(node(),{clientWidth:390,clientHeight:450});
+ const night=WalkClock.sky(3);WalkClock.sky=()=>night;
+ const layers=[],grades=[],paint=Mini.paint,render=Mini.dynamicLayer;
+ Mini.paint=(c,d,v)=>{grades.push(d);paint(c,d,v)};
+ Mini.dynamicLayer=(c,d,v,mask)=>{
+  const fn=render(c,d,v,mask);layers.push([mask.frame,mask.depth,mask.base]);return fn
+ };
+ Avenue.init(root);
+ Avenue.update({city:0,counts:homes(36),rates:homes(36),quiet:false});
+ for(let i=0;i<3;i++)Avenue.adjust(25);
+ a.equal(grades.length,4);a.equal(new Set(grades).size,1);
+ for(let i=0;i<3;i++)a.equal(new Set(layers.map(row=>row[i])).size,1);
+ const opacity=root.children[0].children[0].peakShade;
+ a.ok(opacity>0&&opacity<100);
+ const ctx=Object.assign(node(),{width:40,height:40}).getContext('2d');
+ const temp={},view={yaw:0,pitch:.72,scale:6,mid:0,dx:0,dy:0};
+ const m=new Mini.Mesh();m.box(0,0,0,4,4,2,'dfc964');
+ render(ctx,m.seal(),view,temp);
+ a.ok(temp.base.some(Number.isFinite));
+ render(ctx,new Float32Array(0),view,temp);
+ a.ok(temp.base.every(d=>d===-Infinity))
+});
+test('六套后拉近可恢复前景房屋细节并再次降级，代表房型和点选不变',()=>{
+ const {Mini,Avenue}=kit(),root=Object.assign(node(),{clientWidth:390,clientHeight:450});
+ const paint=Mini.paint;let triangles,view;
+ Mini.paint=(c,mesh,v)=>{triangles=mesh.length/18;view=v;paint(c,mesh,v)};
+ Avenue.init(root);
+ const build=(n,lv=0)=>Avenue.update({city:0,counts:homes(n),rates:homes(n),levels:homes(lv),quiet:true});
+ const first=()=>Avenue.pick(195+view.dx,225+view.dy);
+ build(5);const near=first().mesh.length/18;a.ok(near<2200);
+ build(6);const far=first().mesh.length/18;a.ok(far<=700&&far<near);
+ Avenue.adjust(200);
+ a.equal(first().mesh.length/18,near);a.equal(first().slot,0);
+ Avenue.adjust(0);a.equal(first().mesh.length/18,far);
+ build(36,5);Avenue.adjust(200);
+ a.ok(first().mesh.length/18<=2200);a.ok(triangles<50000)
+});
+test('手机地图先显示地基，前五套房的可点中心保持在钱包和目标条之间',()=>{
+ for(const [w,h] of [[320,295],[390,474]]){
+  const {Avenue,Mini,Regions}=kit();
+  const root=Object.assign(node(),{clientWidth:w,clientHeight:h,ownerDocument:{getElementById:()=>({offsetLeft:0})}});
+  const paint=Mini.paint;let view;
+  Mini.paint=(c,d,v)=>{paint(c,d,v);view=v};
+  Avenue.init(root);
+  for(let n=0;n<=5;n++){
+   Avenue.update({city:0,counts:homes(n),rates:homes(n),quiet:true});
+   const {scale,yaw,pitch,dx,dy}=view;
+   for(let i=0;i<Math.max(n,1);i++){
+    const {x,y}=Regions.sites(0)[i],u=w*.5+dx+scale*(x*Math.cos(yaw)-y*Math.sin(yaw)),
+     v=h*.5+dy+scale*(x*Math.sin(yaw)+y*Math.cos(yaw))*Math.sin(pitch);
+    a.ok(u>26&&u<w-26&&v>80&&v<h-74,[w,h,n,i,u,v].join('/'));
+    a.equal(Avenue.pick(u,v)?.slot,i)
+   }
+  }
+ }
+});

@@ -1,0 +1,22 @@
+// Old links must enter the same real save, with no alternate wallet or city.
+const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const E=require('../src/empire.js');
+const src=name=>fs.readFileSync(path.join(__dirname,'../src',name),'utf8');
+test('旧链接使用原进度，不再用预设资金或试验城市覆盖游戏',()=>{
+ const start=src('studio.js').split('let mapEvent=')[0];
+ const old=E.start(23,0);E.buy(old,0,0,2);
+ for(const id of ['terrace','shanghai','manhattan','five','tour','agents','skyline','talents','districts','villa','away','walk']){
+  const ctx={Empire:E,location:{hash:'#'+id},token(){},createDesk(){},panel(){},redraw(){},
+   raw:JSON.stringify(old),localStorage:{getItem(){return null}}};
+  const state=vm.runInNewContext(start+'return load(raw)})()',ctx);
+  assert.deepEqual(JSON.parse(JSON.stringify(state)),old,id)
+ }
+});
+test('正式源码只保留经营入口，测试桩、预设资金和施工快进留在包外',()=>{
+ const files=fs.readdirSync(path.join(__dirname,'../src')).filter(k=>/\.(js|html|css)$/.test(k));
+ for(const file of files)
+  assert.doesNotMatch(src(file),/location\.hash|临时试玩|试玩快进|id="demo"|#demo\b|nyFast|nyExpire|window\.(scenario|terraceSetup|advanceBusiness)|qa_street_|trialNote|ticketCity/,file);
+ assert.match(src('studio.js'),/const key='rent_street_14';/);
+ assert.match(src('studio.html'),/id="walkIn"/)
+});

@@ -13,7 +13,7 @@ function fixture(){
  const create=vm.runInNewContext(fs.readFileSync(require.resolve('../src/desk.js'),'utf8')+'\ncreateDesk',
   {Empire:E,createGuide,createFifth:require('../src/fifth.js'),createRiverside:require('../src/river.js'),document:{getElementById:()=>dialog}});
  const act=(key,t,cl='',off=false,extra='')=>'<button data-act="'+key+'" '+(off?'disabled':'')+' '+extra+'>'+t+'</button>';
- const desk=create({state:()=>s,fast:()=>true,trial:()=>true,page:()=>'biz',panel:(_,t,body,foot)=>{html=t+body+foot},
+ const desk=create({state:()=>s,page:()=>'biz',panel:(_,t,body,foot)=>{html=t+body+foot},
   quiet:()=>true,save(){},redraw(){},tone(){},toast:x=>{toast=x},act,
   priceBtn:(k,t,n)=>act(k,t,'',s.money<n,'data-cost="'+n+'"'),ico:()=>'',art:()=>'',fmt:String,price:String,
   money:String,tick:String,stat:(x,y)=>x+y,track:()=>''});
@@ -109,15 +109,6 @@ test('上海跨期核价、代售退还、过渡出租换客都可从交易桌�
  for(const k of ['shBuild','shVisitors','shBuyer:2','shSell:2','shClose'])click(k);
  assert.equal(B.estate(s,3).history[0].rent,4*B.exchange.U);assert.ok(E.valid(s))
 });
-test('上海直达入口可重置，试玩加载和自动保存均不会访问普通档',()=>{
- const body=fs.readFileSync(require.resolve('../src/studio.js'),'utf8').split('let mapEvent=')[0];
- const io=[],ctx={Empire:E,location:{hash:'#shanghai'},token:()=>'',createDesk:()=>({}),panel(){},redraw(){},
-  localStorage:{getItem:key=>io.push(key),setItem:key=>io.push(key)}};
- const [fresh,state]=vm.runInNewContext(body+'s=load();B.start(s,3);B.acquire(s,3,0);save();return [load(),s]})()',ctx);
- assert.equal(fresh.money,5e8);assert.equal(fresh.city,3);assert.equal(fresh.offices.length,4);
- assert.equal(fresh.business,undefined);assert.equal(B.exchange.live(state).length,1);
- assert.ok(E.valid(fresh)&&E.valid(state));assert.deepEqual(io,[])
-});
 
 function avenue(){
  const ui=riverside(),{s,desk}=ui;
@@ -129,15 +120,18 @@ function avenue(){
 test('第五大道从成都合照到试排、开工、分配、到期、回售，全程可达',()=>{
  const lesson=fixture();lesson.click('nyStory');lesson.click('nyStoryChoice:1');lesson.click('nyStorySave');
  assert.ok(lesson.s.seen.includes('nyStory1Team'));
- const {s,click,html,view}=avenue(),before=JSON.stringify(s);
+ const {s,click,html,view,desk}=avenue(),before=JSON.stringify(s);
  const run=(...keys)=>{for(const k of keys){click(k);assert.doesNotMatch(html(),/NaN|undefined|Infinity/);assert.ok(E.valid(s),k)}};
  run('nyTry','nyLearn:1','nyTime:60');assert.match(html(),/352.277/);
  for(let i=1;i<5;i++)run('nySample:'+i,'nyPrice:2','nyWeek:2');
  assert.equal(before,JSON.stringify(s));run('start','nyTarget','nyPick:0','nyMode:1','nySave');
  run('plan:0','funding','mode:1','nyRooms','nyLease:1','nyPricing','nyPrice:0','nyBudget');
  assert.match(html(),/230.4/);assert.equal(s.money,6e10);
- run('nyStart','nyFast','nyCheck','nyDeliver');assert.equal(view(),'nyDone');assert.equal(B.spare(s,4,10),0);
- run('nyBook','back','nyExpire');assert.equal(B.spare(s,4,10),4);run('nyExit:0:0','nySell');assert.equal(B.spare(s,4,10),3);
+ run('nyStart');
+ const d=B.estate(s,4);
+ E.advance(s,d.project.end-s.time);desk.refresh();
+ run('nyCheck','nyDeliver');assert.equal(view(),'nyDone');assert.equal(B.spare(s,4,10),0);
+ run('nyBook','back','stock');E.advance(s,d.blocks.rentals[0].end-s.time);desk.refresh();assert.equal(B.spare(s,4,10),4);run('nyExit:0:0','nySell');assert.equal(B.spare(s,4,10),3);
 });
 test('跨档期二次确认、保留线授权与代建验收',()=>{
  const {s,click,desk,html}=avenue();s.reserve=1e11;
@@ -145,15 +139,5 @@ test('跨档期二次确认、保留线授权与代建验收',()=>{
  E.advance(s,61.1);desk.refresh();assert.match(html(),/重新核价/);
  click('nyRefresh');click('nyStart');assert.match(html(),/动用保留资金/);
  const d=B.estate(s,4);assert.equal(d.project,null);click('nyApprove');assert.equal(d.project.mode,2);
- click('nyFast');click('nyDeliver');assert.equal(B.level(s,4),2);assert.equal(s.reserve,1e11);assert.ok(E.valid(s))
-});
-
-test('曼哈顿直达入口用独立临时进度，开工和读档均不接触普通存档',()=>{
- const body=fs.readFileSync(require.resolve('../src/studio.js'),'utf8').split('let mapEvent=')[0];
- const io=[],ctx={Empire:E,location:{hash:'#manhattan'},token:()=>'',createDesk:()=>({}),panel(){},redraw(){},
-  localStorage:{getItem:key=>io.push(key),setItem:key=>io.push(key)}};
- const [fresh,state]=vm.runInNewContext(body+'s=load();B.start(s,4);B.develop(s,4,0,1,{lease:1});save();return [load(),s]})()',ctx);
- assert.equal(fresh.money,6e10);assert.equal(fresh.city,4);assert.equal(fresh.offices.length,5);
- assert.equal(fresh.business,undefined);assert.equal(B.estate(state,4).project.q,4);
- assert.ok(E.valid(fresh)&&E.valid(state));assert.deepEqual(io,[])
+ E.advance(s,d.project.end-s.time);desk.refresh();click('nyDeliver');assert.equal(B.level(s,4),2);assert.equal(s.reserve,1e11);assert.ok(E.valid(s))
 });

@@ -3,7 +3,7 @@ function walkView(root,{press,quiet}){
  const $=s=>root.querySelector(s),land=$('.w-land'),move=$('.w-motion'),fx=$('.w-sky'),pins=$('.w-pins');
  const {sin,cos,round,min,max,sqrt}=Math,clamp=(x,a,b)=>min(b,max(a,x));
  let width=0,height=0,view,scene,raster,state,signature='',dirty=true,target=null,cache=null;
- let zoom=1,dx=0,dy=0,last=0,block=false,gesture=null,touch=new Map();
+ let zoom=1,dx=0,dy=0,last=0,block=false,gesture=null,touch=new Map(),mask={},centerY,unit;
  function layout(){
   width=root.clientWidth;height=root.clientHeight;
   for(const canvas of [land,move,fx]){
@@ -19,6 +19,7 @@ function walkView(root,{press,quiet}){
   const usable=max(height-top-bottom,height*.59);
   const field=inside?min(width/16.1,usable/12.6):close?min(width/(subject===6?21:subject===7?24:14),usable/(subject===6?16:12)):
     map?min(max(width/57,usable/85),usable/39):min(max(width/37,usable/38),min(width/22.9,usable/15.7));
+  unit=field;centerY=height/2+(top-bottom)*.5;
   const scale=field*zoom;
   const p=target||[0,1,1.42];
   const cx=(p[0]*cos(angle)-p[1]*sin(angle))*scale;
@@ -64,10 +65,20 @@ function walkView(root,{press,quiet}){
  }
  function visible(){
   if(!scene.boxes)return scene.raw;
-  const keep=scene.boxes.filter(b=>at(b.X,b.y,0)[0]>=-2&&at(b.x,b.Y,0)[0]<=width+2&&at(b.X,b.Y,b.z)[1]>=-2&&at(b.x,b.y,b.Z)[1]<=height+2);
-  const data=new Float32Array(keep.reduce((n,b)=>n+b.end-b.j,0));let p=0;
-  for(const b of keep){data.set(scene.raw.subarray(b.j,b.end),p);p+=b.end-b.j}
-  return data
+  const {yaw,pitch,scale,dx,dy}=view,C=cos(yaw),S=sin(yaw),P=cos(pitch),Q=sin(pitch);
+  const left=(-width*.5-dx-2)/scale,right=(width*.5-dx+2)/scale;
+  const top=(-height*.5-dy-2)/scale,bottom=(height*.5-dy+2)/scale;
+  const keep=scene.boxes.filter(b=>b.X*C-b.y*S>=left&&b.x*C-b.Y*S<=right&&
+   (b.X*S+b.Y*C)*Q-b.z*P>=top&&(b.x*S+b.y*C)*Q-b.Z*P<=bottom);
+  if(keep.length===scene.boxes.length)return scene.raw;
+  if(keep.length===scene.used?.length&&keep.every((b,i)=>b===scene.used[i]))return scene.visible;
+  // Reuse one backing buffer while dragging. A new subarray identity tells
+  // Mini.paint to upload only when the actual list of batches has changed.
+  if(!scene.scratch)scene.scratch=new Float32Array(scene.raw.length);
+  let p=0;
+  for(const b of keep){scene.scratch.set(scene.raw.subarray(b.j,b.end),p);p+=b.end-b.j}
+  scene.used=keep;scene.visible=scene.scratch.subarray(0,p);
+  return scene.visible
  }
  function signs(){
   if(state.floor!=null||state.map||view.scale<12)return;
@@ -88,7 +99,7 @@ function walkView(root,{press,quiet}){
  function bake(){
   if(!width||!height||!state)return;
   setup();const mesh=visible();Mini.paint(land,mesh,scaled(land));signs();
-  if(state.floor==null)raster=Mini.dynamicLayer(move.getContext('2d'),mesh,scaled(move));
+  if(state.floor==null)raster=Mini.dynamicLayer(move.getContext('2d'),mesh,scaled(move),mask);
   else{raster=null;move.getContext('2d').clearRect(0,0,move.width,move.height)}
   dirty=false;position()
  }
@@ -160,8 +171,24 @@ function walkView(root,{press,quiet}){
  function adjust(z,x,y){
   if(!state||state.map||state.subject!=null)return;
   zoom=clamp(z,state.floor!=null?1:.75,3);
-  const off=state.floor!=null?0:1.4;
-  dx=clamp(x,-(zoom-1)*.5-off,(zoom-1)*.5+off);dy=clamp(y,-(zoom-1)*.5-off,(zoom-1)*.5+off);
+  if(state.floor!=null){
+   const edge=(zoom-1)*.5;
+   dx=clamp(x,-edge,edge);dy=clamp(y,-edge,edge)
+  }else{
+   // Pan in projected world units. Keep a photographed landmark or the
+   // centre of the street within easy reach, including after a map jump.
+   const a=view.yaw,b=view.pitch,k=unit*zoom,origin=target||[0,1,1.42];
+   let best=Infinity;
+   for(const p of [...WalkClock.places,{x:0,y:1,z:1.42}]){
+    const u=origin[0]-p.x,v=origin[1]-p.y;
+    const sx=(u*cos(a)-v*sin(a))*k,sy=((u*sin(a)+v*cos(a))*sin(b)-(origin[2]-p.z)*cos(b))*k;
+    const ex=x*width-sx,ey=y*height-sy,d=Math.hypot(ex,ey);
+    if(d>=best)continue;
+    best=d;
+    const r=min(1,max(min(width,height)*.29,6*k)/(d||1));
+    dx=(sx+r*ex)/width;dy=(sy+r*ey)/height
+   }
+  }
   dirty=true
  }
  function step(a){
@@ -186,7 +213,10 @@ function walkView(root,{press,quiet}){
   const {x,y,d}=motion(),g=gesture;
   if(!block&&Math.hypot(x-g.x,y-g.y)<6)return;
   block=true;const r=clamp(g.zoom*d/g.d,state.floor!=null?1:.75,3)/g.zoom;
-  adjust(g.zoom*r,g.dx+(x-g.x)/width+(g.x-width/2-view.dx)*(1-r)/width,g.dy+(y-g.y)/height+(g.y-height/2-view.dy)*(1-r)/height)
+  // Reproject the original contact point at the new scale. view.dx/dy
+  // already contain the last frame's displacement and must not feed back.
+  adjust(g.zoom*r,g.dx*r+(x-g.x+(g.x-width/2)*(1-r))/width,
+   g.dy*r+(y-g.y+(g.y-centerY)*(1-r))/height)
  });
  for(const type of ['pointerup','pointercancel','lostpointercapture'])land.addEventListener(type,ev=>{
   if(!touch.delete(ev.pointerId))return;gesture=touch.size?motion():null
@@ -194,7 +224,7 @@ function walkView(root,{press,quiet}){
  land.addEventListener('wheel',ev=>{
   ev.preventDefault();if(!view||state.map||state.subject!=null)return;
   const r=clamp(zoom*Math.exp(-clamp(ev.deltaY,-180,180)*.0018),state.floor!=null?1:.75,3)/zoom;
-  adjust(zoom*r,dx+(ev.clientX-width/2-view.dx)*(1-r)/width,dy+(ev.clientY-height/2-view.dy)*(1-r)/height)
+  adjust(zoom*r,dx*r+(ev.clientX-width/2)*(1-r)/width,dy*r+(ev.clientY-centerY)*(1-r)/height)
  },{passive:false});
  land.addEventListener('click',ev=>{
   if(block||!view||!state||state.subject!=null||state.floor!=null)return;
@@ -216,5 +246,5 @@ function walkView(root,{press,quiet}){
   }
   return card.toDataURL('image/webp',.79)
  }
- return {sync,draw,jump,step,photo,release(){state=null;signature='';cache=scene=raster=null;touch.clear();gesture=null;dirty=true}}
+ return {sync,draw,jump,step,photo,release(){state=null;signature='';cache=scene=raster=null;mask={};touch.clear();gesture=null;dirty=true}}
 }

@@ -1,5 +1,5 @@
 // City scenes use the real wallet and a temporary selection until the explicit action.
-function createDesk({state,trial,fast=()=>false,page,panel,redraw,save,toast,tone,act,priceBtn,ico,fmt,money,price,tick,span,track,stat,art,quiet}){
+function createDesk({state,page,panel,redraw,save,toast,tone,act,priceBtn,ico,fmt,money,price,tick,span,track,stat,art,quiet}){
  const E=Empire,B=E.business,H=B.local,L=B.lodge,G=createGuide(E),icons=['key','home','manage','wealth','city'];
  const $=id=>document.getElementById(id),btn=(key,text,style='plain',off=false)=>act('biz:'+key,text,style,off);
  const pay=(key,label,v,sub='')=>priceBtn('biz:'+key,label,v,sub);
@@ -32,23 +32,6 @@ function createDesk({state,trial,fast=()=>false,page,panel,redraw,save,toast,ton
  const prop=(c,t)=>t>=10?building(c,t):art(t,c);
  const grid=html=>'<div class="choices">'+html+'</div>';
  const ready=(s,c)=>c<5&&E.count(s,c)>=(c===0&&!(s.business||s.runs)?3:1);
- function cityPicker(s){
-  const scenes=['为街坊选房，赚长期租差','把一套长租房做成五星民宿','凑齐多套房，拿企业补贴','翻新低价房，卖给特别买家','合伙盖楼，再决定卖几套'];
-  let body=s.city===1?mail(s):'';
-  for(let k=0;k<5;k++){
-   const m=G.task(s,k),started=B.entry(s,k).started;
-   const image=k===1?building(1,0,2,5):k===4?building(k,10):prop(k,[7,0,6,3,0][k]);
-   const name=gameName(k)+' · '+B.titles[k];
-   const stateText=started?(B.mastered(s,k)?'已精通':'继续 · '+m.title):scenes[k];
-   body+=act('visit:'+k,row(image,name,stateText,pill('Lv.'+B.level(s,k))+ico('next',18)),'ticket ticketCity city'+k+(s.city===k?' here':''))
-  }
-  return body+tip('切换城市后，之前的生意照常经营。刷新页面会重置这次试玩。','clock')
- }
- const cityGoal=(s,c)=>{
-  if(!ready(s,c)||B.mastered(s,c)&&!(c===4&&B.estate(s,c).project||c===3&&B.exchange.live(s).length))return null;
-  const m=G.task(s,c);
-  return ['venture',m.title,m.hint,m.n,m.total,'biz:continue',icons[c]]
- };
  function stamp(s,c){
   if(c>=5)return '';
   const m=G.task(s,c);
@@ -75,8 +58,8 @@ function createDesk({state,trial,fast=()=>false,page,panel,redraw,save,toast,ton
  function reset(){
   s=state();c=s.city;d=B.estate(s,c);r=B.entry(s,c)
  }
- const shared={E,read:()=>({s,c,d,r,draft,route}),show,jump,root,render,save,redraw,tone,toast,act,btn,brief,box,label,tiny,stat,link,choice,feature,current,mainBtn,until,untilNext,ico,pill,track,art,tip,trial};
- const river=createRiverside(shared),fifth=createFifth({...shared,fast,hero,duo,row});
+ const shared={E,read:()=>({s,c,d,r,draft,route}),show,jump,root,render,save,redraw,tone,toast,act,btn,brief,box,label,tiny,stat,link,choice,feature,current,mainBtn,until,untilNext,ico,pill,track,art,tip};
+ const river=createRiverside(shared),fifth=createFifth({...shared,hero,duo,row});
  const back=()=>btn('back',ico('back',16)+'返回');
  function clock(){
   for(const el of $('dialog').querySelectorAll('[data-until]'))Numbers.text(el,fmtLeft(Math.max(0,Math.ceil(+el.dataset.until-s.time))));
@@ -157,7 +140,6 @@ function createDesk({state,trial,fast=()=>false,page,panel,redraw,save,toast,ton
   if(r.started){hub(stay);return}
   let body=(c===1?sampleLink():'')+lesson()+(c===1?mail(s):'');
   if(c===1||c===2)body+=river.storyLink(s,c)+fifth.storyLink(s,c);
-  if(trial())body+='<div class="trialNote">'+ico('city',22)+(s.offices.length===5?'五城已开':'临时试玩')+' · 刷新重置'+act('cities','换城市','plain')+'</div>';
   show(gameName(c)+' · '+B.titles[c],body,mainBtn('start',G.first[c],'第一步 · 免费查看'),stay)
  }
  function how(stay){
@@ -968,5 +950,5 @@ function createDesk({state,trial,fast=()=>false,page,panel,redraw,save,toast,ton
   }
   if(!quiet())Rewards.play(lv===5&&before!==5?'win':'node',$('title'),lv===5?4:1)
  }
- return {open,handle,refresh,mail,ready,cityGoal,cityPicker,property,stamp,revision:()=>rev}
+ return {open,handle,refresh,ready,property,stamp,revision:()=>rev}
 }

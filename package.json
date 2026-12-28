@@ -1,6 +1,6 @@
 {
   "name": "rental-atlas-h5",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "private": true,
   "scripts": {
     "build": "python3 build.py",
@@ -8,6 +8,7 @@
     "pace:city": "node tests/city-runs.cjs",
     "pace:huizhou": "node tests/huizhou-runs.cjs 1000",
     "pace:shanghai": "node tests/shanghai-runs.cjs 1000 4 && node tests/shanghai-runs.cjs 300 2 8 12",
+    "pace:terrace": "node tests/terrace-runs.cjs 1000",
     "pace:manhattan": "node tests/manhattan-runs.cjs 1000 4 && node tests/manhattan-runs.cjs 300 2 8 12",
     "pace": "node tests/runs.cjs 30 10 4"
   }

@@ -1,6 +1,6 @@
 // The Shanghai desk uses exactly the same quote engine for rehearsal and sales.
 function createRiverside({E,read,show,jump,root,render,save,redraw,tone,toast,act,btn,brief,box,label,tiny,stat,link,choice,feature,
- current,mainBtn,until,untilNext,ico,pill,track,art,tip,trial}){
+ current,mainBtn,until,untilNext,ico,pill,track,art,tip}){
  const B=E.business,X=B.exchange,U=X.U;
  const fmt=v=>Math.abs(v)>=1e8?+(Math.abs(v)/1e8).toFixed(4)+'亿':+(Math.abs(v)/10000).toFixed(2)+'万';
  const sign=v=>(v<0?'−':'+')+fmt(v),phase=i=>B.markets[i][0];
@@ -24,7 +24,6 @@ function createRiverside({E,read,show,jump,root,render,save,redraw,tone,toast,ac
    brief(met?'顾桐还记得玉林路的光':'摄影师顾桐的来信',wood?'“还记得你留的木楼梯吗？周先生想买一间这样的老房子。”':'“我喜欢这扇北窗。要是能等我来，咱们谈谈价格？”','key')+
    tiny('另购产权，卖出后花店照常收租。也能替房东代售，只垫装修费。')+
    btn('map','暂不接单，继续开店','tool');
-  if(trial())body+='<div class="trialNote">'+ico('city',18)+'临时试玩 · 刷新重置'+act('cities','换城市','plain')+'</div>';
   show('上海 · 房产交易',body,btn('shTry','免费试卖')+mainBtn('start','看本期挂牌','先比较，不扣钱'),stay)
  }
  function storyLink(s,c){

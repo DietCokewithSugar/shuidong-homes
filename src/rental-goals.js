@@ -23,6 +23,21 @@ const RentalGoals=(()=>{
   if(gap<=0||!(rate>0))return 0;
   return Math.ceil(gap/rate)
  }
- return {next,wait}
+ // Compare two attainable paths without drawing a home or changing the seed.
+ // The second estimate uses guaranteed base rent, never an invented rare roll.
+ function compare(E,s,c,t,alt){
+  if(!s.offices[c]||t===alt||[t,alt].some(i=>!Number.isInteger(i)||i<0||i>E.maxType(s,c)))return null;
+  const rate=E.rate(s),goal=E.price(s,c,t),cost=E.price(s,c,alt),gain=E.boost(s,c,alt);
+  if(!(rate>0)||cost>=goal)return null;
+  const direct=wait(s,goal,rate),first=wait(s,cost,rate);
+  const after=(price,extra)=>{
+   const before=wait(s,price,rate),left=goal-(s.money+before*rate-price);
+   return before+Math.max(0,Math.ceil(left/(rate+extra)))
+  };
+  const fit=E.finishOffer(s,c,alt);
+  return {direct,first,cost,gain,goal,via:after(cost,gain),
+   fitted:fit?.gain>0&&fit.cost<goal?after(fit.cost,fit.gain):null}
+ }
+ return {next,wait,compare}
 })();
 if(typeof module!=='undefined')module.exports=RentalGoals;

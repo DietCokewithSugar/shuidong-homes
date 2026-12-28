@@ -299,7 +299,7 @@ test('曼哈顿 320 像素宽街景可点选青年公寓和地标，塔吊与楼
  let camera;
  Mini.paint=(canvas,data,view)=>{paint(canvas,data,view);camera=view;frames.push(fingerprint(canvas.pixels))};
  Avenue.init(root);
- for(const i of [0,4]){
+ for(const i of [0,1,2,3,4]){
   frames.length=0;
   for(const [phase,leased,sold] of [[0,0,0],[1,0,0],[2,0,0],[3,4,6],[3,0,6]]){
    const street={inns:[],festival:false,tower:phase===3?i:-1,site:phase===3?-1:i,route:-1,development:[phase,leased,sold,10]};

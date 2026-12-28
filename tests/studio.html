@@ -10,7 +10,7 @@ const set=k=>frames.forEach(f=>f.contentWindow.scenario(k));
 if(location.search==='?wide'){
  frames.forEach((f,i)=>{f.width=[844,740,667][i];f.height=[390,360,320][i]});document.body.style.flexWrap='wrap'
 }
-window.onload=()=>{out.textContent='准备好';set('start')};
+window.onload=()=>{const begin=()=>{if(frames.some(f=>!f.contentDocument.getElementById('goalTitle').textContent))return requestAnimationFrame(begin);set('start');out.textContent='准备好'};begin()};
 function run(){
  let num=0;const err=new Set();
  for(const frame of frames){
@@ -80,9 +80,11 @@ function run(){
    gesture('fold',-53);
    const tap=()=>{
     const r=el('avenue').getBoundingClientRect();
-    el('avenue').dispatchEvent(new w.MouseEvent('click',{clientX:r.left+r.width/2,clientY:r.top+r.height*.45,bubbles:true}));
+    const [x,y]=w.parcelCenter(0);
+    test(x>0&&x<1&&y>0&&y<1,'first lot visible');
+    el('avenue').dispatchEvent(new w.MouseEvent('click',{clientX:r.left+r.width*x,clientY:r.top+r.height*y,bubbles:true}));
     check('tap map');
-    test(el('dialog').querySelector('.rentPair')&&el('dialog').querySelector('[data-act="buy:0:1"]')&&el('dialog').querySelector('[data-act="renovate:0"]'),'map actions')
+    test(el('dialog').querySelector('.roomView canvas')&&el('dialog').querySelector('.rentPair')&&el('dialog').querySelector('[data-act="buy:0:1"]')&&el('dialog').querySelector('[data-act="renovate:0"]'),'map actions')
    };
    click('buy:0:1');
    const point=(type,id,x)=>el('avenue').dispatchEvent(new w.PointerEvent('pointer'+type,{pointerId:id,pointerType:'touch',isPrimary:id===41,clientX:x,clientY:156,bubbles:true}));
@@ -162,8 +164,13 @@ function run(){
    const receipt=text=>{
     scene('result');test(dialog.textContent.includes(text)&&dialog.querySelector('.bill')&&dialog.querySelector('.coach'),'receipt '+text)
    };
-   const move=c=>{click('close');click('cities');test(dialog.querySelectorAll('.ticketCity').length===5,'five business choices');click('visit:'+c);scene('main');biz('start')};
-   test(has('start')&&dialog.textContent.includes('刷新重置'),'direct preview');
+   const openBusiness=()=>{
+    test(el('veil').hidden&&!el('localBiz').hidden,'business entrance');
+    test(el('mission').dataset.kind!=='venture','main goal stays on rentals');
+    el('localBiz').click();scene('main');check('local business')
+   };
+   const move=c=>{click('close');click('cities');click('visit:'+c);openBusiness();biz('start')};
+   openBusiness();test(has('start'),'business start');
    biz('practice');biz('sampleFit:1');test(!has('practice:1'),'need quiet');biz('sampleFit:5');biz('practice:1');
    biz('samplePrice:2');biz('practice:2');biz('samplePrice:0');test(!pilot.business,'practice without purchases');
    biz('start');step('setup',1);test(!has('inn'),'no early payment');
@@ -175,8 +182,7 @@ function run(){
    test(!pilot.business.areas[1].inns.length,'no premature shop');
    biz('inn');receipt('开业成功');
    test(pilot.business.areas[1].inns.length===1,'open hotel');
-   click('close');test(el('goalTitle').textContent.includes('入住'),'next step on map');
-   el('mission').click();check('resume');scene('room');
+   click('close');openBusiness();biz('continue');check('resume');scene('room');
    test(!has('decor'),'too early');w.advanceBusiness(20);check('summer');biz('decor');scene('room');w.advanceBusiness(10);
    biz('history');biz('back');biz('adjust');biz('price:4');biz('price:3');
    test(pilot.business.areas[1].inns[0].price===1,'unconfirmed price');
@@ -215,10 +221,15 @@ function run(){
    biz('nyCheck');biz('nyDeliver');scene('nyDone');biz('stock');biz('nyExit:1:0');biz('nySell');
    test(pilot.business.areas[4].stock[1]===6,'allocate after delivery');
    click('close');check('final map');
-   const ny=w.scenario('manhattan');check('fifth avenue');
-   for(const k of ['nyTry','nyLearn:1','nyTime:60','start','funding','mode:1','nyRooms','nyLease:1','nyPricing','nyBudget','nyStart','nyFast','nyCheck','nyDeliver','nyExpire']){
+   const ny=w.scenario('manhattan');openBusiness();check('fifth avenue');
+   for(const k of ['nyTry','nyLearn:1','nyTime:60','start','funding','mode:1','nyRooms','nyLease:1','nyPricing','nyBudget','nyStart']){
     biz(k);check(k)
    }
+   const nyArea=ny.business.areas[4];
+   w.advanceBusiness(nyArea.project.end-ny.time);check('construction complete');
+   biz('nyCheck');biz('nyDeliver');biz('stock');
+   w.advanceBusiness(nyArea.blocks.rentals[0].end-ny.time);check('lease complete');
+   test(!nyArea.blocks.rentals.length,'prelease expires');
    test(ny.business.areas[4].stock[0]===4,'first lease returns four titles');
   }catch(e){err.add(frame.width+' '+String(e))}
  }

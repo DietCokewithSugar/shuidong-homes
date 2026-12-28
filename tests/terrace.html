@@ -1,0 +1,97 @@
+<!doctype html><meta charset="utf-8"><title>收租街 · 普通档验收</title>
+<style>body{margin:0;font:15px/1.4 sans-serif;background:#eceee9}aside{width:270px;flex:none}main{display:flex}iframe{border:0;flex:none}button{font:inherit;padding:6px 8px;margin:2px;cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:500px;overflow:auto}</style>
+<main><aside><h3>独立测试</h3><div id="ctrl"></div><pre id="out">准备中</pre></aside></main>
+<script>
+const id=Date.now(),params=new URLSearchParams(location.search),log=t=>out.textContent=t+'\n'+out.textContent.slice(0,1250);
+const button=(n,fn)=>{const b=document.createElement('button');b.textContent=n;b.onclick=fn;ctrl.append(b)};
+function build(name){
+ const f=document.createElement('iframe');f.width=params.get('w')||390;f.height=params.get('h')||844;
+ f.src='street-test.html?test'+id;f.title=name;document.querySelector('main').append(f);return f
+}
+let fr=build('甲'),b;
+const d=()=>fr.contentDocument,w=()=>fr.contentWindow,find=k=>d().getElementById(k),act=a=>[...d().querySelectorAll('[data-act]')].find(e=>e.dataset.act===a&&e.offsetWidth&&!e.closest('[inert]'));
+const wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+function check(){
+ const visible=el=>el.offsetHeight&&!el.closest('[inert]'),rect=el=>el.getBoundingClientRect();
+ const hud=[...d().querySelectorAll('#world button,#mission,#fold,#wallet button')].filter(visible);
+ const ui=find('veil').hidden?d().body:find('dialog'),bad=[];
+ for(const el of ui.querySelectorAll('button,input,summary,#head,.row,#wallet,#corner,.content,.foot,#goals')){
+  if(!visible(el))continue;
+  const a=rect(el),id=el.id||el.dataset.act||el.className;
+  if(el.matches('button,input,summary')&&(a.width<43.7||a.height<43.7))bad.push(id+' tap '+[a.width,a.height]);
+  if(el.scrollWidth>el.clientWidth+3)bad.push(id+' overflow '+(el.scrollWidth-el.clientWidth))
+ }
+ for(const [i,el] of hud.entries()){
+  const a=rect(el);
+  if(a.right>+fr.width+1||a.left<0||a.top<0||a.bottom>+fr.height+1)bad.push(el.id+' outside');
+  for(const p of hud.slice(i+1)){
+   const z=rect(p),dx=Math.min(a.right,z.right)-Math.max(a.left,z.left),dy=Math.min(a.bottom,z.bottom)-Math.max(a.top,z.top);
+   if(dx>1&&dy>1)bad.push((el.id||el.dataset.act)+' / '+(p.id||p.dataset.act)+' '+[Math.round(dx),Math.round(dy)])
+  }
+ }
+ const first=act('buy:0:1'),list=find('list');
+ if(visible(list)&&first&&list.contains(first)&&list.scrollTop===0&&rect(first).bottom>rect(list).bottom+.5)bad.push('buy clipped '+Math.round(rect(first).bottom-rect(list).bottom));
+ return {bad:[...new Set(bad)],label:fr.width+'×'+fr.height+' '+find('goalTitle').textContent+' '+find('goalTrack').firstChild.style.width+' / 列表 '+list.clientHeight}
+}
+function inspect(){const s=check();log(s.label+' '+(s.bad.join(' | ')||'正常'))}
+async function checkOldAlbum(){
+ const before=w().seedOldAlbum();
+ const reload=async()=>{
+  await new Promise(resolve=>{fr.onload=resolve;fr.contentWindow.location.reload()});
+  while(!find('goalTitle')?.textContent)await wait();
+  return w().walkSnapshot()
+ };
+ // One home and no spending. Cancel out rent earned while the browser loads.
+ const windfall=x=>x.money+x.away-x.earned-before.money;
+ const valid=x=>x.count===1&&x.paid===64&&Math.abs(windfall(x)-64)<1e-6;
+ const once=await reload();
+ if(!valid(once)||once.away<=0||Math.abs(once.rate-before.rate*1.01)>1e-6||
+    !find('dialog').textContent.includes('金印红包已到账'))throw Error('旧金印到账 '+JSON.stringify({before,once}));
+ const twice=await reload();
+ if(!valid(twice)||twice.away!==once.away)throw Error('重复到账');
+ act('take').click();
+ if(!valid(w().walkSnapshot())||w().walkSnapshot().away!==0)throw Error('离线收入重复');
+ act('ledger').click();
+ if(!find('dialog').textContent.includes('金印红包累计'))throw Error('账本缺失');
+ log('旧金印通过 · 两次读档只补发 ¥64 · 离线收入已核对')
+}
+async function suite(){
+ let n=0,issues=[];const add=label=>{const s=check();n++;if(s.bad.length)issues.push(s.label+' '+label+' '+s.bad.join('、'))};
+ for(const [x,y] of [[320,568],[360,640],[390,844],[568,320],[600,320],[640,360],[844,390],[1024,768]]){
+  fr.width=x;fr.height=y;await wait();
+  w().terraceSetup('new');add('空档');
+  for(let i=0;i<4;i++){act('buy:0:1').click();add(i+1)}
+  if(find('goalTrack').firstChild.style.width!=='80%')issues.push('4 homes goal');
+  w().terraceTime(16);act('buy:0:1').click();add('5');
+  w().terraceTime(15);find('mission').click();add('翻新预览');act('renovate:0').click();add('已翻新');
+  find('fold').click();add('折叠');find('fold').click();
+  act('house:1').click();add('查看老破小');act('pin:1').click();add('攒钱');
+  w().terraceTime(60);find('mission').click();act('buy:1:1').click();add('购买成功');
+  if(find('mission').dataset.kind==='saving')issues.push('pin not cleared');
+  w().terraceSetup('contract');act('ledger').click();w().terraceTime(30.1);
+  const line=find('dialog').querySelector('[data-line] b').textContent;
+  if(find('liveRate').textContent!==line||!line.includes('4.01'))issues.push('ledger '+line);
+  add('合同');w().terraceSetup('legacy');add('传承');
+  if(!find('head').textContent.includes('1 套'))issues.push('retained');
+  w().scenario('skyline');add('后期');log('已验 '+x+' / '+n);
+ }
+ log('验收完成 '+n+' 个状态 · '+issues.length+' 异常\n'+issues.join('\n'))
+}
+window.addEventListener('error',e=>log('错误 '+e.message+' '+e.lineno));
+window.onunhandledrejection=e=>log('错误 '+e.reason.stack);
+async function run(){
+ while(!fr.contentDocument?.getElementById('goalTitle')?.textContent)await wait();
+ if(params.has('two')){
+  b=build('乙');button('关闭甲',()=>fr.remove());button('关闭乙',()=>b.remove());button('重开',()=>{fr=build('重新读取')});
+ }else{
+  const test=params.get('case')||'new';w().terraceSetup(test);
+  button('检查界面',inspect);button('运行验收',suite);button('检查旧金印',checkOldAlbum);
+  for(const t of [15,30.1,60])button('推进 '+t+' 秒',()=>{w().terraceTime(t);inspect()});
+  for(const k of ['new','active','contract','legacy','plan','interior'])button(k,()=>{w().terraceSetup(k);inspect()});
+  for(const key of ['skyline','tour','shanghai'])button(key,()=>{w().scenario(key);inspect()});
+  inspect()
+ }
+ log('准备好')
+}
+run()
+</script>

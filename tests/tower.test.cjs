@@ -88,3 +88,23 @@ test('封顶离线不自动处置，两组重叠租约跨日按各自终点停�
  near(d.blocks.extra,B.estate(part,4).blocks.extra);a.equal(d.blocks.rentals.length,0);
  a.equal(B.spare(s,4,12),5);a.equal(B.spare(s,4,10),4);a.ok(E.valid(s))
 });
+
+test('第五大道旧档保留预租、精装、购房计划与金印，各项收益只结算一次',()=>{
+ const s=setup(),d=B.estate(s,4);
+ a.ok(B.develop(s,4,0,1,{lease:1}));E.advance(s,61);
+ a.ok(B.deliver(s,4,6));a.equal(d.blocks.rentals.length,1);
+ const saved=copy(s),oldRent=E.local(saved,4),oldProject=copy(d.blocks);
+ a.ok(E.valid(saved));a.equal(saved.seals,undefined);
+ a.ok(E.buy(saved,0,0,2));a.ok(E.improve(saved,0,0));a.ok(E.finish(saved,0,0));
+ a.ok(E.pin(saved,0,1));
+ const book=Array(12).fill(0);book[3]=2;
+ const win=E.redeemSeals(saved,book);a.ok(win.amount>0);
+ near(E.local(saved,4),oldRent);a.deepEqual(copy(B.estate(saved,4).blocks),oldProject);
+ const back=copy(saved);
+ a.ok(E.valid(back));a.equal(back.offices[0].h[0].finish,1);a.ok(E.saving(back,0,1));
+ a.equal(E.redeemSeals(back,book),null);
+ const gift=E.settle(back,240000);
+ a.ok(gift.towerGain>0);a.equal(B.spare(back,4,10),4);
+ a.ok(E.collect(back));a.equal(E.collect(back),null);
+ a.equal(E.sealCount(back),1);a.ok(E.valid(back))
+});

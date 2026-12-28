@@ -43,28 +43,114 @@ const Avenue=(()=>{
  // Each visible type has a shared local mesh, used for rendering and picking.
  const parcels=new Map(),parks=new Map();
  let tags=[],appearance="";
- function parcel(t,city,lod,level,a,tag){
-  const id=[city,t,+lod,min(5,level),a,tag].join('/');
+ function parcel(t,city,lod,level,a,tag,slot){
+  const starter=!city&&!t&&!tag,variant=starter?slot%5:0;
+  const id=[city,t,+lod,min(5,level),a,tag,variant].join('/');
   if(!parcels.has(id)){
    const m=new Mini.Mesh(),k=t===9?.85:1;
    m.locate(0,0,.073,k,a);const h=tag?Frontage.build(m,t,city,lod,level,tag):Atlas.build(m,t,city,lod,level);
-   parcels.set(id,{h:h*k,mesh:m.seal()});
+   if(starter)terrace(m,variant,lod,level);
+   const mesh=m.seal();
+   // The crane can extend beyond the roof height. Cache its actual projected
+   // upper edge while the parcel is built. Rendering and picking share view().
+   let top=0;
+   if(city===4&&tag?.length===12){
+    for(let j=0;j<mesh.length;j+=6)
+     top=min(top,(mesh[j]*S+mesh[j+1]*C)*Q-(mesh[j+2]-1.65)*P)
+   }
+   parcels.set(id,{h:h*k,mesh,top});
    if(parcels.size>42)parcels.delete(parcels.keys().next().value)
   }
   return parcels.get(id)
  }
+ // Keep the same arcade and footprint as the collectible. Give neighbouring
+ // flats different roof trims, opening shutters and tiny rooftop gardens.
+ function terrace(m,i,lod,level){
+  const trim=['288678','b45744','3f7294','b77741','697760'][i];
+  const shade=['ec7944','f5a142','4e9ca7','de7653','ef9941'][i];
+  const box=m.box.bind(m),ivory='fff0ce';
+  box(0,-3.26,4.18,6.56,.2,.26,ivory);
+  box(3.22,-.62,4.18,.19,5.38,.24,ivory);
+  box(0,2.99,4.4,5.19,.54,.21,trim);
+  box(0,3.24,3.61,6.25,.32,.15,trim);
+  box(-1.89,-1.66,5.04,1.72,1.72,.09,shade);
+  if(lod)return;
+  box(-3.22,-.62,4.18,.19,5.36,.24,ivory);
+  box(3.22,-.62,4.41,.27,5.38,.07,trim);
+  box(0,-3.26,4.42,6.68,.26,.08,trim);
+  // Tiny striped awning, three brass tie rods and a recessed planter.
+  for(let j=0;j<7;j++){
+   const y=-2.93+j*.65,tone=j%2?ivory:shade;
+   m.f(tone,1,[3.16,y,3.55],[3.16,y+.65,3.55],[3.92,y+.65,3.14],[3.92,y,3.14]);
+   box(3.92,y+.325,2.93,.08,.65,.215,tone)
+  }
+  for(let j=-1;j<=1;j++){
+   const y=-.65+j*1.55;
+   box(3.23,y,1.18,.1,.09,1.91,ivory);
+   box(3.25,y,2.45,.14,1.14,.08,ivory);
+   box(3.44,y,1.06,.38,1.19,.27,trim);
+   m.leaf(3.49,y,1.27,.31,.46,'7eac55',4);
+   box(3.58,y+.13,1.56,.18,.2,.18,j?shade:'ffda6a')
+  }
+  box(-1.88,-1.64,5.14,1.34,1.37,.04,'ffc278');
+  box(.31,.57,4.18,2.14,.86,.22,'ad6342');
+  box(.31,.57,4.4,2.26,.92,.12,'e89562');
+  for(let j=0;j<3;j++){
+   m.leaf(-.37+j*.68,.57,4.48,.42,.49+.1*(j%2),'629552',5);
+   box(-.27+j*.68,.67,4.85,.23,.23,.16,j%2?'fff6bc':shade)
+  }
+  if(i%2||level){
+   for(const x of [.41,2.44])for(const y of [-2.7,-.95])box(x,y,4.26,.13,.13,.84,'865840');
+   for(let j=0;j<6;j++)box(.32+j*.44,-1.82,5.1,.31,2.08,.13,j%2?shade:ivory)
+  }
+ }
  function lot(m,x,y){
-  m.box(x,y,.08,10,10,.14,'dfbd85');
-  m.box(x,y,.23,8.5,7.6,.09,'f0d395');
-  for(let i=-4;i<=4;i++)for(const side of [-1,1]){
-   m.box(x+i,y+side*3.8,.33,.71,.14,.04,'fffad8');
-   m.box(x+side*4.26,y+i*.9,.33,.14,.63,.04,'fffad8')
+  m.locate(x,y);
+  const b=m.box.bind(m),paper='fff3c5',gold='ffb63f',wood='a76640';
+  b(.4,-.24,.06,10.63,10.53,0,'83ad63');
+  b(0,0,.08,10,10,.31,'bc8b65');b(0,0,.39,9.98,9.98,.16,paper);
+  b(0,0,.55,9.61,9.61,.06,'f8ca83');
+  b(0,0,.61,7.82,7.82,.09,'426c70');b(0,0,.7,7.66,7.66,.01,'64ada1');
+  // A miniature plot plan, with an open doorway at the head of the steps.
+  for(let i=-4;i<=4;i++){
+   b(i*.8,0,.714,.027,7.61,0,'8ec7ae');b(0,i*.8,.714,7.61,.027,0,'8ec7ae');
+   for(const side of [-1,1]){
+    if(side<0||Math.abs(i)>1)b(i*.8,side*3.61,.73,.59,.16,.045,paper);
+    b(side*3.61,i*.8,.73,.16,.58,.045,paper)
+   }
   }
-  for(const a of [-1,1])for(const b of [-1,1]){
-   m.box(x+4.4*a,y+4*b,.22,.3,.3,1.23,'945733');
-   m.box(x+4.4*a,y+4*b,1.35,.4,.4,.38,'ff783c')
+  for(const side of [-1,1]){
+   b(2.29*side,3.58,.72,2.73,.32,.34,paper);
+   b(-3.58,side*2.18,.72,.32,2.92,.55,paper);
+   b(3.58,side*2.18,.72,.32,2.92,.34,paper);
+   b(2.2*side,-3.59,.72,2.96,.32,.68,paper);
+   b(1.28*side,-2.58,.72,.15,2.04,.08,paper);
+   for(const sign of [-1,1]){
+    const u=4.36*side,v=4.36*sign;
+    b(u,v,.58,.65,.65,.27,wood);
+    b(u,v,.82,.39,.39,1.25,side===sign?'cc5834':'d89146');
+    b(u,v,1.28,.405,.405,.29,paper);
+    b(u,v,1.98,.59,.59,.12,wood);b(u,v,2.1,.51,.51,.21,gold)
+   }
+   for(let j=0;j<5;j++){
+    b(j*1.55-3.1,side*4.35,.62,1.44,.31,.04,'e7b574');
+    b(side*4.35,j*1.55-3.1,.62,.31,1.44,.04,'e7b574')
+   }
+   for(let i=0;i<3;i++){
+    const u=side*(2.23+i*.67);
+    m.leaf(u,4.49,.63,.45,.83+i*.175,i%2?'72a55d':'46845f');
+    b(u+.16,4.65,1.2+i*.16,.25,.25,.26,i%2?'ff8959':'fff2ad')
+   }
   }
-  for(let i=0;i<3;i++)m.box(x-2.8,y+2.6,.33+i*.23,2.3,.95,.2,'b77948')
+  for(let i=0;i<3;i++)b(0,5.68-i*.47,.07,2.31,.5,.22+i*.21,i===1?'eeb978':paper);
+  b(0,4.36,.64,2.19,1.39,.08,paper);
+  // Construction flag and two tiny stacks of bricks by the back fence.
+  b(-4.36,-4.36,2.3,.11,.11,2.22,wood);
+  for(let j=0;j<2;j++){
+   const u=-4.36+.82*j,v=-4.36+.16*j;
+   m.f(j?'ff8b39':'f45a37',1,[u,v,4.42],[u+.83,v+.16,4.55],[u+.83,v+.16,3.61],[u,v,3.5])
+  }
+  for(let i=0;i<3;i++)for(let j=0;j<=i;j++)b(4.37,-3.3+i*.74,.66+.24*j,.57,.68,.215,j%2?'bd6748':'e08246')
  }
  function offset(target,index,mesh,x,y){
   target.set(mesh,index);
@@ -75,9 +161,18 @@ const Avenue=(()=>{
  function combine(a,b){
   const data=new Float32Array(a.length+b.length);data.set(a);data.set(b,a.length);return data
  }
- function blocks(city,types,arriving,base){
+ // Stage traffic, structure and scaffolding together, without copying
+ // the entire model into two intermediate arrays for every work frame.
+ let staging=new Float32Array(0),colors=new Float32Array(0);
+ function moving(cars,structure,tools){
+  const size=cars.length+structure.length+tools.length;
+  if(staging.length<size)staging=new Float32Array(Math.ceil(size/16384)*16384);
+  staging.set(cars);staging.set(structure,cars.length);staging.set(tools,cars.length+structure.length);
+  return staging.subarray(0,size)
+ }
+ function blocks(city,types,arriving,base,focus){
   const m=new Mini.Mesh(),pins=[],parts=[];
-  let fresh,size=base.length;
+  let fresh,size=base.length,skylineTop=null;
   for(let i=0;i<sites.length;i++){
    const {x,y,a=0}=sites[i],t=types[i];
    if(t==null&&(x*x+y*y)>1350&&types.length<3)continue;
@@ -93,7 +188,8 @@ const Avenue=(()=>{
    }
    m.locate(x,y,0,1,a);
    m.box(.26,-.24,.05,10.26,10.21,0,['93ac6d','789e54','beced6','8cb19a','909853','26afaa'][city]);
-   const {h,mesh}=parcel(t,city,types.length>5,levels[t],a,tags[i]);
+   const {h,mesh,top}=parcel(t,city,types.length>5&&!focus.includes(i),levels[t],a,tags[i],i);
+   if(top<0)skylineTop=project(x,y)[1]+top;
    pins.push({t,x,y,h,a,slot:i,mesh});
    if(i===arriving){
     fresh=new Float32Array(mesh.length);offset(fresh,0,mesh,x,y)
@@ -103,7 +199,7 @@ const Avenue=(()=>{
   solid.set(base);solid.set(land,base.length);
   let index=base.length+land.length;
   for(const {mesh,x,y} of parts){offset(solid,index,mesh,x,y);index+=mesh.length}
-  return {solid,fresh,pins}
+  return {solid,fresh,pins,focus,skylineTop}
  }
  let sidebarRatio=0,liftY=0;
  // Offsets are fractions of the usable map, so the same lens works on both
@@ -111,7 +207,7 @@ const Avenue=(()=>{
  let lens=1,shiftX=0,shiftY=0,report=()=>{},celebrate=()=>{};
  const clamp=(x,a,b)=>min(b,max(a,x));
  const limits=[.75,3],touches=new Map();
- let drag=null,blocked=false,request=0,lastPaint=0;
+ let drag=null,blocked=false,request=0,lastPaint=0,wheelEnd=0;
  const fullWidth=()=>width*(1-sidebarRatio);
  function applyLens(z,x=0,y=0,live=false){
   const k=clamp(z,...limits),extent=max(0,(k-1)/2);
@@ -134,6 +230,7 @@ const Avenue=(()=>{
  function commitCamera(){
   if(request)cancelAnimationFrame(request);
   request=0;
+  if(!paused)refocus();
   if(!paused&&dirty)refresh()
  }
  function adjust(step){
@@ -143,7 +240,8 @@ const Avenue=(()=>{
  }
  function point(x,y){
   const box=root.getBoundingClientRect();
-  return [(x-box.left)/fullWidth()-.5,(y-box.top)/height-.5-liftY]
+  const v=view(width,height,n);
+  return [(x-box.left-width/2-v.dx)/fullWidth()+shiftX,(y-box.top-height/2-v.dy)/height+shiftY]
  }
  function gesture(){
   const [a,b=a]=touches.values();
@@ -157,6 +255,8 @@ const Avenue=(()=>{
    const [x,y]=point(e.clientX,e.clientY);
    const k=clamp(lens*Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-160,160)*.0017),...limits);
    applyLens(k,x-(x-shiftX)*k/lens,y-(y-shiftY)*k/lens,true)
+   clearTimeout(wheelEnd);
+   wheelEnd=setTimeout(()=>{if(!touches.size)commitCamera()},125)
   },{passive:false});
   root.addEventListener('pointerdown',e=>{
    if(paused||e.button!==0||touches.size>=2)return;
@@ -186,15 +286,52 @@ const Avenue=(()=>{
 
  function view(width,height,n){
   // The angle is constant; only the orthographic field of view changes.
+  if(n<=5){
+   // Frame the first homes together, accounting for the wallet and the
+   // floating goal above the drawer. The centre stays put during a pinch.
+   let l=0,r=0,t=0,b=0;
+   for(let i=1;i<n;i++){
+    const [x,y]=project(sites[i].x,sites[i].y);
+    l=min(l,x);r=max(r,x);t=min(t,y);b=max(b,y)
+   }
+   const w=width*(1-sidebarRatio),h=height;
+   const headroom=city===4&&scene?.skylineTop!=null?max(0,(t+b)/2-scene.skylineTop+.55):0;
+   const k=min(w/(n<=1?27.3:r-l+22),h/(n<=1?22.5:b-t+16),
+    w*safeW/(r-l+15.6),h*safeH/max(b-t+12.8,2*headroom));
+   return {yaw,pitch,mid:1.65,scale:k*lens,dx:w*shiftX-width*sidebarRatio/2-(l+r)*.5*k,dy:h*(shiftY+framingY)-(t+b)*.5*k}
+  }
   const world=37+13.4*sqrt(max(0,min(n,sites.length)-1));
   const scale=max(height/(world*1.12),min(width*(1-sidebarRatio)/world,height/(world*.668)));
   return {yaw,pitch,mid:1.65,scale:scale*lens,dx:width*(shiftX*(1-sidebarRatio)-sidebarRatio/2),dy:height*(liftY+shiftY)}
+ }
+ // Use projected lot size, not total ownership, for close-ups. Settle on
+ // at most four detailed parcels. Never rebuild a mesh during a pinch.
+ function detail(){
+  if(types.length<=5||!width||!height)return [];
+  const {scale,mid,dx,dy}=view(width,height,n),w=fullWidth();
+  if(scale*14<106)return [];
+  const candidates=[];
+  for(let i=0;i<types.length;i++){
+   const [u,v]=project(sites[i].x,sites[i].y,2-mid);
+   const x=width/2+dx+u*scale,y=height/2+dy+v*scale;
+   if(x<0||x>w||y<0||y>height)continue;
+   candidates.push([i,(x-w/2)**2+(y-height/2)**2])
+  }
+  return candidates.sort((a,b)=>a[1]-b[1]).slice(0,4).map(v=>v[0]).sort((a,b)=>a-b)
+ }
+ function refocus(){
+  if(!scene||job||types.length<=5)return;
+  const focus=detail();
+  if(focus.join(',')===scene.focus.join(','))return;
+  scene=blocks(city,types,-1,base,focus);dirty=true
  }
  // Two canvas layers share a projection and a depth mask. Only traffic is
  // redrawn while idle. Stable layouts at the cap can reuse the entire depth mask.
  let root,stage,still,motion,labels,key,media;
  let width=0,height=0,city=-1,n=0,types=[],counts=[],rates=[],quiet=false,paused=false;
  let base,ring,scene,raster,dirty=false,zoom,start=0,clock=0,stamp=0,timer=0,frame=0;
+ const mask={};
+ let safeW=1,safeH=1,framingY=0;
  let nextCoin=0,pulse=0,sequence=0,landed=-1,waiting=null,job=null;
  const active=()=>width&&height&&city>=0&&!document.hidden&&!paused&&!quiet&&!media?.matches;
  function layer(kind){
@@ -219,9 +356,9 @@ const Avenue=(()=>{
   stage.setAttribute('aria-hidden','true');root.replaceChildren(stage);
   still=layer('canvas');motion=layer('canvas');labels=layer('div');
   key=document.createElement('div');
-  key.style.cssText='display:none;position:absolute;width:56px;height:56px;transform:translate(-50%,-92%);background:radial-gradient(#ffe984 5%,#fff2aa82 35%,transparent 70%)';
-  key.style.placeItems='center';key.style.filter='drop-shadow(0 3px 0 #79442844)';
-  key.innerHTML=token('key',45);
+  key.style.cssText='display:none;position:absolute;width:56px;height:56px;transform:translate(-50%,-74%);border-radius:50%;background:radial-gradient(circle at 38% 24%,#fffef1,#fff1aa 70%,#ffca4c);border:3px solid #fffbe0;box-shadow:0 3px 0 #b67231,0 5px 9px #65371544,0 0 0 6px #fffcc45c,0 0 25px 9px #fff26f99';
+  key.style.placeItems='center';
+  key.innerHTML=token('key',40);
   stage.append(key);
   media=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   media?.addEventListener?.('change',refresh);
@@ -243,12 +380,17 @@ const Avenue=(()=>{
   liftY=lift;
   sidebarRatio=shift;stage.style.transformOrigin=(50*(1-shift))+'% 50%';
   width=w;height=h;
+  const top=panel?min(108,max(72,h*.23)):0;
+  const bottom=panel&&panel.offsetLeft<100?min(h*.26,76):0;
+  safeH=max(.36,1-(top+bottom)/max(1,h));
+  safeW=panel&&w<600?.92:1;
+  framingY=(top-bottom)/max(2,2*h);
   for(const canvas of [still,motion]){
    const hi=canvas===still;
    const k=min(window.devicePixelRatio||1,hi?2:1.5,sqrt((hi?1300000:410000)/max(w*h,1)));
    canvas.width=max(1,round(w*k));canvas.height=max(1,round(h*k))
   }
-  dirty=true;refresh()
+  refocus();dirty=true;refresh()
  }
  function position(pin){
   const {mid,scale,dx,dy}=view(width,height,n),[u,v]=project(pin.x,pin.y,pin.h-mid);
@@ -260,7 +402,7 @@ const Avenue=(()=>{
   if(n||!scene)return;
   const [x,y]=position(scene.pins[0]);
   key.style.left=x+'px';key.style.top=y+'px';
-  if(active())key.animate?.([{transform:'translate(-50%,-92%)'},{transform:'translate(-50%,-104%)'}],{duration:1200,direction:'alternate',iterations:Infinity,easing:'ease-in-out'})
+  if(active())key.animate?.([{transform:'translate(-50%,-74%)'},{transform:'translate(-50%,-86%)'}],{duration:1200,direction:'alternate',iterations:Infinity,easing:'ease-in-out'})
  }
  function format(v){
   if(v<1000)return String(+v.toFixed(2));
@@ -339,32 +481,85 @@ const Avenue=(()=>{
  // Grade a copy once per change of daylight, never the cached parcel geometry.
  function tinted(mesh){
   if(!light||(!light.rain&&light.phase<2))return mesh;
-  const painted=Quay.grade(mesh.slice(),light);
-  if(light.phase===3)for(let i=3;i<mesh.length;i+=6)
-   for(let j=i;j<i+3;j++)painted[j]=.70*painted[j]+.30*mesh[j];
+  const fixed=mesh===scene.solid;
+  if(fixed&&scene.graded?.source===mesh&&scene.graded.slot===light.slot)return scene.graded.data;
+  if(!fixed&&colors.length<mesh.length)colors=new Float32Array(Math.ceil(mesh.length/16384)*16384);
+  const painted=fixed?new Float32Array(mesh.length):colors.subarray(0,mesh.length);
+  painted.set(mesh);Quay.grade(painted,light);
+  if(light.phase===3)for(let i=3;i<mesh.length;i+=6){
+   // Restrict warm glass to the two sunlit sides of the arcade. The
+   // river, paving and the underside of the roof retain the night tint.
+   const r=mesh[i],g=mesh[i+1],b=mesh[i+2];
+   if(mesh[i-1]>.6&&((r===78&&g===123&&b===142)||(r===65&&g===103&&b===118))){
+    painted[i]=255;painted[i+1]=196;painted[i+2]=94
+   }else for(let j=i;j<i+3;j++)painted[j]=.70*painted[j]+.30*mesh[j]
+  }
+  if(fixed)scene.graded={source:mesh,slot:light.slot,data:painted};
   return painted
  }
  function bake(){
   if(!dirty||!width||!height||!scene)return;
   Mini.paint(still,tinted(scene.solid),view(still.width,still.height,n));
-  raster=Mini.dynamicLayer(motion.getContext('2d'),scene.solid,view(motion.width,motion.height,n));
+  const v=view(motion.width,motion.height,n),ctx=motion.getContext('2d');
+  raster=Mini.dynamicLayer(ctx,scene.solid,v,mask);
+  shade(ctx,v.scale);
+  if(light?.phase===3)lanterns();
   dirty=false
+ }
+ function lanterns(){
+  const ctx=still.getContext('2d');
+  if(!ctx.createRadialGradient)return;
+  const {scale,mid,dx,dy}=view(still.width,still.height,n);
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(const [a,b,z,r] of Regions.lamps){
+   const [u,v]=project(a,b,z-mid);
+   const x=still.width/2+dx+u*scale,y=still.height/2+dy+v*scale,k=r*scale;
+   if(x< -k||x>still.width+k||y< -k||y>still.height+k)continue;
+   const g=ctx.createRadialGradient(x,y,0,x,y,k);
+   g.addColorStop(0,'#ffb342be');g.addColorStop(.23,'#ff7e2647');g.addColorStop(1,'#ff8b3300');
+   ctx.fillStyle=g;ctx.fillRect(x-k,y-k,k*2,k*2)
+  }
+  ctx.restore()
+ }
+ // The motion layer already has camera-space depth for every static pixel.
+ // Sweep the sun from the upper left and project the highest blocker onto
+ // the next pixel. Feather contact edges. Both scratch buffers are reused
+ // by the traffic pass immediately afterwards, with no shadow texture.
+ function shade(ctx,k){
+  const target=still.getContext('2d');
+  if(!target.drawImage)return;
+  const {base:z,depth:h,rgba,frame}=mask,{width:w,height:t}=motion;
+  rgba.fill(0);
+  const fall=3.25/k,feather=min(1.7,k*.25),strength=light?.phase===3?31:light?.rain?41:58;
+  for(let y=0;y<t;y++){
+   for(let x=0,i=y*w;x<w;x++,i++){
+    const ray=y&&x>1?h[i-w-2]-fall:-Infinity;
+    const d=z[i];
+    h[i]=max(d,ray);
+    if(d===-Infinity)continue;
+    const amount=min(1,max(0,(ray-d)*feather));
+    const rim=x&&z[i-1]-d>fall*1.6?13:0;
+    if(amount||rim)rgba[i]=0x00513b22|((amount*strength+rim)<<24)
+   }
+  }
+  ctx.putImageData(frame,0,0);
+  target.drawImage(motion,0,0,still.width,still.height)
  }
  function settle(){
   if(!job)return;
   if(scene.fresh){scene.solid=combine(scene.solid,scene.fresh);scene.fresh=null;dirty=true}
-  job=null
+  job=null;refocus()
  }
  function draw(){
   if(job&&clock-start>=job.duration)settle();
   const sky=city===0&&!quiet?WalkClock.sky(floor(clock/WalkClock.period)):null;
-  if(sky?.slot!==light?.slot){light=sky;dirty=true}
+  if(sky?.slot!==light?.slot){light=sky;scene.graded=null;dirty=true}
   bake();
   let mesh=traffic(city,ring,clock+4,n,sky?.rain);
   const p=job?min(1,(clock-start)/job.duration):0;
   if(job){
    const [structure,worksite]=SiteWork.mesh(job,p);
-   mesh=combine(combine(mesh,structure),worksite)
+   mesh=moving(mesh,structure,worksite)
   }
   raster(tinted(mesh));
   const ctx=motion.getContext('2d'),{scale:k,dx,dy,mid}=view(motion.width,motion.height,n);
@@ -477,7 +672,7 @@ const Avenue=(()=>{
    start=clock;pulse=clock+2.45;draw();schedule();return
   }
   job=null;
-  scene=blocks(city,types,landed,base);dirty=true;
+  scene=blocks(city,types,landed,base,detail());dirty=true;
   if(scene.fresh){
    const pin=scene.pins.find(p=>p.slot===landed);
    let prior;

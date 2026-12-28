@@ -1,6 +1,6 @@
 // Fifth Avenue shares the existing wallet, desk navigation, artwork and inputs.
 function createFifth({E,read,show,jump,root,render,save,redraw,tone,toast,act,btn,brief,box,label,tiny,stat,link,choice,feature,
- current,mainBtn,until,ico,pill,track,art,tip,trial,fast,hero,duo,row}){
+ current,mainBtn,until,ico,pill,track,art,tip,hero,duo,row}){
  const B=E.business,T=B.tower;
  const title=i=>B.plans[i][0],tag=i=>['巡演公寓','采光影棚','整组办公','首层商圈','楼冠展馆'][i];
  const detail=['整层搬乐器，或留下大堂带看','影棚占顶层，少两位精选买家','团队只肯五套一起租','首层开店，标准认购多 20 个百分点','楼冠办展，还是留给看房团'];
@@ -39,7 +39,6 @@ function createFifth({E,read,show,jump,root,render,save,redraw,tone,toast,act,bt
    box(row(art(2,0,'a'),met?'阿遥又寄来一张合照':'乐队领队 · 阿遥','“还想把鼓和大提琴放一起。楼下能留条搬琴的路吗？”'))+
    feature('合伙首付','369.6 亿','最低代建保证金','60.48 亿')+
    tiny('免费试排可快进到收租结束。真实项目确认开工才扣钱。');
-  if(trial())body+='<div class="trialNote">'+ico('city',20)+'临时试玩 · 刷新重置'+act('cities','换城市','plain')+'</div>';
   body+=btn('more','先去买房','tool');
   show('曼哈顿 · 楼盘开发',body,btn('nyTry','免费试排')+mainBtn('start','看第一块地','查看项目免费'),stay)
  }
@@ -171,8 +170,7 @@ function createFifth({E,read,show,jump,root,render,save,redraw,tone,toast,act,bt
    (p.share?feature('已预租',p.q+' 套',T.weeks[p.phase]+'预计到账',fmt(v.cash)):feature('保证金',fmt(p.cost),'管理费',sign(v.margin)))+
    tip('离开也会继续施工。确认交楼后才记回款、开始收租。','clock')+nextKeys();
   if(d.stock.some(Boolean))body+=btn('stock','查看已交付房产','tool');
-  if(fast())body+=tiny('专项试玩可快进到交楼，同步结算其他租金。');
-  show('工地 · '+title(p.i),body,fast()?mainBtn('nyFast','试玩快进到交楼'):btn('map','回街区看工地','green'),stay)
+  show('工地 · '+title(p.i),body,btn('map','回街区看工地','green'),stay)
  }
  function confirm(stay){
   const {s,d,draft:f}=read(),p=d.project,v=T.sale(s,p,f.tier,f.keep);
@@ -189,7 +187,6 @@ function createFifth({E,read,show,jump,root,render,save,redraw,tone,toast,act,bt
    (f.badge?brief('天际线缔造者','跨城开发已解锁','trophy'):tip(a.q?T.names[a.i]+'已入住。期满转普通长租。':a.kept?'未售房已转长租，可随时分配。':'本栋没有新增租金，可以回街区继续买房。'))+
    nextKeys();
   if(a.kept&&a.cost>a.cash)body+=tiny('按交楼时的租金持续持有，预计 '+time(T.payback(Math.max(0,a.cost-a.cash),a.rate,a.term,a.after))+' 收回投入。');
-  if(fast()&&a.q&&d.blocks.rentals.length)body+=btn('nyExpire','试看到期 · 快进至转长租','green');
   if(f.up)body+=btn('main','城市升级 · 查看共建','tool');
   show('交楼回执',body,(a.kept?btn('stock','分配房产'):'')+mainBtn('nyBuild','再看一块地'),stay)
  }
@@ -346,11 +343,6 @@ function createFifth({E,read,show,jump,root,render,save,redraw,tone,toast,act,bt
    if(!B.deliver(s,4,v.n,f.tier)){render(true);return}
    const next=B.level(s,4);save();redraw();tone(3);
    root('nyDone',{up:next>lv,badge:next===5&&lv<5});return
-  }else if(key==='nyFast'||key==='nyExpire'){
-   if(!fast())return;
-   const end=key==='nyFast'?d.project?.end:d.blocks?.rentals.at(-1)?.end;
-   if(end>s.time)E.advance(s,end-s.time);
-   redraw();if(key==='nyExpire')root('stock',{},['main']);else board();return
   }else if(key==='nySell'){
    if(route!=='nyExit')return;
    const v=T.exitQuote(s,f.i,f.legacy,f.n);

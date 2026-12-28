@@ -2,7 +2,6 @@
 #localBiz{gap:4px;background:var(--paper);box-shadow:0 2px #41321e;border-radius:20px;border:var(--line);padding:2px 9px;font-size:14px}
 #localBiz small{font-size:12px;font-weight:700;color:#6a401f}
 #corner:has(#localBiz:not([hidden])) #location{padding-inline:7px;gap:2px}
-#corner:has(#localBiz:not([hidden])) #demo{padding-inline:5px;font-size:12px}
 #mission[data-kind=venture]{background:#ffdf86;color:#513711}
 #mission[data-kind=venture] .track{background:#ddb963}
 .cityRow .grow .seal{font-size:11px;line-height:1.35;white-space:normal;color:#9e501b}
@@ -70,7 +69,6 @@
  #corner:has(#localBiz:not([hidden])) #location{font-size:12px}
  #localBiz{font-size:12px;padding-inline:6px}
  #localBiz small{font-size:11px}
- #corner:has(#demo:not([hidden])) #localBiz small{display:none}
  .biz .lineup .art{width:44px;height:44px}
  .biz .lineup{gap:5px}
  .biz .lineup .pay{min-width:89px;padding-inline:6px}
@@ -89,7 +87,7 @@
 }
 
 /* One decision per scene. The active step stays visible above long lists. */
-.biz .path,.biz .road,.biz .brief,.biz .coach,.biz .duet,.biz .trialNote,.biz .bill,.biz .themeTiles{margin:0;padding:0}
+.biz .path,.biz .road,.biz .brief,.biz .coach,.biz .duet,.biz .bill,.biz .themeTiles{margin:0;padding:0}
 .biz .path{position:sticky;top:-8px;z-index:2;display:flex;align-items:center;gap:4px;list-style:none;background:#fff9e9;padding:6px 0 8px}
 .biz .path li{font-size:14px;color:#806749;display:flex;align-items:center;gap:5px;flex:1;white-space:nowrap}
 .biz .path li:last-child{flex:0}
@@ -99,14 +97,12 @@
 .biz .road i,.biz .path li[aria-current] i{background:var(--sun);border:var(--line);box-shadow:0 2px #b88940;color:#35291b}
 .biz .path .passed i{background:#2e6c53;border-color:#184936}
 .biz .path .passed{color:var(--deep)}
-.biz .brief,.biz .coach,.biz .trialNote{display:flex;align-items:center;gap:10px;line-height:1.5}
+.biz .brief,.biz .coach{display:flex;align-items:center;gap:10px;line-height:1.5}
 .biz .brief,.biz .coach{border-radius:15px;background:var(--tint);color:var(--deep);padding:12px}
 .biz .brief b{font-size:17px;letter-spacing:-.02em}
-.biz .brief small,.biz .coach,.biz .trialNote{font-size:14px;font-weight:400;color:#473b2e}
+.biz .brief small,.biz .coach{font-size:14px;font-weight:400;color:#473b2e}
 .biz .brief small{margin-top:2px;color:var(--deep)}
 .biz .coach{background:#fff0c9;border:1px dashed #c9a960}
-.biz .trialNote{font-size:13px;color:#6d563b;padding:0 2px}
-.biz .trialNote button{margin-left:auto;font-size:14px}
 .biz .road{display:grid;gap:1px;padding:2px 4px}
 .biz .road>div{position:relative;display:grid;grid-template-columns:28px 56px 1fr;align-items:center;gap:7px;min-height:44px;font-size:14px}
 .biz .road>div:not(:last-child):before{content:'';position:absolute;height:calc(100% - 25px);top:calc(50% + 13px);left:12px;border-left:2px dotted #b59c6f}
@@ -149,7 +145,6 @@
  .biz .themeTiles .ticket{padding:5px 7px}
  .biz .duet>div{padding:7px}
  .biz .poster strong{font-size:17px}
- .biz .trialNote{font-size:12px}
  .biz .duet strong{font-size:16px}
  .biz .themeTiles svg{right:4px}
  .biz .lineup>.rightNote small{font-size:11.5px}
@@ -162,25 +157,6 @@
  .biz .foot .pay,.biz .foot .doIt{min-height:44px;padding:5px}
  .biz .title{min-height:48px}
  .biz .title .round{height:44px;width:44px}
-}
-.biz .ticketCity .art{width:68px;height:68px}
-.biz .ticketCity .lineup b{font-size:17px}
-.biz .ticketCity .lineup small{font-size:13px;font-weight:400}
-.biz .ticketCity .lineup>div{flex:1}
-.biz .ticketCity.here{background:var(--tint);border-color:var(--deep)}
-.biz .ticketCity .pill{font-size:13px;padding:4px 7px;flex:none}
-.biz .ticketCity.city0 .pill{background:#d9edd9}
-.biz .ticketCity.city1 .pill{background:#ffdf9c}
-.biz .ticketCity.city2 .pill{background:#ffddd0}
-.biz .ticketCity.city3 .pill{background:#f6dfec}
-.biz .ticketCity.city4 .pill{background:#dce8fe}
-@media(max-width:375px),(max-height:680px){
- .biz .ticketCity .art{width:47px;height:47px}
- .biz .ticketCity .lineup b{font-size:15px}
- .biz .ticketCity .lineup small{font-size:12px}
- .biz .ticketCity .lineup{gap:4px}
- .biz .ticketCity .pill{font-size:12px;padding:2px 5px}
- .biz .ticketCity{padding:5px 6px}
 }
 @media(max-height:610px) and (orientation:portrait){
  .biz[data-scene=main] .poster,.biz[data-scene=result] .poster{padding:6px}
