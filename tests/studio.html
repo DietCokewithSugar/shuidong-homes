@@ -207,14 +207,19 @@ function run(){
    test(pilot.business.areas[3].deals.length===0,'trade');
    biz('shView:0');biz('shTake');biz('shRent');biz('shLet');w.advanceBusiness(60);check('rental');
    biz('shBuild');biz('shVisitors');biz('shBuyer:2');biz('shSell:2');biz('shClose');scene('shDone');
-   move(4);step('build',1);biz('plan:1');biz('funding');step('funding',2);biz('mode:2');biz('mode:1');biz('blueprint');step('blueprint',3);
-   test(!pilot.business.areas[4].project,'preview without construction');biz('develop');
+   move(4);step('build',1);biz('plan:1');biz('funding');step('funding',2);biz('mode:2');biz('mode:1');biz('nyRooms');biz('nyLease:1');biz('nyLease:0');biz('nyPricing');biz('nyKeep:8');biz('nyKeep:7');biz('nyBudget');step('nyBudget',3);
+   test(!pilot.business.areas[4].project,'preview without construction');biz('nyStart');
    click('close');w.inspectLot(0,0);check('worksite');
    test(el('dialog').querySelector('[data-build-progress]'),'inspect development');
    pilot.stamp-=102000;click('close');click('take');biz('main');biz('native');
-   biz('sellUnits:1');biz('deliver');receipt('交楼完成');biz('toStock');biz('liquid:1');
+   biz('nyCheck');biz('nyDeliver');scene('nyDone');biz('stock');biz('nyExit:1:0');biz('nySell');
    test(pilot.business.areas[4].stock[1]===6,'allocate after delivery');
    click('close');check('final map');
+   const ny=w.scenario('manhattan');check('fifth avenue');
+   for(const k of ['nyTry','nyLearn:1','nyTime:60','start','funding','mode:1','nyRooms','nyLease:1','nyPricing','nyBudget','nyStart','nyFast','nyCheck','nyDeliver','nyExpire']){
+    biz(k);check(k)
+   }
+   test(ny.business.areas[4].stock[0]===4,'first lease returns four titles');
   }catch(e){err.add(frame.width+' '+String(e))}
  }
  out.textContent=(err.size?'失败 '+err.size+' '+[...err].slice(0,16).join(' • '):'通过')+' 共 '+num+' 个界面';

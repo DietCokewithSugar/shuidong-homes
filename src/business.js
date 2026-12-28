@@ -105,7 +105,7 @@ function createBusiness(E){
  const base=(c)=>[32,13440,672000,30400000,1344000000][c];
  const stock=(s,c,t)=>t>=10?estate(s,c)?.stock[t-10]||0:s.offices[c]?.h[t]?.n||0;
  const occupied=(d,t)=>!d?0:d.inns.filter(i=>i.t===t&&i.on).length+
-  d.leases.filter(l=>l.t===t).length+local.occupied(d,t)+d.jobs.reduce((n,j)=>n+j.units[t],0);
+  d.leases.filter(l=>l.t===t).length+local.occupied(d,t)+(t>=10?tower.locked(d,t-10):0)+d.jobs.reduce((n,j)=>n+j.units[t],0);
  const spare=(s,c,t)=>stock(s,c,t)-occupied(estate(s,c),t);
  const homeName=(c,t)=>t>=10?plans[t-10][0]:c===1?E.label(c,t)+'楼上':E.label(c,t);
  const types=(s,c)=>zero(15).map((_,i)=>i).filter(i=>stock(s,c,i));
@@ -288,23 +288,27 @@ function createBusiness(E){
   const cost=ceil(raw*(c===4&&route===0?.92:1)*[1,c===4&&route===1?.48:.55,.09][mode]);
   return {cost,seconds:plans[i][3],share:plans[i][1]*[1,.5,0][mode],refund:cost+ceil(raw*.038),unit:ceil(unitCost(c,10+i)*1.19)}
  }
- function develop(s,c,i,mode){
+ const tower=(typeof createTower==='function'?createTower:require('./tower.js'))({estate,entry,plans,proposal,rental,level,unitCost,pay,spare,integer});
+ function develop(s,c,i,mode,options){
   const d=estate(s,c);
   if(!available(s,c,4)||!index(i,plans)||!index(mode,modes)||d.project||i>unlocked(s,c,4))return false;
+  if(c===4)return tower.start(s,i,mode,options);
   const p=proposal(s,c,i,mode);if(!pay(s,p.cost))return false;
   d.project={i,mode,route:d.route,...p,end:ceil(s.time)+p.seconds};return true
  }
- function deliver(s,c,sell){
+ function deliver(s,c,sell,tier){
   const d=estate(s,c),p=d?.project;
   if(!p||p.end>s.time+1e-7||!integer(sell,p.share))return false;
+  if(c===4&&p.edition)return tower.deliver(s,p,sell,tier);
   d.project=null;d.stock[p.i]+=p.share-sell;
   s.money+=p.mode===2?p.refund:sell*p.unit;
   d.built[p.i]++;
   if(c===4&&p.mode!==2)entry(s,c).builds|=(1<<p.mode)|(p.i===4?4:0);
   return true
  }
- function sellStock(s,c,i,n){
+ function sellStock(s,c,i,n,legacy){
   if(!index(i,plans)||!integer(n)||!n||n>spare(s,c,i+10))return false;
+  if(c===4&&estate(s,c).blocks)return tower.sell(s,i,n,legacy);
   estate(s,c).stock[i]-=n;s.money+=n*proposal(s,c,i,0).unit;return true
  }
  // Rent already includes each original home once. Replace its basis only for
@@ -325,16 +329,18 @@ function createBusiness(E){
  function other(s,c){
   const d=estate(s,c);if(!d)return 0;
   let sum=0;
+  if(d.blocks)for(const x of d.blocks.rentals)sum+=x.bonus;
   for(const a of d.deals)if(a.rented)sum+=a.sh?exchange.rentRate:tradeBase(c)/360;
   for(let i=0;i<5;i++)if(d.stock[i])sum+=adjust(s,c,i+10,d.stock[i]*rental(s,c,i+10));
   return sum
  }
  const running=d=>!!d.offer||d.inns.some(a=>a.on);
- const active=s=>s.business&&s.business.areas.some(d=>d.jobs.length||running(d)||d.deals.some(a=>a.sh&&a.rented)||d.locals?.lines.some(l=>l?.active));
+ const active=s=>s.business&&s.business.areas.some(d=>d.jobs.length||d.blocks?.rentals.length||running(d)||d.deals.some(a=>a.sh&&a.rented)||d.locals?.lines.some(l=>l?.active));
  function next(s){
   let dt=Infinity;
   for(let c=0;c<data(s).areas.length;c++){
    const d=estate(s,c);
+   if(c===4&&d.blocks)for(const x of d.blocks.rentals)dt=min(dt,x.end-s.time);
    if(c===3)for(const a of d.deals)if(a.sh&&a.rented)dt=min(dt,a.until-s.time);
    if(d.locals)for(const l of d.locals.lines)if(l?.active)dt=min(dt,l.active.end-s.time);
    if(running(d))dt=min(dt,lodge.clock(s,c).monthEnd-s.time);
@@ -346,6 +352,7 @@ function createBusiness(E){
   let changed=!!estate(s,0).locals&&local.advance(s,from);
   for(let c=0;c<min(s.offices.length,5);c++){
    const d=estate(s,c);
+   if(c===4&&tower.advance(s,d,from))changed=true;
    if(c===3&&exchange.advance(s,d))changed=true;
    if(running(d)&&lodge.advance(s,c,d,from,report))changed=true;
    for(let k=d.jobs.length-1;k>=0;k--){
@@ -360,7 +367,8 @@ function createBusiness(E){
   const inns=d.inns.filter(a=>a.on).map(a=>[a.t,a.theme,lodge.rating(s,c,a)]).sort((a,b)=>b[2]-a[2]);
   const trades=c===3?[...exchange.live(s).map(a=>[a.style,a.rented?1:a.ask?2:0]),...(d.sold?[[d.sold.style,3]]:[])]:undefined;
   return {inns,trades,locals:d.locals?.lines.map(l=>l?.active?.t??-1),festival:inns.filter(a=>a[2]>=3).length>=3,landmark:mastered(s,c),route:d.route,
-   tower:d.built.reduce((top,n,i)=>n?i:top,-1),
+   development:c===4?tower.shape(s,d):undefined,
+   tower:d.blocks?.history[0]?.i??d.built.reduce((top,n,i)=>n?i:top,-1),
    site:d.project?.i??-1}
  }
  function valid(s){
@@ -372,9 +380,11 @@ function createBusiness(E){
    finite(row.net)&&integer(row.stars,5)&&b.areas[k].inns.some(a=>a.id===+id))))return false;
   if(!list(b.book,5,r=>typeof r.started==='boolean'&&integer(r.wishes,7)&&integer(r.best,5)&&typeof r.recommended==='boolean'&&typeof r.summer==='boolean'&&
      list(r.relations,5,v=>integer(v))&&integer(r.wins)&&finite(r.net)&&integer(r.builds,7)))return false;
+  if(s.gift?.towerGain!==undefined&&!finite(s.gift.towerGain))return false;
   if(!local.valid(s)||s.gift?.localGain!==undefined&&!Number.isFinite(s.gift.localGain))return false;
   return list(b.areas,5,(d,c)=>{
    if(c!==0&&d.locals!==undefined)return false;
+   if(c===4?!tower.valid(s,d,entry(s,4)):d.blocks||d.project?.edition!==undefined)return false;
    if(c===3?!exchange.valid(s,d,entry(s,c)):d.deals.some(a=>a.sh))return false;
    const ints=a=>list(a,5,v=>integer(v)),ids=new Set();
    function unique(a){if(!a.id||!integer(a.id,d.serial)||ids.has(a.id))return false;ids.add(a.id);return true}
@@ -398,6 +408,6 @@ function createBusiness(E){
  return {titles,badges,powers,goals,levels,routes,axes,upgrades,wishes,gear,themes,prices,clients,markets,listings,styles,buyers,plans,modes,
   estate,entry,level,mastered,available,progress,start,inherit,route,base,stock,spare,types,homeName,specs,fitCost,fit,meets,lease,equip,rep,referral,haggle,recommend,
   month,lodge,local,fitStep,market,rental,innInfo,innCost,inn,manage,milestones,round,orders,offer,skip,sign,
-  exchange,tradeBase,listingsNow,acquire,renoCost,remodel,valuation,trade,proposal,develop,deliver,sellStock,adjust,other,active,next,advance,street,valid}
+  tower,exchange,tradeBase,listingsNow,acquire,renoCost,remodel,valuation,trade,proposal,develop,deliver,sellStock,adjust,other,active,next,advance,street,valid}
 }
 if(typeof module!=='undefined')module.exports=createBusiness;

@@ -266,3 +266,54 @@ test('滨江产权房保留相邻民宿，毛坯和三种翻新能在街景区�
  const images=[-1,0,1,2].map(k=>fingerprint(Atlas.house(0,3,0,[0,0,0,0,-1,-1,-1,-1,k,0]).pixels));
  assert.equal(new Set(images).size,4)
 });
+test('第五大道地基、楼层框架、封顶与三种交楼状态各自可辨，五类楼冠和远近模型不越界',()=>{
+ const {Mini,Atlas,Frontage}=kit();
+ const base={inns:[],festival:false,landmark:false,tower:-1,route:-1,site:-1};
+ const completed=new Set();
+ for(const [i,owned] of [10,8,6,15,5].entries()){
+  const states=new Set(),leased=[4,2,5,3,2][i];
+  for(const [phase,rent,sold] of [[0,0,0],[1,0,0],[2,0,0],[3,0,0],[3,0,owned],[3,leased,owned-leased]]){
+   const development=[phase,rent,sold,owned],site=phase<3?i:-1,tower=phase<3?-1:i;
+   const [tag,next]=Frontage.tags({...base,tower,site,development},[0,0]);
+   assert.equal(next,null);assert.deepEqual(tag,[0,0,0,0,-1,tower,site,-1,...development]);
+   const image=fingerprint(Atlas.house(0,4,0,tag).pixels);
+   states.add(image);if(phase===3&&!rent&&!sold)completed.add(image);
+   for(const lod of [false,true]){
+    const m=new Mini.Mesh(),height=Frontage.build(m,0,4,lod,0,tag),mesh=m.seal();
+    assert.ok(height<24&&mesh.every(Number.isFinite));
+    assert.ok(mesh.length/18<=(lod?700:2200));
+    for(let v=0;v<mesh.length;v+=6){
+     assert.ok(Math.abs(mesh[v])<=5&&Math.abs(mesh[v+1])<=5&&mesh[v+2]>=0&&mesh[v+2]<=height+.01)
+    }
+   }
+  }
+  assert.equal(states.size,6,'楼型 '+i)
+ }
+ assert.equal(completed.size,5);
+ assert.deepEqual(Frontage.tags({...base,tower:0},[0])[0],[0,0,0,0,-1,0,-1]);
+ assert.equal(Frontage.tags({...base,development:[3,0,0,10]},[0])[0],null)
+});
+test('曼哈顿 320 像素宽街景可点选青年公寓和地标，塔吊与楼冠不截断，重复结算不重绘',()=>{
+ const {Mini,Avenue}=kit(),root=Object.assign(element(),{clientWidth:320,clientHeight:244});
+ const counts=[1,0,0,0,0,0,0,0,0,0],frames=[],paint=Mini.paint;
+ let camera;
+ Mini.paint=(canvas,data,view)=>{paint(canvas,data,view);camera=view;frames.push(fingerprint(canvas.pixels))};
+ Avenue.init(root);
+ for(const i of [0,4]){
+  frames.length=0;
+  for(const [phase,leased,sold] of [[0,0,0],[1,0,0],[2,0,0],[3,4,6],[3,0,6]]){
+   const street={inns:[],festival:false,tower:phase===3?i:-1,site:phase===3?-1:i,route:-1,development:[phase,leased,sold,10]};
+   const update=()=>Avenue.update({city:4,counts,rates:counts,quiet:true,street});
+   update();const n=frames.length;update();assert.equal(frames.length,n);
+   const hit=Avenue.pick(160,122);
+   assert.equal(hit?.slot,0);
+   const {mesh}=hit,{yaw,pitch,mid,scale,dy}=camera;
+   for(let v=0;v<mesh.length;v+=6){
+    const depth=mesh[v]*Math.sin(yaw)+mesh[v+1]*Math.cos(yaw);
+    const y=122+dy+scale*(depth*Math.sin(pitch)-(mesh[v+2]-mid)*Math.cos(pitch));
+    assert.ok(y>=0&&y<244)
+   }
+  }
+  assert.equal(new Set(frames).size,5)
+ }
+});

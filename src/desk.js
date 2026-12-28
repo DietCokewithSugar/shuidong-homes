@@ -1,5 +1,5 @@
 // City scenes use the real wallet and a temporary selection until the explicit action.
-function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,ico,fmt,money,price,tick,span,track,stat,art,quiet}){
+function createDesk({state,trial,fast=()=>false,page,panel,redraw,save,toast,tone,act,priceBtn,ico,fmt,money,price,tick,span,track,stat,art,quiet}){
  const E=Empire,B=E.business,H=B.local,L=B.lodge,G=createGuide(E),icons=['key','home','manage','wealth','city'];
  const $=id=>document.getElementById(id),btn=(key,text,style='plain',off=false)=>act('biz:'+key,text,style,off);
  const pay=(key,label,v,sub='')=>priceBtn('biz:'+key,label,v,sub);
@@ -75,7 +75,8 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
  function reset(){
   s=state();c=s.city;d=B.estate(s,c);r=B.entry(s,c)
  }
- const river=createRiverside({E,read:()=>({s,c,d,r,draft,route}),show,jump,root,render,save,redraw,tone,toast,act,btn,brief,box,label,tiny,stat,link,choice,feature,current,mainBtn,until,untilNext,ico,pill,track,art,tip,trial});
+ const shared={E,read:()=>({s,c,d,r,draft,route}),show,jump,root,render,save,redraw,tone,toast,act,btn,brief,box,label,tiny,stat,link,choice,feature,current,mainBtn,until,untilNext,ico,pill,track,art,tip,trial};
+ const river=createRiverside(shared),fifth=createFifth({...shared,fast,hero,duo,row});
  const back=()=>btn('back',ico('back',16)+'返回');
  function clock(){
   for(const el of $('dialog').querySelectorAll('[data-until]'))Numbers.text(el,fmtLeft(Math.max(0,Math.ceil(+el.dataset.until-s.time))));
@@ -83,7 +84,7 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
   if(bar&&d.project)bar.style.width=Math.max(0,Math.min(100,100*(1-(d.project.end-s.time)/d.project.seconds)))+'%'
  }
  function revision(){
-  return [c,c===3?B.exchange.stamp(s):'',c<=1?H.stamp(s):null,route==='room'&&nights(roomById())>=40,d?.innStart!=null&&['room','theme','history','pricing','changeMode','hotel','setup','fit','main'].includes(route)?L.clock(s,c).m:B.month(s),['deal','sell','buyers','remodel'].includes(route)?d?.deals.map(a=>Math.floor((s.time-a.at+.000001)/30)).join(','):'',E.maxType(s,c),E.count(s,c),B.level(s,c),d?.jobs.length,
+  return [c,c===4?B.tower.stamp(s):'',c===4&&['nyBudget','nyReserve','build','nyPricing','nyRooms'].includes(route)?B.tower.week(s,Math.ceil(s.time)+B.plans[draft.i??0][3]):'',c===3?B.exchange.stamp(s):'',c<=1?H.stamp(s):null,route==='room'&&nights(roomById())>=40,d?.innStart!=null&&['room','theme','history','pricing','changeMode','hotel','setup','fit','main'].includes(route)?L.clock(s,c).m:B.month(s),['deal','sell','buyers','remodel'].includes(route)?d?.deals.map(a=>Math.floor((s.time-a.at+.000001)/30)).join(','):'',E.maxType(s,c),E.count(s,c),B.level(s,c),d?.jobs.length,
    d?.project&&s.time>=d.project.end,d?.referral>s.time,s.offices.length,s.offices[c].h.map(h=>h?.lv)].join('/')
  }
  function show(title,body,foot='',stay=false){
@@ -126,7 +127,7 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
  }
  function render(stay=false){
   reset();
-  if(river.view(stay))return;
+  if(fifth.view(stay)||river.view(stay))return;
   const views={main,how,hub,letter,locals,tenant,selectHome,offers,fit,community,neighbors,match,leaseReview,recommend,hotel,setup,theme,pricing,room,changeMode,practice,history,
    contracts,allocate,contract,relationships,market,inspect,deal,remodel,buyers,sell,build,funding,blueprint,stock,result};
   views[route](stay)
@@ -155,7 +156,7 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
  function main(stay){
   if(r.started){hub(stay);return}
   let body=(c===1?sampleLink():'')+lesson()+(c===1?mail(s):'');
-  if(c===1||c===2)body+=river.storyLink(s,c);
+  if(c===1||c===2)body+=river.storyLink(s,c)+fifth.storyLink(s,c);
   if(trial())body+='<div class="trialNote">'+ico('city',22)+(s.offices.length===5?'五城已开':'临时试玩')+' · 刷新重置'+act('cities','换城市','plain')+'</div>';
   show(gameName(c)+' · '+B.titles[c],body,mainBtn('start',G.first[c],'第一步 · 免费查看'),stay)
  }
@@ -166,10 +167,12 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
  function hub(stay){
   const lv=B.level(s,c),m=G.task(s,c),done=B.mastered(s,c);
   const award=done?G.rewards[c]:G.aims[c];
-  let body=hero(c===1?building(1,0,2,5):c===4?building(c,10):prop(c,0),m.title,award,pill('Lv.'+lv+' · '+m.hint));
+  let body=hero(c===1?building(1,0,2,5):c===4?fifth.pic(d.project?.i??d.blocks?.history[0]?.i??0):prop(c,0),m.title,award,pill('Lv.'+lv+' · '+m.hint));
   if(!c&&B.rep(s))body+=localLink();
   if(c===1)body+=mail(s)+(done?homeLink():'');
   if(c===1||c===2)body+=river.storyLink(s,c);
+  body+=fifth.storyLink(s,c);
+  if(c===4)body+=fifth.links(s,d);
   if(c===3){
    const a=B.exchange.live(s).find(v=>B.exchange.liveQuote(s,v));
    if(a)body+=link('deal:'+a.id,river.scene(a.i,a.style),'收到买家答复',river.status(s,a));
@@ -188,7 +191,7 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
    body+=label('街坊赠礼 · 选一件随身带')+grid(B.gear.map(([k,v],i)=>B.entry(s,0).wishes&(1<<i)?
     btn('gear:'+i,k+tiny(v)+(s.business.gear===i?pill('佩戴中'):''),'ticket gear '+(s.business.gear===i?'pick':'')):'').join(''))
   }
-  const go=['去见街坊',d.inns.length?'管理民宿':'开第一家店','查看企业订单','进入房产市场',d.project?'查看项目':'去开发楼盘'][c];
+  const go=['去见街坊',d.inns.length?'管理民宿':'开第一家店','查看企业订单','进入房产市场',d.project?(s.time>=d.project.end?'核对交楼':'查看工地'):'去开发楼盘'][c];
   show(gameName(c)+' · '+B.titles[c],body,mainBtn('native',go),stay)
  }
  // Completed actions stay on screen until the player chooses where to go next.
@@ -201,10 +204,12 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
     '<div class="bill">'+rows.map(([a,b])=>stat(a,b)).join('')+'</div>'+
     (badge?brief(badge,G.rewards[c],'trophy'):'')+tip(next[0])+
     (c===0&&next[1]==='service:0'?localLink():'')+(c===0&&next[1]==='locals'?goBackToCity():'');
-  show(gameName(c)+' · 经营成果',body+(c===2?river.storyLink(s,c):''),btn('main','经营主页','plain')+mainBtn(next[1],cta),stay)
+  show(gameName(c)+' · 经营成果',body+(c===2?river.storyLink(s,c)+fifth.storyLink(s,c):''),btn('main','经营主页','plain')+mainBtn(next[1],cta),stay)
  }
  function community(stay){
-  const body=B.routes[c].map(([k,v],i)=>box(row(ico(i?'talents':'city',34),k,v,d.route===-1?pay('route:'+i,'建设',B.base(c)*3):pill(i===d.route?'已建成':'未选',i===d.route)))).join('');
+  const project=d.plan?.i??0;
+  const example=i=>c===4?stat(B.plans[project][0]+' · 独资 / 合伙',[0,1].map(m=>price(B.proposal(s,4,project,m,i).cost)).join(' / ')):'';
+  const body=B.routes[c].map(([k,v],i)=>box(row(ico(i?'talents':'city',34),k,v,d.route===-1?pay('route:'+i,'建设',B.base(c)*3):pill(i===d.route?'已建成':'未选',i===d.route))+example(i))).join('');
   show('街区共建',body+tiny('这轮二选一，传承后可重新规划。'),'',stay)
  }
  function fit(stay){
@@ -597,7 +602,7 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
    stat('月均净租 '+cash(h.net/h.months),'实收 '+cash(h.net))+
    stat('同期长租 '+cash(h.base),'差额 '+signed(h.net-h.base))+
    tiny(h.net<h.base?'同期长租更划算，试试按季调价。':'房费已逐秒入账。'))).join('');
-  show('经营手记 · 近四期',body||tip('本季结束后出第一份账单。'+until(L.clock(s,c).next)+' 后换季。','clock'),'',stay)
+  show('经营手记 · 近四期',(body||tip('本季结束后出第一份账单。'+until(L.clock(s,c).next)+' 后换季。','clock'))+(c===1?fifth.storyLink(s,c):''),'',stay)
  }
  function changeMode(stay){
   const a=roomById(),v=L.info(s,c,a);
@@ -810,6 +815,7 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
    const b=[...$('dialog').querySelectorAll('button')].find(t=>t.dataset.act===cmd);
    if(!b||b.disabled||+b.dataset.cost!==+shown){render(true);toast('报价变了，请确认');return}
   }
+  if(key.startsWith('ny')){fifth.handle(key,i,j);return}
   if(key.startsWith('sh')){river.handle(key,i);return}
   if(key==='native'||key==='service'){
    const k=key==='native'?c:i;
@@ -861,7 +867,11 @@ function createDesk({state,trial,page,panel,redraw,save,toast,tone,act,priceBtn,
    render(true);return
   }
   const edits={kind:'kind',sampleFit:'fit',samplePrice:'pick',style:'theme',price:'price',finish:'style',plan:'i',mode:'mode'};
-  if(edits[key]){draft[edits[key]]=i;render(true);return}
+  if(edits[key]){
+   if(c===4&&key==='plan'&&draft.i!==i)draft={};
+   if(c===4&&key==='mode'&&draft.mode!==i)Object.assign(draft,{lease:0,tier:0,keep:0});
+   draft[edits[key]]=i;render(true);return
+  }
   if(key==='unit'){draft.units[i]+=j;render(true);return}
   if(key==='fill'){
    const a=B.offer(s,c,draft.i);

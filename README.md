@@ -1,6 +1,6 @@
 # 房产大亨 · 收租街
 
-v0.23.0-beta.2　｜　买房收租　｜　移动端优先的 3D 放置游戏
+v0.24.0　｜　买房收租　｜　移动端优先的 3D 放置游戏
 
 [正式站](https://shuidong-homes.littlezhou.chatgpt.site/)　[开发约束](docs/开发约束.md)　[数值模拟](docs/项目概述.md)
 
@@ -8,7 +8,7 @@ v0.23.0-beta.2　｜　买房收租　｜　移动端优先的 3D 放置游戏
 
 开局有 165 元。点「买下第一套房」花 32 元买下毛坯房，房子会自动出租。上方看现金和每秒租金，下方看下一套的成本、最低增收和还要攒多久。买满 5 套毛坯房可花 64 元整批翻新。攒够 115 元累计租金解锁老破小，买一套需 425 元。
 
-普通档进入任何城市都能直接买房。点地名旁的经营入口，才会进入街坊、民宿等特色玩法。进度条始终跟随房产、收租与扩张目标。五城与上海的专项试玩保留各自的引导。
+普通档进入任何城市都能直接买房。点地名旁的经营入口，才会进入街坊、民宿等特色玩法。进度条始终跟随房产、收租与扩张目标。五城、上海与曼哈顿的专项试玩保留各自的引导。
 
 ## 惠州 · 逛老街
 
@@ -18,6 +18,8 @@ v0.23.0-beta.2　｜　买房收租　｜　移动端优先的 3D 放置游戏
 4. 运行 `python3 tools/layout.py`，在本地测试目录打开 walk.html 和 walk.html?wide，点「检查漫游」。该页使用独立存档。旧版 qa.html 与 qa.html?wide 继续验收五城。五城脚本中的历时由测试显式推进，避免设备绘图速度改变报价时间。
 
 ## 五座城市，五种生意
+
+[直接试玩曼哈顿](https://shuidong-homes.littlezhou.chatgpt.site/#manhattan)。带 600 亿现金进第五大道。先免费试排，选「留给乐队」，比较刚交楼和收租 60 秒的累计回款。回到挂牌选合伙开发，定预租、售价和保留套数。确认后可快进至交楼和首租结束。临时入口刷新重置，不读写普通进度。
 
 [直接试玩上海](https://shuidong-homes.littlezhou.chatgpt.site/#shanghai)。带 5 亿现金进滨江大道。先免费试卖花店楼上，比较周先生和顾桐的净利。再去本期挂牌，用自己的钱买房，或替房东代售。临时入口刷新即重置，普通进度独立保存。
 
@@ -66,6 +68,7 @@ npm run pace
 npm run pace:city
 npm run pace:huizhou
 npm run pace:shanghai
+npm run pace:manhattan
 python3 build.py --web web-dist
 python3 -m http.server 8080 --directory web-dist
 ```

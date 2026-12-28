@@ -68,6 +68,187 @@ const Frontage=(()=>{
   }
   return site?8.8:roof+(i===4?3.25:0)
  }
+ // The parcel and its miniature use one mesh. A small number of window bays
+ // represents ownership ratios rather than spawning one model per apartment.
+ function construction(m,top,lod){
+  // A taller crane stands on the street side to keep its boom in frame.
+  const z=top+3.55,y=top>7?3.3:-3.89,steel='536879';
+  m.box(-3.35,y,.26,.6,.61,z,amber);
+  m.box(-.23,y,z,8.95,.57,.52,amber);
+  m.box(-4.14,y,z-.48,1.08,.91,.55,steel);
+  m.box(-3.35,y,z+.51,.46,.49,1.44,amber);
+  m.box(3.47,y,z-2.37,.1,.09,2.38,steel);
+  m.box(3.47,y,z-2.71,1.29,.88,.46,red);
+  for(const x of [-4.29,3.12])m.f(steel,1,[-3.35,y,z+1.9],[x,y,z+.52],[x+.22,y,z+.52],[-3.15,y,z+1.9]);
+  m.box(-2.49,y,z-.62,1.06,.9,1.68,steel);
+  m.box(-2.49,y+.48,z+.02,.88,.09,.81,'adf3fb');
+  if(!lod)for(let i=0;i<6;i++)m.box(-1.35+.91*i,y+.3,z+.03,.35,.05,.46,cream);
+  m.box(0,3.59,.32,7.3,.34,1.02,'cb613c');
+  for(let k=-3;k<=3;k++)m.f(cream,1,[k-.4,3.78,.32],[k,3.78,.32],[k+.4,3.78,1.34],[k,3.78,1.34]);
+  return z+1.95
+ }
+ function dormer(m,z,performers,lod){
+  const slate='44546b';
+  m.box(-.6,-.6,z,6.93,5.47,.22,slate);
+  for(const s of [-1,1]){
+   const y=-.6+s*2.74;
+   m.f(slate,s===1?1.15:.91,[-4.07,y,z+.21],[2.87,y,z+.21],[2.36,-.6,z+1.66],[-3.56,-.6,z+1.66]);
+   m.f(slate,.83,[2.87,y,z+.21],[2.87,-.6,z+.21],[2.36,-.6,z+1.66])
+  }
+  m.box(-.6,-.6,z+1.59,6.15,.33,.23,'ce7950');
+  m.box(-2.82,-1.45,z+.5,.81,.74,1.57,dark);
+  m.box(-2.82,-1.45,z+2.04,.99,.92,.24,cream);
+  if(!lod)for(const x of [-2.35,1.12]){
+   m.box(x,1.1,z+.34,1.07,1.5,.97,cream);
+   m.box(x,1.89,z+.51,.71,.12,.68,performers?'44cdd7':amber);
+   m.box(x,1.08,z+1.29,1.31,1.87,.18,slate)
+  }
+  return z+2.28
+ }
+ // Each roof has a different silhouette from the street's fixed three-quarter
+ // angle: dormers, glazed studio, office penthouse, dining terrace, crown.
+ function rooftop(m,i,z,leased,lod){
+  if(!i)return dormer(m,z,leased,lod);
+  const ink='344d63',gold='f8b345';
+  if(i===1){
+   m.box(-1.3,-1,z,4.6,3.5,1.25,leased?'43d2dc':'6c9eba');
+   for(let k=-1;k<=1;k++){
+    const x=-1.34+k*1.54;
+    m.f(leased?'aceee2':'8eb9d0',1,[x-.73,.85,z+1.24],[x+.73,.85,z+1.24],[x+.73,-2.8,z+2.17],[x-.73,-2.8,z+2.17]);
+    m.box(x-.74,-1,z,.11,3.67,1.26,cream)
+   }
+   m.f(ink,.78,[1,.81,z+1.21],[1,-2.8,z+1.21],[1,-2.8,z+2.17]);
+   m.box(-1.3,-2.81,z,4.7,.21,2.17,cream);
+   m.box(1.88,-.46,z,.6,3.1,.37,'aa6441');
+   for(const y of [-1.5,.52])m.leaf(1.88,y,z+.35,.55,1.34,'628344',5);
+   if(!lod)m.box(-1.3,.8,z+1.18,4.83,.21,.19,cream);
+   return z+2.17
+  }
+  if(i===2){
+   m.box(-1.55,-1.3,z,3.9,3.17,1.41,ink);
+   m.box(-1.55,-1.3,z+1.38,4.26,3.52,.25,cream);
+   for(const x of [-2.55,-1.82])m.box(x,-1.65,z+1.61,.16,.16,x<-2?2.19:1.21,ink);
+   m.box(-2.55,-1.65,z+3.68,.25,.25,.33,red);
+   for(const y of [-1.77,.28]){
+    m.box(1.51,y,z,1.54,1.72,.62,'9fa7ad');
+    m.disk(1.51,y,z+.63,.58,.58,ink,lod?5:9)
+   }
+   return z+4.01
+  }
+  if(i===3){
+   for(const x of [-1.67,.57]){
+    m.box(x,-.59,z,.15,.15,1.63,ink);
+    if(!lod)m.disk(x,-.59,z+.61,.69,.69,'be7951');
+    for(let k=0;k<8;k++){
+     const edge=t=>[x+1.04*Math.cos(t),-.59+1.04*Math.sin(t),z+1.27];
+     m.f(k%2?cream:red,1,[x,-.59,z+1.85],edge(k*Math.PI/4),edge((k+1)*Math.PI/4))
+    }
+   }
+   return z+1.85
+  }
+  const light=leased?'e39dda':'ffdc78';
+  for(let k=0;k<3;k++){
+   const r=3.2-.79*k;
+   m.box(-.6,-.6,z+.77*k,r,r,.59,k===1?light:ink);
+   m.box(-.6,-.6,z+.77*k+.59,r+.21,r+.21,.18,gold)
+  }
+  m.box(-.6,-.6,z+2.31,.39,.39,1.39,ink);
+  m.leaf(-.6,-.6,z+3.05,.48,1.08,light,6);
+  return z+4.13
+ }
+ const buildings=[
+  // Floors, wall, fascia, canopy.
+  [3,'bf5c3a',cream,'bb3f39'],[4,'f5c791','ffefde','517c62'],[5,'36678b','94bad0','33465a'],
+  [4,'44837f','ffda99','b73f46'],[6,'3e597e','f3b54b','4f597d']
+ ];
+ function development(m,i,tag,lod){
+  const [phase,leased,sold,owned]=tag.slice(8),[levels,wall,trim,canopy]=buildings[i];
+  const floors=phase===0?0:phase===1?Math.ceil(levels/2):levels;
+  const roof=.48+floors*2,steel='3f555f';
+  m.box(0,0,.04,9.95,9.95,.26,'c6a375');
+  m.box(-.29,-.59,.29,8.6,6.95,.19,cream);
+  if(phase<2){
+   for(let j=0;j<=floors;j++){
+    const z=.48+j*2;
+    for(const x of [-3.71,-.6,2.51])for(const y of [-3,1.72])m.box(x,y,z,.3,.31,j===floors?.9:1.75,steel);
+    if(j<floors)m.box(-.6,-.6,z+1.72,6.81,5.4,.28,'cf9165')
+   }
+   for(let j=0;j<3;j++)m.box(3.42,-.24,.48+j*.28,.8,3.12,.23,amber);
+   return construction(m,roof,lod)
+  }
+  // White bays belong to the buyers. The continuous glazed band is a team
+  // lease, ending automatically when the active reservation count returns to 0.
+  const bays=5*(levels-1),upper=i===1||i===4;
+  const first=leased?Math.max(1,Math.round(leased*bays/owned)):0;
+  const buyers=sold?Math.max(first+1,Math.round((leased+sold)*bays/owned)):first;
+  function lit(n){
+   if(!owned)return '72a9b9';
+   if(upper)n=bays-n-1;
+   if(n<first)return '31ccdf';
+   if(phase!==3)return '72a9b9';
+   return n<buyers?'fff8dd':'ffb13f'
+  }
+  for(let j=0;j<floors;j++){
+   const z=.48+j*2,taper=i===4?1-.15*Math.floor(j/2):i===3?1.18-j*.16:1;
+   m.box(-.6,-.6,z,6.5*taper,5,1.73,wall);
+   m.box(-.6,-.6,z+1.73,6.5*taper+.32,5.27,.27,trim);
+   for(let k=0;k<3;k++){
+    const x=-.6+(k-1)*2.04*taper,r=.75*taper;
+    if(!lod){
+     m.box(x,1.98,z+.14,1.75*taper,.2,1.43,steel);
+     m.box(x,2.14,z+.19,1.8*taper,.4,.12,trim)
+    }
+    m.f(j?lit((j-1)*5+k):steel,.97,[x-r,2.09,z+.28],[x+r,2.09,z+.28],[x+r,2.09,z+1.44],[x-r,2.09,z+1.44])
+   }
+   for(let k=0;k<2;k++){
+    const x=-.6+3.25*taper,y=-1.67+k*2.14;
+    if(!lod)m.box(x+.06,y,z+.14,.15,1.73,1.43,steel);
+    const u=x+.15;
+    m.f(j?lit((j-1)*5+k+3):steel,.81,[u,y-.75,z+.28],[u,y+.75,z+.28],[u,y+.75,z+1.44],[u,y-.75,z+1.44])
+   }
+   if(i===1&&j){
+    m.box(-.6,2.46,z,6.67,1.14,.23,cream);
+    m.box(-.6,2.95,z+.62,6.67,.12,.15,dark);
+    for(const x of [-3.81,2.62])m.box(x,2.95,z+.22,.15,.12,.42,dark);
+    if(!lod)m.box(-2.73,2.79,z+.2,1.68,.45,.6,'77953a')
+   }
+  }
+  if(phase===2)return construction(m,roof,lod);
+  if(i===2)for(const x of [-3.65,-1.6,.4,2.45])m.box(x,2.15,.4,.24,.51,roof+.35,cream);
+  if(i===4)for(const s of [-1,1])for(let k=0;k<3;k++)m.box(-.6+s*(3.12-k*.49),2.22,.43,.2,.41,3.95*(k+1),trim);
+  m.box(-.6,2.73,.31,4.1,1.81,.18,cream);
+  m.box(-.6,3.57,.31,4.6,.55,.1,'ae785a');
+  m.box(-.6,2.17,.49,1.55,.21,1.62,'6aabae');
+  const hue=leased?'178493':canopy;
+  m.box(-.6,2.69,2.01,6.26,1.59,.39,hue);
+  for(const x of [-3.35,2.15])m.box(x,3.2,.39,.21,.18,1.62,dark);
+  if(!lod){
+   if(!i||i===3)for(let k=-3;k<=3;k++)m.box(-.6+k*.9,2.7,2.03,.37,1.6,.4,cream);
+   m.box(-.6,2.28,.49,.09,.1,1.62,cream)
+  }
+  if(leased&&!i){
+   // Musical note on the canopy, road cases stacked at the entrance.
+   m.box(-.6,3.41,1.95,1.8,.3,1.55,hue);
+   m.box(-.6,3.61,2.38,.18,.16,.86,cream);
+   m.box(-.8,3.61,2.19,.6,.16,.36,cream);
+   m.box(-.41,3.61,3.05,.49,.16,.21,cream);
+   m.box(1.04,3.74,.41,1.12,.72,.78,steel);
+   m.box(1.04,3.74,1.2,.85,.63,.41,amber)
+  }else if(leased)guest(m,.74,3.93,red);
+  if(sold){
+   // Moving truck at the curb makes a sale visible without relying on hue.
+   m.box(4.11,-2.59,.53,1.29,1.86,1.5,cream);
+   m.box(4.11,-1.22,.52,1.28,.83,.99,red);
+   m.box(4.11,-1.15,.99,1.3,.77,.43,steel);
+   if(!lod){
+    m.box(4.77,-2.56,1.39,.05,1.81,.21,red);
+    for(const y of [-3.22,-1.2])m.box(4.54,y,.29,.53,.52,.54,steel)
+   }
+  }
+  m.box(3.55,2.31,.3,1.25,1.31,.67,'a55c37');
+  m.leaf(3.55,2.31,.75,.95,2.21,'78a24e',lod?4:7);
+  return rooftop(m,i,roof,leased,lod)
+ }
  // A market cart becomes a timber guesthouse with the original food counter
  // retained at street level. The six themes carry their own roof ornament.
  function courtyard(m,t,theme,stars,lod,level){
@@ -176,7 +357,10 @@ const Frontage=(()=>{
  function build(mesh,t,c,lod,level,tag){
   const m=facade(mesh);
   const [theme,stars,festival,badge,route,tower,site,neighbor=-1]=tag;
-  let h=tower>=0||site>=0?skyline(m,site>=0?site:tower,site>=0,lod):stars&&c===1&&t<3?courtyard(m,t,theme,stars,lod,level):Atlas.build(mesh,t,c,lod,level);
+  const plan=site>=0?site:tower;
+  let h;
+  if(plan>=0)h=c===4&&tag.length===12?development(m,plan,tag,lod):skyline(m,plan,site>=0,lod);
+  else h=stars&&c===1&&t<3?courtyard(m,t,theme,stars,lod,level):Atlas.build(mesh,t,c,lod,level);
   if(c===3&&tag.length>8)h=studio(m,h,tag[8],tag[9],lod);
   if(stars){lodge(m,theme,stars,lod);h=Math.max(4.5,h)}
   if(neighbor>=0){
@@ -222,6 +406,7 @@ const Frontage=(()=>{
    const tag=[theme,stars,+street.festival,+(!i&&street.landmark),i?-1:street.route,i?-1:street.tower,i?-1:street.site];
    if(neighbor!==undefined)tag.push(neighbor);
    if(trade)tag.push(-1,...trade);
+   if(!i&&street.development&&(street.site>=0||street.tower>=0))tag.push(-1,...street.development);
    return tag
   })
  }

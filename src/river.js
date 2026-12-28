@@ -222,6 +222,7 @@ function createRiverside({E,read,show,jump,root,render,save,redraw,tone,toast,ac
    feature('个人净利',sign(v.profit),'实际到账',fmt(v.cash),v.profit<0)+
    ledger([['个人投入',fmt(v.cost)],['持有时间',v.seconds+' 秒'],['另收租金',fmt(v.rent)],['合计现金贡献',sign(v.profit+v.rent)]])+
    (f.badge?brief('金牌中介','已解锁跨城转售','trophy'):tip(f.reason,'wealth'));
+  if(v.buyer>=0)body+=btn('nyStory','顾桐的邀请 · 看楼顶草图','tool');
   show('成交回执',body,btn('shAlbum','交易手记')+mainBtn('shBoard','继续看房'),stay)
  }
  function album(stay){

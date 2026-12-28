@@ -261,3 +261,58 @@
  .biz.city3 .bill{padding-inline:8px}
  .biz.city3 .stat{font-size:13px}
 }
+
+/* Fifth Avenue. Keep the cream paper, pressed buttons and warm gold footer. */
+.biz .nyPost,.biz .nyLot{display:flex;position:relative;align-items:center;gap:4px;isolation:isolate;overflow:hidden;
+ border:1.5px solid #567284;border-radius:17px;color:#253f58;padding:8px 10px 8px 2px;
+ background:radial-gradient(circle at 23% 32%,#ffefb2 0 15%,transparent 15.5%),linear-gradient(#b9dfec,#ffebc4 78%,#e7ab6b 78%)}
+.biz .nyPost:before,.biz .nyLot:before{content:"";position:absolute;z-index:-1;inset:24% 45% 17% 0;background:#8398ab;opacity:.52;
+ clip-path:polygon(0 12%,8% 12%,8% 44%,16% 44%,16% 30%,23% 30%,23% 6%,26% 6%,27% 0,28% 6%,31% 6%,31% 20%,35% 20%,35% 57%,41% 57%,41% 37%,55% 37%,55% 65%,68% 65%,68% 21%,72% 21%,72% 5%,76% 5%,76% 21%,81% 21%,81% 73%,94% 73%,94% 87%,100% 87%,100% 100%,0 100%)}
+.biz .nyPost>div,.biz .nyLot>div{flex:1;min-width:0}
+.biz .nyPost .art,.biz .nyLot .art{width:36%;max-width:136px;height:auto;filter:drop-shadow(0 4px 2px #65452e33)}
+.biz .nyPost .art{width:42%}
+.biz .nyPost>div{padding:6px 0 16px}
+.biz .nyPost small{color:#324c5c}
+.biz .nyPost strong,.biz .nyLot strong{display:block;font-size:17px;line-height:1.35;margin:4px 0}
+.biz .nyPost strong{font-size:20px}
+.biz .nyStrip{background:#fff9e9df;border-radius:9px;padding:6px}
+.biz .nyStrip>div{display:grid;grid-template-columns:repeat(var(--lots),minmax(0,1fr));gap:2px}
+.biz .nyStrip i{height:13px;border:1px solid #435c69;border-radius:2px;box-shadow:inset 0 2px #fff6}
+.biz .nyStrip .buyer{background:#ffd779}
+.biz .nyStrip .team{background:#55b99b}
+.biz .nyStrip .home{background:#bdd8ef}
+.biz .nyStrip small{display:flex;gap:2px;justify-content:space-around;flex-wrap:wrap;margin-top:3px;font-size:11px;color:#4a3b25}
+.biz .nyStrip b{border-bottom:3px solid #ffd779}
+.biz .nyStrip b:nth-child(2){border-color:#55b99b}
+.biz .nyStrip b:last-child{border-color:#bdd8ef}
+.biz .nyTabs,.biz .nyRooms{display:flex;gap:6px}
+.biz .nyTab,.biz .nyRooms b{flex:1;min-width:0;min-height:48px;padding:7px 3px;line-height:1.3;font-size:14px;white-space:normal;overflow-wrap:anywhere}
+.biz .nyTab{flex-direction:column;gap:2px}
+.biz .nyTab[aria-pressed=true]{outline:2px solid #256448;outline-offset:-4px}
+.biz .nyTab small{font-size:12px;line-height:1.26;color:inherit}
+.biz .nyEnd{text-align:right;font-variant-numeric:tabular-nums}
+.biz .nyRooms b{display:grid;place-items:center;border:2px solid #ba9468;border-radius:7px;background:#f1e4c9}
+.biz .nyRooms b.lit{background:#ffda8d;color:#684125}
+.biz .nyKeep{display:flex;align-items:center;justify-content:space-between;gap:3px}
+.biz .nyKeep button,.biz.city4 .count button{min-width:44px;min-height:44px;font-size:13px;padding:5px}
+.biz.city4 .duet strong{font-size:18px;overflow-wrap:anywhere}
+.biz.city4 .foot button{white-space:normal;line-height:1.25;min-width:0}
+.biz.city4 .lineup b,.biz.city4 .stat b{overflow-wrap:anywhere}
+.biz.city4 .stat{font-size:14px}
+.biz.city4 .slip>.tool{width:100%;margin-top:6px}
+@media(max-width:370px),(max-height:655px){
+ .biz .nyLot,.biz .nyPost{padding-right:6px}
+ .biz .nyLot .art{width:29%}
+ .biz .nyPost .art{width:35%}
+ .biz .nyPost strong,.biz .nyLot strong{font-size:15px}
+ .biz .nyKeep>small{font-size:11px;max-width:48px}
+ .biz .nyKeep>button{padding:4px 2px;font-size:12px}
+ .biz .nyTab,.biz.city4 .lineup b,.biz.city4 .stat{font-size:12.5px}
+ .biz .nyTab small{font-size:11.5px}
+ .biz.city4 .duet strong{font-size:16px}
+ .biz.city4 .lineup{gap:4px}
+ .biz.city4 .foot button{font-size:13px;padding:7px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #play:not(.quiet) .nyTab{transition:transform .1s ease-out,background-color .14s ease-out}
+}

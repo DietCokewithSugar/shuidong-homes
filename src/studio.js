@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
 const E=Empire,$=id=>document.getElementById(id), $$=(sel,el=document)=>Array.from(el.querySelectorAll(sel));
-const key='rent_street_14',preview=['#shanghai','#five','#agents','#talents','#skyline','#districts','#tour','#away','#villa'].includes(location.hash)?location.hash:'';
+const key='rent_street_14',preview=['#manhattan','#shanghai','#five','#agents','#talents','#skyline','#districts','#tour','#away','#villa'].includes(location.hash)?location.hash:'';
 const fresh=()=>E.start(new Uint32Array(crypto.getRandomValues(new Uint32Array(1)))[0]);
 let returnTab='houses',tab='houses',mode=1,page='',arg=0,plan=[],s,saveOK=true,prevKey='',mapKey='',held=null,ignore=0,timer,noticeTimer,sfx;
 const fmt=(v,up=false)=>{
@@ -20,8 +20,9 @@ const carried=(c,t)=>c===0&&t<=E.maxType(s,0)&&s.kept.find(k=>k.t===t);
 const art=(t,c=city(),kind='h')=>'<canvas aria-hidden="true" class="art" data-art="'+[kind,t,c].join(':')+'"></canvas>';
 function models(el){
  for(const a of $$('canvas[data-art]',el)){
-  const [k,t,c,theme,stars,tower]=a.dataset.art.split(':');
-  const tag=k==='s'?[0,0,0,0,-1,-1,-1,-1,+theme,+stars]:k==='v'?[+theme,+stars,0,0,-1,+tower,-1]:null;
+  const [k,t,c,theme,stars,tower,n,share]=a.dataset.art.split(':');
+  const i=+theme,phase=+stars,q=+tower;
+  const tag=k==='n'?[0,0,0,0,-1,phase===3?i:-1,phase===3?-1:i,-1,phase,q,+n,+share]:k==='s'?[0,0,0,0,-1,-1,-1,-1,+theme,+stars]:k==='v'?[+theme,+stars,0,0,-1,+tower,-1]:null;
   const src=k==='a'?Atlas.broker(+t):Atlas.house(+t,+c,s.offices[c]?.h[t]?.lv||0,tag);
   const size=Math.min(src.width,Math.max(140,Math.ceil(a.clientWidth*2)));
   a.width=a.height=size;const ctx=a.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage(src,0,0,size,size)
@@ -52,9 +53,14 @@ function save(state=s){
  catch{if(saveOK)toast('存档空间不足');saveOK=false;return false}
 }
 const B=E.business;
-const desk=createDesk({state:()=>s,trial:()=>preview==='#five'||preview==='#shanghai',page:()=>page,panel,redraw,save,toast,tone,act,priceBtn,ico,fmt,money,price,tick,span,track,stat,art,quiet});
+const desk=createDesk({state:()=>s,trial:()=>['#five','#shanghai','#manhattan'].includes(preview),fast:()=>preview==='#manhattan',page:()=>page,panel,redraw,save,toast,tone,act,priceBtn,ico,fmt,money,price,tick,span,track,stat,art,quiet});
 function sample(){
  const a=E.start(921451);
+ if(preview==='#manhattan'){
+  E.buy(a,0,0,3);a.money=a.earned=1e13;
+  for(let c=1;c<=4;c++){a.time=c*1200;a.offices[c-1].earned=1e13;E.open(a,c)}
+  a.city=4;a.money=6e10;return a
+ }
  if(preview==='#shanghai'){
   E.buy(a,0,0,3);a.money=a.earned=1e10;
   for(let c=1;c<=3;c++){
@@ -166,7 +172,7 @@ function goal(){
    fix?'租金 '+gain(guide.gain):guide.target===5?guide.done+' / 5 套':price(cost)+' · '+gain(guide.gain);
   return ['rentStep',guide.title,value,missing>0?s.money:guide.done,missing>0?cost:guide.target,'house:'+guide.t,fix?'hammer':'home']
  }
- const mission=preview==='#shanghai'?desk.cityGoal(s,here):null;
+ const mission=preview==='#shanghai'||preview==='#manhattan'?desk.cityGoal(s,here):null;
  if(mission&&tab==='houses')return mission;
  if(!E.agentOpen(s,here))return ['hire','买房解锁中介',units+' / '+needed+' 套',units,needed,'tab:houses','home'];
  if(!o.team.length&&units<12)return ['hire','雇中介自动买房',price(E.hireCost(s,here)),s.money,E.hireCost(s,here),'tab:agents','agents'];
@@ -373,7 +379,7 @@ function redraw(scroll=false){
  list.scrollTop=old;models(list);prevKey=signature();paintMap();refresh()
 }
 function signature(){
- return [s.city===3||tab==='cities'?B.exchange.stamp(s):'',s.city<2?B.local.stamp(s):'',B.estate(s,s.city)?.innStart!=null?B.lodge.clock(s,s.city).m:s.business?B.month(s):0,...(s.business?s.offices.map((_,c)=>B.level(s,c)):[]),tab,s.city,E.maxType(s,city()),E.owned(s),E.award(s),nextCity(),s.earned>=1000,E.opening(s)?.ready,!!showTree(),...s.offices.map(o=>o.team.join('')+':'+o.h.map(h=>h?.lv).join(','))].join('|')
+ return [s.city===4?B.tower.stamp(s):'',s.city===3||tab==='cities'?B.exchange.stamp(s):'',s.city<2?B.local.stamp(s):'',B.estate(s,s.city)?.innStart!=null?B.lodge.clock(s,s.city).m:s.business?B.month(s):0,...(s.business?s.offices.map((_,c)=>B.level(s,c)):[]),tab,s.city,E.maxType(s,city()),E.owned(s),E.award(s),nextCity(),s.earned>=1000,E.opening(s)?.ready,!!showTree(),...s.offices.map(o=>o.team.join('')+':'+o.h.map(h=>h?.lv).join(','))].join('|')
 }
 function refresh(){
  header();goalBar();affordable();walk?.refresh();
@@ -499,6 +505,8 @@ function confirm(){
  const k=E.retain(s,plan);
  panel('confirm','开一家新公司？','<div class="reward">'+ico('talents',64)+'<strong>+'+E.award(s)+' 天赋点</strong><b>开局 '+price(E.initial(plan))+' · 永久租金 +'+Math.round(53*Math.sqrt(s.runs+1))+'%</b></div>'+
  '<p><b>保留</b>　图鉴、历史纪录、天赋点、城市等级、毕业能力和赠礼</p><p><b>清空</b>　现金、公司、房产、装修、中介、在营项目、订单、介绍租约、购房券和共建路线</p>'+
+ (B.estate(s,4)?.project?stat('曼哈顿 · 在建投入将清空',money(B.estate(s,4).project.cost)):'')+
+ (B.estate(s,4)?.blocks?stat('本轮产权与首租将清空',E.sum(B.estate(s,4).stock)+' 套 · 留影保留'):'')+
  (s.seen.includes('riverPhoto')?'<p>顾桐的相片会保留到下一轮。</p>':'')+
  B.exchange.live(s).map(a=>stat(B.exchange.homes[a.i]+(a.agency?' · 代售':' · 自购'),money((a.agency?0:a.price+a.repair)+a.renovation)+' 投入将清空')+ (a.ask||a.rented?'<small>未签报价及暂租也会清空。</small>':'')).join('')+
  (k.length?'<p>珍藏 '+k.map(a=>nameOf(a.t,a.c)).join('、')+'，惠州解锁同档房产后获得分红。</p>':'')+
@@ -510,7 +518,7 @@ function confirm(){
 function settings(){
  panel('settings','设置',stat('动态特效',act('quiet',s.quiet?'已关闭':'已开启',s.quiet?'plain':'green'))+stat('音效',act('sound',s.sound?'已开启':'已关闭',s.sound?'green':'plain'))+
 
-  '<small>收租街 · 滨江交易版　·　'+(preview?'临时体验':saveOK?'本机自动存档':'存档不可用')+'</small>',
+  '<small>收租街 · 第五大道 v0.24　·　'+(preview?'临时体验':saveOK?'本机自动存档':'存档不可用')+'</small>',
   act('close','继续经营','green'))
 }
 function ledger(){
@@ -534,7 +542,10 @@ function away(){
  for(const a of B.exchange.live(s)){
   if(a.ask||a.until)inns+=stat('上海 · '+B.exchange.homes[a.i],a.rented?'过渡出租中':B.exchange.waiting(s,a)?'等答复':a.ask?'买家已答复，尚未成交':'短租结束 · 已计入租金')
  }
- panel('away','欢迎回来','<div class="reward">'+ico('gift',80)+'<b>离开 '+span(g.away)+'</b><strong>+'+exact(g.amount)+'</strong></div>'+stat('离线收租',exact(g.gross))+(g.cost>.01?stat('托管支出',exact(g.cost)):'')+(g.orders?stat('中介新买',g.orders+' 套'):'')+(g.away>g.seconds?stat('计入时长',span(g.seconds)):'')+(g.localGain?stat('已含介绍租约差额',(g.localGain<0?'−':'+')+moneyPrecise(Math.abs(g.localGain))):'')+(inns?'<h3>民宿已计入 · 当前定价</h3>'+inns:''),
+ const ny=B.estate(s,4);
+ if(ny?.project?.end<=s.time)inns+=stat('第五大道 · 已竣工','等你确认交楼');
+ if(g.towerGain)inns+=stat('已含首租加价',moneyPrecise(g.towerGain)+(ny?.blocks?.rentals.length?' · 履约中':' · 已转长租'));
+ panel('away','欢迎回来','<div class="reward">'+ico('gift',80)+'<b>离开 '+span(g.away)+'</b><strong>+'+exact(g.amount)+'</strong></div>'+stat('离线收租',exact(g.gross))+(g.cost>.01?stat('托管支出',exact(g.cost)):'')+(g.orders?stat('中介新买',g.orders+' 套'):'')+(g.away>g.seconds?stat('计入时长',span(g.seconds)):'')+(g.localGain?stat('已含介绍租约差额',(g.localGain<0?'−':'+')+moneyPrecise(Math.abs(g.localGain))):'')+(inns?'<h3>经营动态 · 收益已计入</h3>'+inns:''),
  act('take',g.amount?'领取 '+money(g.amount):'收下报告','gold'))
 }
 function action(cmd,shown){
@@ -724,7 +735,7 @@ function boot(){
  },Rewards.play);
  matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',effects);
  E.settle(s,Date.now());effects();save();
- if(preview==='#five'||preview==='#shanghai')$('demo').textContent='普通档';
+ if(['#five','#shanghai','#manhattan'].includes(preview))$('demo').textContent='普通档';
  if(preview==='#agents')tab='agents';
  if(preview==='#talents')tab='talents';
  redraw(true);
@@ -736,7 +747,7 @@ function boot(){
  $('walkIn').innerHTML=token('album',20)+'逛老街';
  $('walkIn').onclick=()=>{if(!page&&!preview&&!city())walk.open()};
  if(!preview&&!city()&&location.hash==='#walk')walk.open();
- if(s.gift)away();else if(preview==='#five'||preview==='#shanghai')desk.open();else if(preview==='#talents')openTree();else if(preview==='#villa'){s.money=2e8;s.myth=219;purchase(6,1,false)}
+ if(s.gift)away();else if(['#five','#shanghai','#manhattan'].includes(preview))desk.open();else if(preview==='#talents')openTree();else if(preview==='#villa'){s.money=2e8;s.myth=219;purchase(6,1,false)}
  document.addEventListener('visibilitychange',()=>{
   stop();if(document.hidden)save();else sync();paintMap(true)
  });
