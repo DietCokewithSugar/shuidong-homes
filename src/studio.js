@@ -107,9 +107,9 @@ function load(){
  catch{if(raw){try{localStorage.setItem(key+'_five_recover',raw)}catch{}toast('原档异常，已切换到新进度')}else saveOK=false}
  return fresh()
 }
-let mapEvent=null,mapSlot=-1;
+let mapEvent=null,mapSlot=-1,walk=null;
 function paintMap(force=false){
- const c=city(),h=office().h,paused=!!page||document.hidden;
+ const c=city(),h=office().h,paused=!!page||document.hidden||!!walk?.active();
  const levels=E.names.map((_,i)=>h[i]?.lv||0);
  const street=B.street(s,c);
  const key=[c,E.count(s,c),paused,quiet(),E.rate(s),...levels,JSON.stringify(street)].join(':');
@@ -126,6 +126,7 @@ function header(){
  $('rate').parentElement.setAttribute('aria-label','每秒租金 '+tick(r));
  $('mapTools').lastElementChild.hidden=!s.gift;
  $('demo').hidden=!preview;
+ $('walkIn').hidden=c!==0||!!preview;
  const ready=desk.ready(s,c),id=[c,ready,B.level(s,c)].join('/');
  if($('location').dataset.key!==id){
   $('location').dataset.key=id;
@@ -362,7 +363,7 @@ function signature(){
  return [s.city===3||tab==='cities'?B.exchange.stamp(s):'',s.city<2?B.local.stamp(s):'',B.estate(s,s.city)?.innStart!=null?B.lodge.clock(s,s.city).m:s.business?B.month(s):0,...(s.business?s.offices.map((_,c)=>B.level(s,c)):[]),tab,s.city,E.maxType(s,city()),E.owned(s),E.award(s),nextCity(),s.earned>=1000,E.opening(s)?.ready,!!showTree(),...s.offices.map(o=>o.team.join('')+':'+o.h.map(h=>h?.lv).join(','))].join('|')
 }
 function refresh(){
- header();goalBar();affordable();
+ header();goalBar();affordable();walk?.refresh();
  const o=office(),c=city();
  const gate=E.opening(s);
  if(gate&&!gate.ready){
@@ -382,6 +383,7 @@ function refresh(){
 }
 function panel(name,title,body,foot='',wide=''){
  if(name!==page)Rewards.clear();
+ if(walk?.active())$('riverwalk').inert=true;
  page=name;const d=$('dialog');d.className=wide;
  d.innerHTML='<div class="title"><h1 id="title">'+title+'</h1>'+act('close',ico('close',23),'round',false,'aria-label="关闭"')+'</div><div class="content">'+body+'</div>'+(foot?'<div class="foot">'+foot+'</div>':'');
  $('veil').hidden=false;$('play').inert=true;$('wallet').inert=true;
@@ -389,7 +391,7 @@ function panel(name,title,body,foot='',wide=''){
 }
 function close(){
  if(page)Rewards.clear();
- page='';$('veil').hidden=true;$('dialog').replaceChildren();$('play').inert=false;$('wallet').inert=false;paintMap()
+ page='';$('veil').hidden=true;$('dialog').replaceChildren();$('play').inert=!!walk?.active();$('wallet').inert=!!walk?.active();$('riverwalk').inert=false;paintMap()
 }
 function card(a,large=false){
  return '<div class="relic q'+a.q+'">'+art(a.t,a.c)+'<div class="labels"><b>'+E.qual[a.q]+' · '+nameOf(a.t,a.c)+'</b><strong>×'+a.power+'</strong></div><div class="tags">'+a.traits.map(([id,v],i)=>'<span style="--i:'+i+'">'+ico('spark',18)+E.amenities[a.c][id]+' +'+v+'%</span>').join('')+'</div></div>'
@@ -524,6 +526,7 @@ function action(cmd,shown){
  const prior=desk.revision();
  if(sync())return;
  if(k==='biz'){
+  if(walk?.active())walk.leave();
   if(x==='map'||x==='more'){
    close();setFolded(x==='map',false);tab='houses';redraw(true);return
   }
@@ -709,6 +712,14 @@ function boot(){
  if(preview==='#agents')tab='agents';
  if(preview==='#talents')tab='talents';
  redraw(true);
+ walk=makeWalk({root:$('riverwalk'),s:()=>s,E,quiet,tone,toast,price,tick,money,modal:()=>!!page,
+  storeKey:key+'_walk_1',change:on=>{
+   $('play').inert=$('wallet').inert=on;Rewards.clear();paintMap(true);
+   if(!on)redraw()
+  },buy:quote=>action('buy:0:1',quote),deal:()=>inspectLot(0,-1)});
+ $('walkIn').innerHTML=token('album',24)+'逛老街';
+ $('walkIn').onclick=()=>{if(!page&&!preview&&!city())walk.open()};
+ if(!preview&&!city()&&(location.hash==='#walk'||!location.hash&&document.body.hasAttribute('data-riverwalk')))walk.open();
  if(s.gift)away();else if(preview==='#five'||preview==='#shanghai')desk.open();else if(preview==='#talents')openTree();else if(preview==='#villa'){s.money=2e8;s.myth=219;purchase(6,1,false)}
  document.addEventListener('visibilitychange',()=>{
   stop();if(document.hidden)save();else sync();paintMap(true)

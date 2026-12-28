@@ -1,0 +1,58 @@
+<!doctype html><meta charset="utf-8">
+<title>水东街漫游布局检查</title>
+<style>body{margin:0;background:#c6dccf}main{display:flex;align-items:start;gap:3px;flex-wrap:wrap}iframe{border:none}button{padding:8px;margin:2px}header{position:sticky;top:0;background:#fff;z-index:4}</style>
+<header><button id="run">检查漫游</button><button id="album">图鉴</button><button id="night">灯会</button><button id="map">全景</button><button id="sun">早市</button><span id="out">准备中</span></header>
+<main></main>
+<script>
+const frames=[390,360,320].map((w,i)=>{
+ const el=document.createElement('iframe'),wide=location.search==='?wide',h=[844,640,568][i];
+ el.width=wide?h:w;el.height=wide?w:h;
+ el.src='street-test.html?walk'+el.width+'#walk';document.querySelector('main').append(el);return el
+});
+const list=fun=>frames.forEach(el=>fun(el.contentDocument,el)),press=(doc,key)=>{
+ const b=doc.querySelector('[data-w="'+key+'"]');if(!b)throw Error('missing '+key);b.click()
+};
+onload=()=>out.textContent='准备好';
+album.onclick=()=>list(d=>press(d,'album'));map.onclick=()=>list(d=>press(d,'map'));
+night.onclick=()=>list(d=>{press(d,'clock');press(d,'time:11')});
+sun.onclick=()=>list(d=>{press(d,'clock');press(d,'time:0')});
+run.onclick=async()=>{
+ const errors=new Set();let count=0;
+ for(const f of frames){
+  const doc=f.contentDocument,w=+f.width,h=+f.height;
+  function check(scene){
+   count++;const r=doc.getElementById('riverwalk'),dialog=r.querySelector('.w-overlay:not([hidden])');
+   if(r.hidden)throw Error('unexpected exit');
+   for(const el of (dialog||r).querySelectorAll('button,.w-quest,.w-nav,.w-title,.w-scroll,.w-head')){
+    const b=el.getBoundingClientRect();
+    if(!b.width||!b.height)continue;
+    if(Math.min(b.left,b.top)<-1||b.right>w+1||b.bottom>h+1){
+     if(!el.closest('.w-scroll')||b.left<0||b.right>w+1)errors.add(w+' '+scene+' overflow '+(el.dataset.w||el.className))
+    }
+    if(el.tagName==='BUTTON'&&(b.width<43.8||b.height<43.8||el.scrollWidth>el.clientWidth+2))
+     errors.add(w+' '+scene+' target '+el.dataset.w+' '+[b.width,b.height].join('/'))
+   }
+   if(dialog&&dialog.querySelector('.w-scroll').offsetHeight<43)errors.add(w+' too short '+scene)
+  }
+  try{
+   const p=k=>press(doc,k);
+   check('start');
+   if(doc.querySelector('[data-w=buy]'))p('buy');
+   if(!doc.querySelector('[data-w=home]'))throw Error('purchase failed');
+   p('clock');check('forecast');p('time:0');check('sunrise');p('photo:0');check('shoot');p('shoot');check('receipt');
+   if(!doc.querySelector('.w-photo'))throw Error('snapshot failed');
+   p('floor:0');check('shop');p('floor:1');check('suite');p('floor:2');check('roof');p('floors');check('floors');
+   p('tab:1');check('tenants');p('info:3');check('invite');p('go:3');p('shoot');p('invite:3');check('roommate');p('street');check('rain');
+   p('album');check('album');p('tab:0');p('info:0');check('picture');p('close');p('map');check('map');
+   p('clock');p('time:11');check('lanterns');p('photo:11');p('shoot');check('dragon');p('close');
+   p('manage');if(doc.getElementById('walkIn').hidden)throw Error('no return button');
+   doc.getElementById('walkIn').click();check('restored');
+   if(!doc.querySelector('[data-w=album]').textContent.includes('3/12'))throw Error('save');
+   p('clock');p('time:0');
+  }catch(e){errors.add(w+' '+String(e))}
+  out.textContent='已检查 '+count;
+  await new Promise(resolve=>requestAnimationFrame(resolve))
+ }
+ out.textContent=(errors.size?'失败 '+[...errors].join(' • '):'通过')+' 共 '+count+' 个界面'
+}
+</script>

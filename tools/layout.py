@@ -20,3 +20,4 @@ if 'rent_street_14' in street:
 (out / 'street-test.html').write_text(street, encoding='utf8')
 (out / 'qa.html').write_bytes((root / 'tests/studio.html').read_bytes())
 print('Serve work/qa locally and open qa.html and qa.html?wide.')
+(out / 'walk.html').write_bytes((root / 'tests/walk.html').read_bytes())
