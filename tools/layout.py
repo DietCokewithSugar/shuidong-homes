@@ -8,7 +8,7 @@ root = Path(__file__).resolve().parents[1]
 out = root / 'work/qa'
 run([sys.executable, 'build.py', '--web', str(out)], cwd=root, check=True)
 street = (out / 'index.html').read_text('utf8')
-save = "const key='rent_street_14';"
+save = "const key='rent_street_live_30';"
 start = 'boot()\n})();'
 if street.count(save) != 1 or street.count(start) != 1:
     raise RuntimeError('Check the save key and startup hooks before building the test harness.')
@@ -26,7 +26,7 @@ street = street.replace(avenue, """return {init,update,pick,adjust,
     }}""")
 bench = (root / 'tests/studio-bench.js').read_text('utf8')
 street = street.replace(start, 'boot();\n' + bench + '\n})();')
-if 'rent_street_14' in street:
+if 'rent_street_live_30' in street:
     raise RuntimeError('The test harness must not access production saves.')
 (out / 'street-test.html').write_text(street, encoding='utf8')
 (out / 'qa.html').write_bytes((root / 'tests/studio.html').read_bytes())

@@ -1,20 +1,13 @@
 const test=require('node:test'),a=require('node:assert/strict');
 const E=require('../src/empire.js');
 // Synthetic v0.29.0 balances and contracts from seed 19. No player data.
-function sixCities(){
- const s=E.start(19,0);E.buy(s,0,0,3);s.money=s.earned=1e14;
- for(let c=1;c<=5;c++){
-  s.time+=1801;s.offices[c-1].earned=1e14;a.ok(E.open(s,c));s.offices[c].earned=1e14
- }
- for(let c=0;c<=4;c++){E.buy(s,c,0,10);E.buy(s,c,1,3)}
- return s
-}
+const {fill,clearRun,sixCities}=require('./fill.cjs');
 function old(){
  const s=Object.assign(sixCities(),structuredClone(require('./legacy.json')));
  a.ok(E.valid(s));return s
 }
 test('新档从惠州到马尔代夫都不创建旧业务，传承后也不创建',()=>{
- const s=sixCities();a.equal(s.business,undefined);a.equal(E.retire(s),0);
+ const s=E.start(19,0);s.frontier=5;clearRun(s);a.equal(s.business,undefined);a.equal(E.retire(s),0);
  a.ok(E.valid(s));const next=E.rebirth(s,[1,1,1,0,0]);a.ok(E.valid(next));a.equal(next.business,undefined)
 });
 test('旧档按原合同结算，退款只入账一次，交付库存保留',()=>{
@@ -39,7 +32,7 @@ test('金印不改旧租价，在线到期交楼，重开不重复交付',()=>{
  E.advance(s,59);a.equal(E.portfolio(s,4).developed,0);E.advance(s,1);
  a.equal(E.portfolio(s,4).developed,10);a.equal(d[0].locals.closed,1);
  E.advance(s,60);a.equal(d[2].jobs.length,0);a.equal(E.portfolio(s,4).developed,10);
- a.ok(E.valid(s));const t=E.rebirth(s,[1,1,1,0,0]);a.ok(E.valid(t));
+ a.ok(E.valid(s));fill(s);const t=E.rebirth(s,[1,1,1,0,0]);a.ok(E.valid(t));
  a.equal(E.portfolio(t,4).developed,0);a.equal(E.retire(t),0)
 });
 test('早期民宿只迁移一次，不重复扣款',()=>{

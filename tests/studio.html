@@ -47,7 +47,7 @@ async function run(){
    const test=(value,what)=>{if(!value)throw Error(what)};
    const fold=()=>{el('fold').click();check('fold')};
    w.scenario('inherit');check('carried');
-   test(el('list').querySelector('.inherited')?.textContent.includes('传承 1 套')&&!el('list').textContent.includes('珍藏'),'label on home');
+   test(el('list').querySelector('.inherited')?.textContent.includes('重生 1 套')&&!el('list').textContent.includes('珍藏'),'label on home');
    click('house:1');test(el('dialog').querySelector('.carried')?.textContent.includes('本轮买入 1 套'),'carried rent');click('close');
    click('ledger');test(!el('dialog').querySelector('[data-act="settings"]'),'single settings');click('close');
    const gear=el('mapTools').firstElementChild.getBoundingClientRect(),wallet=el('wallet').getBoundingClientRect();
@@ -61,7 +61,8 @@ async function run(){
    lensTest();
    el('zoomIn').click();check('zoom in');test(el('zoomHome').textContent==='125%','zoom in');
    el('zoomHome').click();test(el('zoomHome').textContent==='100%','refit');
-   el('zoomOut').click();check('zoom out');test(el('zoomOut').disabled&&el('zoomHome').textContent==='75%','zoom out');
+   el('zoomOut').click();check('zoom out');test(!el('zoomOut').disabled&&el('zoomHome').textContent==='75%','zoom out');
+   el('zoomOut').click();test(el('zoomOut').disabled&&el('zoomHome').textContent==='50%','wide view');
    el('zoomHome').click();
    fold();lensTest();test(el('fold').getAttribute('aria-expanded')==='false'&&!el('list').offsetHeight,'fold start');fold();
    const gesture=(id,dy,dx=0)=>{
@@ -108,7 +109,7 @@ async function run(){
    test(s.offices[0].h[0].n===3,'buy');
    s.money=6e6;s.earned=3e6;s.time=650;
    click('cities');
-   test(el('dialog').querySelector('[data-clock]').textContent.includes('还需在线')&&el('dialog').querySelector('[data-wait]').textContent.includes('惠州收租')&&!el('dialog').querySelector('[data-act="open:1"]'),'gate');
+   test(!el('dialog').querySelector('[data-clock]')&&el('dialog').querySelector('[data-wait]').textContent.includes('惠州已买 1 / 10 种')&&!el('dialog').querySelector('[data-act="open:1"]'),'gate');
    click('close');s.earned=6e6;s.time=1850;
    click('tab:agents');click('hire');click('share:30');
    test(s.offices[0].budget===30,'budget');
@@ -125,12 +126,15 @@ async function run(){
    one.click();test(s.lifetime===beforeCount&&s.money>=beforeSwitch&&plate().dataset.act==='buy:0:1','quote only');
    s.money=cash;click('qty:5');click('buy:0:5');
    tap();click('renovate:0');test(s.offices[0].h[0].lv===1,'level');
-   test(el('goalTitle').textContent==='成都分公司','city goal');
-   fold();el('mission').click();check('cities shortcut');click('open:1');
-   test(el('veil').hidden&&el('mission').dataset.kind!=='venture'&&el('list').querySelector('[data-act="buy:0:1"]'),'new branch opens on rentals');
-   test(!doc.querySelector('[data-act^="biz:"]'),'no business entry');test(s.city===1&&el('list').offsetHeight,'city');test(s.offices[1].h[0].n===1&&el('list').querySelectorAll('.homeRow').length===1,'city starter');
+   const replay=w.scenario('revisit');
+   test(el('goalTitle').textContent==='前往成都','city goal');
+   fold();el('mission').click();check('cities shortcut');
+   test(el('veil').hidden&&el('list').querySelector('[data-act="buy:0:1"]'),'new branch opens on rentals');
+   test(!doc.querySelector('[data-act^="biz:"]'),'no business entry');test(replay.city===1&&el('list').offsetHeight,'city');
+   test(!replay.offices[1].h.length&&el('list').querySelectorAll('.homeRow').length===1,'no gifted house');
    test(el('tabs').children.length===5&&el('tabs').querySelector('[data-act="tab:agents"].gated'),'local hire lock');
-   s.offices[1].earned=8e4;s.stamp=Date.now();
+   click('buy:0:1');test(replay.offices[1].h[0].n===1,'local purchase');
+   replay.offices[1].earned=8e4;replay.stamp=Date.now();
    click('house:0');click('close');test(el('list').querySelectorAll('.homeRow').length>=2,'local tier');
    click('tab:cities');click('visit:0');
    click('tab:album');click('odds');click('close');click('settings');test(!el('dialog').querySelector('a')&&!el('dialog').textContent.includes('玩家旅程'),'no dev guide');click('close');
@@ -145,7 +149,7 @@ async function run(){
    test(late.money>beforeFold,'folded income');
    fold();test(el('list').scrollTop===scroll&&el('tabs').offsetHeight,'restore scroll');click('qty:10');click('house:9');click('close');
    for(const key of ['agents','album','cities','talents'])click('tab:'+key);
-   fold();el('mission').click();check('talent shortcut');test(el('tabs').offsetHeight&&el('tabs').querySelector('[data-act="tab:talents"]').getAttribute('aria-pressed')==='true','restore nav');
+   fold();el('mission').click();check('latest city shortcut');test(late.city===5&&el('tabs').offsetHeight&&el('tabs').querySelector('[data-act="tab:houses"]').getAttribute('aria-pressed')==='true','restore nav');
    const district=w.scenario('districts');
    for(let i=1;i<6;i++){
     click('cities');click('visit:'+i);

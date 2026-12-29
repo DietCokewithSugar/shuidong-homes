@@ -9,21 +9,32 @@ const Empire=(()=>{
   ['椰影客栈','沙滩小屋','栈桥水屋','蜜月套房','滑梯别墅','无边泳池','珊瑚树屋','鲸尾酒店','环礁度假村','星海水宫']
  ];
  const names=catalog[0],label=(c,t)=>catalog[c][t];
- const rent=[1,8,60,450,3500,22000,150000,1000000,7000000,50000000];
- const unlock=[0,115,1950,29000,380000,4700000,55000000,650000000,7400000000,83000000000];
- const prices=[32,425,5200,56000,620000,6100000,57000000,515000000,4680000000,42500000000];
+ // Separate legacy tables keep the current run of an old save intact.
+ const oldRent=[1,8,60,450,3500,22000,150000,1000000,7000000,50000000];
+ const oldUnlock=[0,115,1950,29000,380000,4700000,55000000,650000000,7400000000,83000000000];
+ const oldPrices=[32,425,5200,56000,620000,6100000,57000000,515000000,4680000000,42500000000];
+ const rent=[1,8,60,360,2100,12000,68000,385000,2200000,12500000];
+ const prices=[32,425,3840,25920,168000,1056000,6528000,40040000,246400000,1500000000];
+ const unlock=prices.map((n,t)=>Math.ceil(n*[0,115/425,0.45,0.62,.85,1,1.25,1.45,1.65,1.85][t]));
  const cities=['惠州','成都','北京','上海','曼哈顿','马尔代夫'],streets=['水东街','玉林路','五道营','滨江大道','第五大道','珊瑚湾'];
- const fees=[0,1500000,75000000,3400000000,150000000000,6000000000000],starts=cities.map(()=>0);
  const ranks=['实习生','初级经纪人','中级经纪人','高级经纪人','门店经理','区域总监','副总裁','总裁'];
  const pay=[220,850,3800,19000,137000,1600000,21000000,240000000];
  const periods=[360,300,250,210,180,150,120,90],agentNeed=[3,8,10,12,15,18];
- // Branches have their own price scale and a closer spread between local tiers.
+ // Legacy local tables are used only until the next voluntary restart.
  const scales=[1,420,21000,950000,42000000,1680000000];
  const localRent=[1,3,9,27,81,243,729,2200,6600,20000];
  const localPrice=[32,130,510,1900,7200,26000,94000,330000,1200000,4250000];
  const localSteps=[0,180,950,4200,18000,73000,280000,1100000,4500000,17000000];
- const basePrice=(c,t)=>c?scales[c]*localPrice[t]:prices[t];
- const baseRent=(c,t)=>c?scales[c]*localRent[t]*(1+c*.14):rent[t];
+ const basePrice=(c,t)=>c?scales[c]*localPrice[t]:oldPrices[t];
+ const baseRent=(c,t)=>c?scales[c]*localRent[t]*(1+c*.14):oldRent[t];
+ const classic=s=>s.frontier===undefined||s.classic;
+ const frontier=s=>s.frontier??s.offices.length-1;
+ // City changes currency scale only. Replay discounts apply to completed cities.
+ const scale=c=>16**c;
+ const replayPrice=.37;
+ const replay=(s,c)=>c<frontier(s)?replayPrice:1;
+ const costBase=(s,c,t)=>classic(s)?basePrice(c,t):prices[t]*scale(c)*replay(s,c);
+ const rentBase=(s,c,t)=>classic(s)?baseRent(c,t):rent[t]*scale(c);
  const qual=['普通','优质','稀有','典藏','传世'],mult=[1,1.28,1.85,3.25,6];
  const tags=['朝南','大露台','双地铁','河景','落地窗','空中花园','步行商圈','私人泳池','日落海景','顶层阁楼','古树庭院','云端餐厅'];
  const amenities=[tags,
@@ -36,10 +47,10 @@ const Empire=(()=>{
   ['财富','wealth',['租金\n+35%','开局资金\n×8','翻新增收\n+25%','租金再加\n75%']],
   ['猎房','hunt',['找房省\n20%','稀有率\n提高','稀有保底\n18 套','找房再省\n25%']],
   ['管理','manage',['中介找房\n加速','每城岗位\n+1','达标送\n经纪人','再加速\n岗位 +2']],
-  ['科技','tech',['自动\n翻新','自动\n招聘','自动\n晋升','自动开\n分公司']],
-  ['收藏','collect',['传承带入\n1 套','稀有以上\n租金+40%','带入增至\n3 套','带入租金\n翻倍']]
+  ['科技','tech',['自动\n翻新','自动\n招聘','自动\n晋升','自动\n精装']],
+  ['收藏','collect',['重生带入\n1 套','稀有以上\n租金+40%','带入增至\n3 套','带入租金\n翻倍']]
  ];
- const autoLabels=['翻新','招聘','晋升','开分公司'];
+ const autoLabels=['翻新','招聘','晋升','精装'];
  const zeros=n=>Array(n).fill(0),sum=a=>a.reduce((n,v)=>n+v,0);
  const office=(opened=0)=>({opened,earned:0,h:[],team:[],level:0,budget:30,credit:0,target:-1,cycles:[],on:true});
  const count=(s,c)=>s.offices[c]?.h.reduce((n,h)=>n+(h?.n||0),0)||0;
@@ -49,9 +60,9 @@ const Empire=(()=>{
  const random=s=>{let x=s.seed;x^=x<<13;x^=x>>>17;x^=x<<5;s.seed=x>>>0;return s.seed/4294967296};
  const costFactor=s=>(s.skills[1]>=1?.8:1)*(s.skills[1]>=4?.75:1);
  const levelFactor=(s,h)=>1+(h?.lv||0)*(s.skills[0]>=3?.75:.5)+(h?.finish||0)*.25;
- const steps=scales.map((scale,c)=>c?localSteps.map((v,i)=>Math.ceil(v*scale*(1+.04*i*i)*(1+(c-1)*.08*i))):unlock);
+ const steps=scales.map((scale,c)=>c?localSteps.map((v,i)=>Math.ceil(v*scale*(1+.04*i*i)*(1+(c-1)*.08*i))):oldUnlock);
  // v0.16 used smaller local milestones. Convert positions within each tier once.
- const priorSteps=scales.map((_,c)=>unlock.map((n,t)=>!c||!t?n:Math.ceil(Math.max(n*[1,.08,.012,.002,.0003,.00005][c],(1+1.5*c+.8*c*c)*3**t))));
+ const priorSteps=scales.map((_,c)=>oldUnlock.map((n,t)=>!c||!t?n:Math.ceil(Math.max(n*[1,.08,.012,.002,.0003,.00005][c],(1+1.5*c+.8*c*c)*3**t))));
  function tier(earned,levels){
   let t=levels.length-1;
   while(t>0&&earned<levels[t])t--;
@@ -62,7 +73,7 @@ const Empire=(()=>{
   const o=s.offices[c];if(!o)return 0;
   if(!c)return o.earned??s.earned;
   if(s.version===17)return o.earned;
-  const prev=o.earned===undefined?unlock:priorSteps[c],amount=o.earned??s.earned;
+  const prev=o.earned===undefined?oldUnlock:priorSteps[c],amount=o.earned??s.earned;
   const t=tier(amount,prev),levels=steps[c];
   if(t===prev.length-1)return Math.max(amount,levels[t]);
   return levels[t]+(levels[t+1]-levels[t])*(amount-prev[t])/(prev[t+1]-prev[t])
@@ -75,6 +86,10 @@ const Empire=(()=>{
  }
  function migrate(s){
   if(s.business?.v===1)B.migrate(s);
+  if(s.frontier===undefined){
+   s.frontier=s.offices.length-1;s.classic=true;s.mapSeed=s.seed;
+   s.auto[3]=false
+  }
   if(s.version===17)return s;
   const pages=[];
   for(const card of s.album)remember(pages,card);
@@ -86,22 +101,25 @@ const Empire=(()=>{
   s.album=pages;s.version=17;
   return s
  }
- function maxType(s,c=0){return tier(localEarned(s,c),steps[c])}
+ const milestones=cities.map((_,c)=>[replayPrice,c?26+c*4:1].map(discount=>unlock.map(n=>Math.ceil(n*scale(c)*discount))));
+ const levelsFor=(s,c)=>classic(s)?steps[c]:milestones[c][c<frontier(s)?0:1];
+ function maxType(s,c=0){return tier(localEarned(s,c),levelsFor(s,c))}
  function progress(s,c=0){
-  const earned=localEarned(s,c),levels=steps[c];
+  const earned=localEarned(s,c),levels=levelsFor(s,c);
   return {earned,next:levels[tier(earned,levels)+1]??Infinity}
  }
- const baseFactor=s=>(1+.53*Math.sqrt(s.runs))*(1+(s.skills[0]>=1?.35:0)+(s.skills[0]>=4?.75:0))*(1+.16*(s.offices.length-1));
+ const baseFactor=s=>classic(s)?(1+.53*Math.sqrt(s.runs))*(1+(s.skills[0]>=1?.35:0)+(s.skills[0]>=4?.75:0))*(1+.16*(s.offices.length-1)):
+  1+(s.skills[0]>=1?.35:0)+(s.skills[0]>=4?.75:0);
  // Each paid scene stores the original cash amount in the wallet snapshot.
  // Zero means unpaid. Old saves without this field keep their exact base rate.
  const sealCount=s=>s.seals?s.seals.reduce((n,v)=>n+(v>0),0):0;
  const rentFactor=(s,c)=>c===0&&s.seals?baseFactor(s)*(1+sealCount(s)/100):baseFactor(s);
- const boost=(s,c,t)=>baseRent(c,t)*rentFactor(s,c)*levelFactor(s,s.offices[c].h[t]);
+ const boost=(s,c,t)=>rentBase(s,c,t)*rentFactor(s,c)*levelFactor(s,s.offices[c].h[t]);
  const bonus=(s,q)=>s.skills[4]>=2&&q>=2?1.4:1;
  function kept(s,t){return s.kept.find(k=>k.t===t)}
  function inheritedUnits(s,c,t){
   const k=c===0&&kept(s,t);
-  return k&&localEarned(s,0)>=unlock[t]?k.power*bonus(s,k.q)*(s.skills[4]>=4?2:1):0
+  return k&&localEarned(s,0)>=levelsFor(s,0)[t]?k.power*bonus(s,k.q)*(s.skills[4]>=4?2:1):0
  }
  function units(s,c,t){
   return (s.offices[c].h[t]?.units||0)+inheritedUnits(s,c,t)
@@ -141,11 +159,10 @@ const Empire=(()=>{
  // Exponential early pricing changes to a rising power curve. No array of individual homes.
  function growth(n){return Math.pow(1.145,Math.min(50,n))*Math.pow(1+Math.max(0,n-50)/30,4)}
  function price(s,c,t,i=0){
-  // Protect the first renovation and second type. Longer payback beyond them
-  // keeps the best investment from leaping several tiers after a rare draw.
+  // Every city uses the same first-copy payback by tier. Repeats grow locally.
   const n=(s.offices[c].h[t]?.n||0)+i;
-  const premium=1+Math.max(0,t-1)*.19+Math.min(.52,Math.max(0,n-6)*.035);
-  return Math.ceil(basePrice(c,t)*costFactor(s)*growth(n)*premium)
+  const premium=1+(classic(s)?Math.max(0,t-1)*.19:0)+Math.min(.52,Math.max(0,n-6)*.035);
+  return Math.ceil(costBase(s,c,t)*costFactor(s)*growth(n)*premium)
  }
  function quote(s,c,t,n=1){
   let cost=0;for(let j=0;j<n;j++)cost+=price(s,c,t,j);
@@ -163,8 +180,8 @@ const Empire=(()=>{
  function ordinaryUpgrade(s,c,t){
   const h=s.offices[c].h[t],level=h?.lv||0;
   const factor=[2,6,19,55,180][level]??(180*(level-3)**3);
-  return {need:step(level),cost:Math.ceil(basePrice(c,t)*factor),
-   gain:units(s,c,t)*baseRent(c,t)*rentFactor(s,c)*(s.skills[0]>=3?.75:.5)}
+  return {need:step(level),cost:Math.ceil(costBase(s,c,t)*factor),
+   gain:units(s,c,t)*rentBase(s,c,t)*rentFactor(s,c)*(s.skills[0]>=3?.75:.5)}
  }
  function improve(s,c,t){
   const h=s.offices[c]?.h[t];if(!h||t>maxType(s,c))return false;
@@ -273,23 +290,18 @@ const Empire=(()=>{
  const period=(s,r)=>90+Math.ceil((periods[r]-90)*(s.skills[2]>=4?.6:s.skills[2]>=1?.8:1));
  const unitSpeed=(s,r)=>60/period(s,r);
  const workSpeed=(s,c)=>s.offices[c].team.reduce((v,r)=>v+unitSpeed(s,r),0);
- // Time in the foreground only. Prior versions' elapsed progress is credited.
- const interval=1800;
- const timeLeft=(s,c=0)=>{
-  const o=s.offices[c];
-  return Math.max(0,Math.ceil(interval-(s.time-o.opened-(o.absent||0))-1e-6))
- };
+ // A carried title pays rent but never replaces this round's first purchase.
+ const types=(s,c=s.offices.length-1)=>s.offices[c]?.h.filter(h=>h?.n).length||0;
+ const complete=(s,c=s.offices.length-1)=>types(s,c)===catalog[c]?.length;
+ const canRebirth=s=>!s.gift&&s.offices.length===frontier(s)+1&&complete(s);
  function opening(s,c=s.offices.length){
-  if(!fees[c]||c!==s.offices.length)return null;
-  const need=c===1?5200000:fees[c]*2,earned=localEarned(s,c-1);
-  const wait=timeLeft(s,c-1);
-  return {need,earned,wait,interval,ready:earned>=need&&!wait}
+  if(c>=cities.length||c!==s.offices.length)return null;
+  return {need:10,earned:types(s),rebirth:c>frontier(s),ready:c<=frontier(s)&&complete(s)}
  }
  function open(s,c){
-  if(!opening(s,c)?.ready||s.money<fees[c])return false;
+  if(!opening(s,c)?.ready)return false;
   migrate(s);if(c===1)s.offices[0].earned=s.earned;
-  s.money-=fees[c];s.offices.push(office(s.time));
-  give(s,c,starts[c]);return true
+  s.offices.push(office(s.time));return true
  }
  function assign(s,c,{target,budget,on,reserve}){
   const o=s.offices[c];
@@ -302,7 +314,7 @@ const Empire=(()=>{
   let best=0,value=-1;
   for(let i=0;i<=top;i++){
    if(!o.h[i]?.n)continue;
-   const h=o.h[i],z=baseRent(c,i)*levelFactor(s,h)/price(s,c,i);
+   const h=o.h[i],z=rentBase(s,c,i)*levelFactor(s,h)/price(s,c,i);
    if(z>value){best=i;value=z}
   }
   return best
@@ -320,13 +332,13 @@ const Empire=(()=>{
   if(!s.skills[3])return;
   const ok=p=>s.money-floorCash(s)>=p&&s.money*.35>=p;
   const auto=i=>s.skills[3]>i&&s.auto[i];
-  // The free opening unit cannot trigger the next expansion on its own.
-  // Brokers only replenish existing types, so a player chooses the first new one.
-  if(auto(3)&&ok(fees[s.offices.length])&&s.offices.at(-1).h.some((h,i)=>i>0&&h?.n))open(s,s.offices.length);
   for(let c=0;c<s.offices.length;c++){
    const o=s.offices[c];
    if(auto(0))for(let i=0;i<o.h.length;i++){
     if(o.h[i]&&o.h[i].n>=step(o.h[i].lv)&&ok(upgrade(s,c,i).cost))improve(s,c,i)
+   }
+   if(auto(3))for(let i=0;i<o.h.length;i++){
+    const offer=finishOffer(s,c,i);if(offer&&ok(offer.cost))finish(s,c,i)
    }
    if(auto(1)&&agentOpen(s,c)&&o.team.length<capacity(s,c)&&ok(hireCost(s,c)))hire(s,c);
    if(auto(2))for(let i=0;i<o.team.length;i++)if(ok(promotionCost(c,o.team[i])))promote(s,c,i)
@@ -347,8 +359,8 @@ const Empire=(()=>{
    if(trading)gap=Math.min(gap,B.next(s));
    // Income from a kept home starts only at its type unlock, never retroactively.
    for(const item of s.kept){
-    const left=unlock[item.t]-s.offices[0].earned;
-    if(left>0&&rates[0]>0&&left/rates[0]<=gap){gap=left/rates[0];threshold=unlock[item.t]}
+    const left=levelsFor(s,0)[item.t]-s.offices[0].earned;
+    if(left>0&&rates[0]>0&&left/rates[0]<=gap){gap=left/rates[0];threshold=levelsFor(s,0)[item.t]}
    }
    const n=Math.min(dt,gap),value=n*per;
    s.money+=value;s.earned+=value;s.time+=n;dt-=n;
@@ -414,10 +426,9 @@ const Empire=(()=>{
   return refund
  }
  function collect(s){const gift=s.gift;if(!gift)return null;s.money+=gift.amount;s.gift=null;return gift}
- const goal=s=>Math.round(1e9*Math.pow(2.9,Math.max(0,s.runs-1)));
- const award=s=>s.earned<goal(s)||timeLeft(s)?0:Math.min(20-s.points,s.runs?2:3);
+ const award=s=>canRebirth(s)?Math.min(20-s.points,4):0;
  function start(seed,now=Date.now()){
-  return {version:17,seed:(seed>>>0)||731,stamp:now,city:0,money:165,earned:0,time:0,frac:0,dry:0,myth:0,automatic:0,offices:[office()],reserve:0,auto:zeros(4).map(Boolean),
+  return {version:17,frontier:0,mapSeed:(seed>>>0)||731,seed:(seed>>>0)||731,stamp:now,city:0,money:165,earned:0,time:0,frac:0,dry:0,myth:0,automatic:0,offices:[office()],reserve:0,auto:zeros(4).map(Boolean),
    runs:0,points:0,skills:zeros(5),album:[],totalGrades:zeros(5),lifetime:0,kept:[],quiet:false,sound:true,seen:[],gift:null,history:[]}
  }
  function initial(skills){return skills[0]>=2?1320:165}
@@ -429,15 +440,16 @@ const Empire=(()=>{
  }
  function rebirth(s,skills){
   const n=award(s);
-  if(!n||s.gift||!Array.isArray(skills)||skills.length!==5||!Array.from(skills).every(x=>Number.isInteger(x)&&x>=0&&x<=4)||sum(skills)>s.points+n||(s.points+n===20&&sum(skills)<20))return null;
+  if(!canRebirth(s)||!Array.isArray(skills)||skills.length!==5||!Array.from(skills).every(x=>Number.isInteger(x)&&x>=0&&x<=4)||sum(skills)>s.points+n||(s.points+n===20&&sum(skills)<20))return null;
   const a=start(s.seed,s.stamp);
+  a.frontier=Math.min(5,frontier(s)+1);a.mapSeed=s.mapSeed??s.seed;
   a.runs=s.runs+1;a.points=s.points+n;a.skills=skills.slice();a.money=initial(skills);
   a.history=[{seconds:s.time,earned:s.earned,stars:n},...s.history].slice(0,20);
   for(const k of ['totalGrades','album','lifetime','sound','quiet','seen'])a[k]=JSON.parse(JSON.stringify(s[k]));
   if(s.seals)a.seals=s.seals.slice();
-  if(s.music!==undefined)a.music=s.music;
+  for(const key of ['music','musicLevel','fxLevel'])if(s[key]!==undefined)a[key]=s[key];
   B.inherit(s,a);a.kept=retain(a,skills);
-  a.auto=a.auto.map((_,i)=>!!s.auto[i]&&i<skills[3]);return a
+  a.auto=a.auto.map((_,i)=>!!s.auto[i]&&i<skills[3]&&(i!==3||s.frontier!==undefined));return a
  }
  function valid(s){
   const pos=v=>Number.isFinite(v)&&v>=0,whole=v=>Number.isSafeInteger(v)&&v>=0;
@@ -451,13 +463,14 @@ const Empire=(()=>{
     o.h.length<=10&&o.h.every((h,t)=>!h||t<=top&&whole(h.n)&&h.n>0&&pos(h.units)&&whole(h.lv)&&(h.finish===undefined||whole(h.finish)&&h.finish<=h.lv)&&card(h.top)&&h.grades.length===5&&h.grades.every(whole)&&sum(h.grades)===h.n)&&
     pos(o.credit)&&(s.version===14?pos(o.work):Array.isArray(o.cycles)&&o.cycles.length===o.team.length&&o.cycles.every(v=>pos(v)&&v<=1))&&whole(o.budget)&&o.budget<=100&&Number.isInteger(o.target)&&o.target>=-1&&o.target<=top&&typeof o.on==='boolean'
   };
-  try{return (s.seals===undefined||Array.isArray(s.seals)&&s.seals.length===12&&Array.from(s.seals).every(v=>pos(v)&&Number.isInteger(v))&&pos(sum(s.seals)))&&B.valid(s)&&[14,17].includes(s.version)&&whole(s.seed)&&s.seed>0&&s.seed<=4294967295&&[s.money,s.earned,s.time,s.frac,s.stamp,s.reserve].every(pos)&&s.frac<1&&s.runs<=20&&whole(s.runs)&&whole(s.points)&&s.points<=20&&s.skills.length===5&&s.skills.every(v=>whole(v)&&v<=4)&&sum(s.skills)<=s.points&&
+  try{return (s.seals===undefined||Array.isArray(s.seals)&&s.seals.length===12&&Array.from(s.seals).every(v=>pos(v)&&Number.isInteger(v))&&pos(sum(s.seals)))&&B.valid(s)&&[14,17].includes(s.version)&&whole(s.seed)&&s.seed>0&&s.seed<=4294967295&&[s.money,s.earned,s.time,s.frac,s.stamp,s.reserve].every(pos)&&s.frac<1&&whole(s.runs)&&[s.musicLevel,s.fxLevel].every(v=>v===undefined||whole(v)&&v<=100)&&
+   (s.frontier===undefined||whole(s.frontier)&&s.frontier<6&&s.frontier>=s.offices.length-1&&whole(s.mapSeed)&&s.mapSeed>0&&s.mapSeed<=4294967295)&&whole(s.points)&&s.points<=20&&s.skills.length===5&&s.skills.every(v=>whole(v)&&v<=4)&&sum(s.skills)<=s.points&&
    s.offices.length>0&&s.offices.length<=6&&whole(s.city)&&s.city<s.offices.length&&s.offices.every(branch)&&(s.plan===undefined||whole(s.plan.c)&&s.plan.c<s.offices.length&&whole(s.plan.t)&&s.plan.t<=maxType(s,s.plan.c))&&
    s.auto.length===4&&s.auto.every(v=>typeof v==='boolean')&&s.totalGrades.length===5&&s.totalGrades.every(whole)&&s.album.length<=(s.version===14?10:60)&&s.album.every((k,i)=>card(k)&&(!k||whole(k.c)&&k.c<6&&(s.version===14?k.t===i:albumId(k.c,k.t)===i)))&&s.kept.every(k=>k&&card(k))&&Array.isArray(s.seen)&&Array.isArray(s.history)&&[s.dry,s.myth,s.automatic,s.lifetime].every(whole)&&(!s.gift||s.gift.amount<=s.gift.gross+.001&&s.gift.seconds<=s.gift.away&&[s.gift.away,s.gift.seconds,s.gift.amount,s.gift.cost,s.gift.gross,s.gift.orders].every(pos))
   }catch{return false}
  }
  const make=typeof createBusiness==='function'?createBusiness:require('./business.js');
  const B=make({basePrice,boost,baseFactor});
- return {timeLeft,interval,retire,carriedRent,sealCount,sealQuote,redeemSeals,finishOffer,finish,pin,saving,floorCash,portfolio,business:B,catalog,label,amenities,albumId,agentNeed,period,opening,promotionCost,names,rent,unlock,prices,cities,streets,fees,starts,ranks,pay,qual,mult,tags,trees,autoLabels,sum,owned,count,maxType,progress,migrate,capacity,baseFactor,boost,rate,local,income,price,quote,step,upgrade,improve,odds,buy,hireCost,officeCost,hire,expand,promote,agentOpen,unitSpeed,workSpeed,open,assign,candidate,advance,settle,collect,goal,award,start,initial,retain,rebirth,valid}
+ return {types,complete,canRebirth,frontier,retire,carriedRent,sealCount,sealQuote,redeemSeals,finishOffer,finish,pin,saving,floorCash,portfolio,business:B,catalog,label,amenities,albumId,agentNeed,period,opening,promotionCost,names,rent,unlock,prices,cities,streets,ranks,pay,qual,mult,tags,trees,autoLabels,sum,owned,count,maxType,progress,migrate,capacity,baseFactor,boost,rate,local,income,price,quote,step,upgrade,improve,odds,buy,hireCost,officeCost,hire,expand,promote,agentOpen,unitSpeed,workSpeed,open,assign,candidate,advance,settle,collect,award,start,initial,retain,rebirth,valid}
 })();
 if(typeof module!=='undefined')module.exports=Empire;

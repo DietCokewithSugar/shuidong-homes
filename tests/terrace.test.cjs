@@ -63,7 +63,7 @@ test('每次翻新只允许一次精装，报价与实际增租相符，可继�
 });
 test('传承房契计入资产但不计入普通购房门槛',()=>{
  const s=E.start(51,0);E.buy(s,0,0,3);for(let i=0;i<5;i++){E.advance(s,300);E.buy(s,0,0)}E.advance(s,1e8);
- const a=E.rebirth(s,[0,0,0,0,1]);assert.equal(E.owned(a),0);assert.equal(E.portfolio(a).kept,1);assert.equal(E.portfolio(a).total,1);
+ require('./fill.cjs').fill(s);s.album=s.album.slice(0,1);s.album[0]={t:0,c:0,q:2,power:2,traits:[]};const a=E.rebirth(s,[0,0,0,0,1]);assert.equal(E.owned(a),0);assert.equal(E.portfolio(a).kept,1);assert.equal(E.portfolio(a).total,1);
 });
 
 test('旧浏览器存储已满仍能读取原有三套，未取得写入权时不改档',()=>{

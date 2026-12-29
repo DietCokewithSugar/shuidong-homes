@@ -202,13 +202,13 @@ test('缩放始终使用固定角度，手动和自动镜头共享点选，切�
  const {yaw,pitch,scale,mid}=start;
  const x=180+scale*(b.x*Math.cos(yaw)-b.y*Math.sin(yaw));
  const y=170+scale*((b.x*Math.sin(yaw)+b.y*Math.cos(yaw))*Math.sin(pitch)-(b.h*.41-mid)*Math.cos(pitch));
- for(const [step,factor] of [[25,1.25],[500,3],[-500,.75],[0,1]]){
+ for(const [step,factor] of [[25,1.25],[500,3],[-500,.5],[0,1]]){
   Avenue.adjust(step);
   const v=views.at(-1);
   assert.equal(v.yaw,start.yaw);assert.equal(v.pitch,start.pitch);
   assert.equal(v.scale,start.scale*factor);
   assert.equal(Avenue.pick(180+(x-180)*factor,170+(y-170)*factor).slot,b.slot);
-  assert.deepEqual(reports.at(-1),[factor*100,factor===.75,factor===3])
+  assert.deepEqual(reports.at(-1),[factor*100,factor===.5,factor===3])
  }
  Avenue.adjust(75);show(1);
  assert.equal(views.at(-1).scale,start.scale);
@@ -347,4 +347,23 @@ test('夜间窗格两半保持相同亮度，斜屋顶和树冠不被误认为�
   const straw=Quay.grade(mesh([a,b,[.6,.4,3]],[245,177,81]),night,true);
   assert.ok(straw[3]<120)
  }
+});
+
+test('六城扩展面积、地块与地形种子稳定，切换区块不消耗购房随机数',()=>{
+ const {Regions:R}=kit(),E=require('../src/empire.js'),s=E.start(4913,0);
+ assert.ok(Math.abs((R.span/110)**2-8)<1e-6);
+ R.configure(s.mapSeed);
+ for(let c=0;c<6;c++){
+  const lots=R.sites(c);assert.equal(lots.length,36);
+  const first=R.districts(c,-116,-48,116);
+  assert.ok(first.length>8000&&first.every(Number.isFinite));
+  const fingerprint0=fingerprint(first);
+  const far=R.districts(c,251,111,104);
+  assert.ok(far.length>8000&&far.every(Number.isFinite));
+  R.configure(91291);assert.notEqual(fingerprint(R.districts(c,-116,-48,116)),fingerprint0);
+  R.configure(s.mapSeed);assert.deepEqual(R.sites(c),lots);
+  assert.equal(fingerprint(R.districts(c,-116,-48,116)),fingerprint0)
+ }
+ assert.equal(s.seed,4913);
+ const t=E.start(4913,0);assert.deepEqual(E.buy(s,0,0,3),E.buy(t,0,0,3))
 });

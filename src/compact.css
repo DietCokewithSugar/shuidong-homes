@@ -369,3 +369,35 @@
 }
 
 #list .agencyNote{display:block;font-size:13px;color:#715b43;padding:9px 0 6px}
+/* Fixed slots even when a digit rolls or a currency unit changes. */
+#wallet{display:grid;grid-template-columns:1.32fr 1fr;gap:2px;width:clamp(212px,60vw,264px);box-sizing:border-box}
+#wallet button,#wallet button+button{min-width:0;justify-content:center;padding:0 3px;gap:3px}
+#wallet #cashIcon{display:flex;flex:none}
+#wallet #cashIcon svg{width:clamp(23px,6vw,31px);height:auto}
+#wallet #rentIcon{display:none}
+#wallet .fund{min-width:0;flex:1;justify-items:start;padding-left:1px;font-variant-numeric:tabular-nums}
+#wallet button+button .fund{justify-items:center;padding:0}
+#wallet #cash,#wallet #rate{font-size:clamp(15px,4.25vw,19px);letter-spacing:-.035em}
+.volume{display:grid;grid-template-columns:4.5em 1fr 3.3em;gap:8px;align-items:center;padding:6px 0;font-weight:700;border-bottom:1px solid #ded0ad}
+.volume input{display:block;min-width:0;width:100%;height:44px;accent-color:#256448;touch-action:pan-y;margin:0}
+.volume output{color:#206247;text-align:right;font-variant-numeric:tabular-nums}
+@media(orientation:landscape) and (max-height:500px){
+ #wallet{width:205px;max-width:calc(100% - var(--rail) - 57px)}
+ #wallet #cash,#wallet #rate{font-size:14px}
+ #wallet #cashIcon svg{width:20px}
+}
+/* A landscape drawer can be narrower than a 320px phone. Give rent its own
+   line there, so a line break can never leave the unit on the next card. */
+@media(max-width:345px),(orientation:landscape) and (max-width:685px){
+ #menu[data-tab=houses]{--column:98px;--row:75px}
+ #list .homeRow{gap:4px;padding-inline:2px}
+ #list .homeRow .details{min-width:0;gap:3px}
+ #list .homeRow .details b{font-size:13px;letter-spacing:-.04em}
+ #list .homeRow .details small{display:flex;flex-flow:column;align-items:flex-start;gap:0}
+ #list .homeRow .details small span{white-space:nowrap;line-height:1.2;font-size:11.5px}
+ #list .homeRow .details:has(+.renovate) .parcelArt,#list .homeRow .details:has(+.renovate) .art{width:33px;height:36px;min-width:33px}
+ #list .homeRow .renovate{flex:0 0 44px}
+ #list .row .purchase b{font-size:13px}
+ #list .row .purchase small{letter-spacing:-.05em}
+ #list .homeRow .inherited{font-size:10px}
+}

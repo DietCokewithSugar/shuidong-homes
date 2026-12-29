@@ -206,12 +206,13 @@ const Avenue=(()=>{
  // canvas resolutions, when the drawer changes height and on screen rotation.
  let lens=1,shiftX=0,shiftY=0,report=()=>{},celebrate=()=>{};
  const clamp=(x,a,b)=>min(b,max(a,x));
- const limits=[.75,3],touches=new Map();
+ const limits=[.5,3],touches=new Map();
  let drag=null,blocked=false,request=0,lastPaint=0,wheelEnd=0;
  const fullWidth=()=>width*(1-sidebarRatio);
  function applyLens(z,x=0,y=0,live=false){
-  const k=clamp(z,...limits),extent=max(0,(k-1)/2);
-  x=clamp(x,-extent,extent);y=clamp(y,-extent,extent);
+  const k=clamp(z,...limits),scale=view(width,height,n).scale*k/lens;
+  const radius=Math.hypot(x*fullWidth(),y*height/Q)/scale;
+  if(radius>Regions.span){x*=Regions.span/radius;y*=Regions.span/radius}
   if(lens===k&&x===shiftX&&y===shiftY)return;
   lens=k;shiftX=x;shiftY=y;
   report(round(k*100),k===limits[0],k===limits[1]);
@@ -225,7 +226,7 @@ const Avenue=(()=>{
   if(!dirty||paused||document.hidden)return;
   if(now-lastPaint<32){request=requestAnimationFrame(glide);return}
   lastPaint=now;
-  marker();draw()
+  refocus();marker();draw()
  }
  function commitCamera(){
   if(request)cancelAnimationFrame(request);
@@ -236,7 +237,7 @@ const Avenue=(()=>{
  function adjust(step){
   if(paused)return;
   const z=step?clamp((round(lens*100)+step)/100,...limits):1;
-  applyLens(z,shiftX*z/lens,shiftY*z/lens)
+  applyLens(z,step?shiftX*z/lens:0,step?shiftY*z/lens:0)
  }
  function point(x,y){
   const box=root.getBoundingClientRect();
@@ -319,10 +320,30 @@ const Avenue=(()=>{
   }
   return candidates.sort((a,b)=>a[1]-b[1]).slice(0,4).map(v=>v[0]).sort((a,b)=>a-b)
  }
+ // Rebuild only when leaving the current camera cell. Keep the core
+ // cached separately so ordinary purchases never regenerate the outer city.
+ let core,farBase,tile='';
+ function surroundings(){
+  if(!core||!width||!height)return false;
+  const {scale}=view(width,height,n),u=-shiftX*fullWidth()/scale,v=-shiftY*height/(scale*Q);
+  const radius=Math.hypot(fullWidth(),height/Q)*.5/scale;
+  const x=round((u*C+v*S)/48)*48,y=round((v*C-u*S)/48)*48;
+  const near=(!shiftX&&!shiftY&&lens>=1)||(Math.hypot(u,v)+radius<(ring?75:45));
+  const reach=48*Math.ceil(radius/48)+56,id=near?'core':[x,y,reach].join('/');
+  if(tile===id)return false;
+  tile=id;
+  if(near)base=core;
+  else{
+   farBase??=ground(city,true,true);
+   base=combine(farBase,Regions.districts(city,x,y,reach))
+  }
+  return true
+ }
  function refocus(){
-  if(!scene||job||types.length<=5)return;
+  if(!scene||job)return;
+  const nearby=surroundings();
   const focus=detail();
-  if(focus.join(',')===scene.focus.join(','))return;
+  if(!nearby&&focus.join(',')===scene.focus.join(','))return;
   scene=blocks(city,types,-1,base,focus);dirty=true
  }
  // Two canvas layers share a projection and a depth mask. Only traffic is
@@ -650,10 +671,10 @@ const Avenue=(()=>{
   stop();zoom?.cancel();labels.replaceChildren();
   if(!width||!height||document.hidden||!scene)return;
   if(quiet||media?.matches)settle();
-  marker();draw();schedule()
+  refocus();marker();draw();schedule()
  }
  function update(state){
-  const next=state.counts,k=total(next),changed=city!==state.city;
+  const next=state.counts,k=total(next),changed=Regions.configure(state.mapSeed)||city!==state.city;
   const enabled=active(),ev=state.event;
   quiet=!!state.quiet;paused=!!state.paused;
   if(paused||changed){touches.clear();drag=null}
@@ -679,7 +700,7 @@ const Avenue=(()=>{
    return
   }
   const old=n,previous=types,previousScene=scene;
-  if(changed||k<old){
+  if(changed||k<old||(newWork&&(Math.abs(shiftX)>.42||Math.abs(shiftY)>.42)&&ev?.priority)){
    lens=1;shiftX=shiftY=0;report(100,false,false)
   }
   n=k;city=state.city;counts=next.slice();levels=incoming.slice();
@@ -698,8 +719,9 @@ const Avenue=(()=>{
   }
   if(changed||ring!==(types.length>5)){
    parcels.clear();if(changed)parks.clear();
-   ring=types.length>5;base=ground(city,ring)
+   ring=types.length>5;core=ground(city,ring);base=core;farBase=null;tile='core'
   }
+  surroundings();
   stop();zoom?.cancel();labels.replaceChildren();
   const t=ev?.t??(repair?upgraded:added),renovate=ev?ev.kind==='renovate':repair;
   const possible=types.map((type,i)=>i).filter(i=>types[i]===t);

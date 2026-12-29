@@ -2,14 +2,22 @@
 window.inspectLot=inspectLot;
 window.parcelCenter=i=>Avenue.parcelCenter(i);
 const realNow=Date.now;
+function ownAll(a){
+ a.earned=a.money=1e16;
+ for(let t=0;t<10;t++)if(!a.offices[0].h[t])E.buy(a,0,t)
+}
 function scenarioState(scenario){
  const a=E.start(921451);
+ if(scenario==='revisit'){
+  a.frontier=1;ownAll(a);a.money=1000000;return a
+ }
  if(scenario==='inherit'){
   // A real rebirth, with a carried deed and ordinary purchases of both types.
   a.money=a.earned=1e7;
   for(let i=0;i<45&&!(a.album[1]?.q>=2);i++)E.buy(a,0,1,1);
   if(!(a.album[1]?.q>=2))throw Error('missing heirloom fixture');
   E.advance(a,1e7);
+  ownAll(a);a.album=a.album.slice(0,2);
   const run=E.rebirth(a,[0,0,0,0,1]);
   run.money=8000;E.buy(run,0,0,10);E.advance(run,16);
   E.buy(run,0,1,1);run.money=260;return run
@@ -17,14 +25,15 @@ function scenarioState(scenario){
  a.earned=scenario==='agents'?21000:scenario==='away'?250000:scenario==='villa'?1.2e8:1.1e9;
  a.money=a.earned*.61;
  for(let t=0;t<=E.maxType(a);t++)E.buy(a,0,t,t<2?13:t<4?6:1);
- if(scenario==='talents')a.time=E.interval;
+ if(scenario==='talents'){a.money=a.earned=1e12;for(let t=0;t<10;t++)if(!a.offices[0].h[t])E.buy(a,0,t)}
  E.hire(a,0);E.promote(a,0,0);
  if(['skyline','districts','tour'].includes(scenario)){
   a.earned=1e17;a.money=8e17;
   for(let c=1;c<6;c++){
-   a.time+=E.interval;
+   a.frontier=5;
    a.offices[c-1].earned=a.earned;
-   E.open(a,c)
+   for(let t=0;t<10;t++)if(!a.offices[c-1].h[t])E.buy(a,c-1,t);
+   E.open(a,c);E.buy(a,c,0)
   }
   if(scenario==='skyline'){
    a.city=3;
@@ -38,7 +47,7 @@ function scenarioState(scenario){
    }
   }else{
    a.city=1;a.money=2e14;
-   for(let c=1;c<6;c++){a.offices[c].earned=0;E.buy(a,c,0,4)}
+   for(let c=1;c<6;c++)E.buy(a,c,0,4)
   }
  }
  if(scenario==='away'){a.stamp-=360000;E.settle(a,a.stamp+360000)}
@@ -64,6 +73,7 @@ window.terraceSetup=k=>{
  if(k==='ledger')E.buy(s,0,0,3);
  if(k==='legacy'){
   E.buy(s,0,0,3);for(let i=0;i<5;i++){E.advance(s,300);E.buy(s,0,0)}E.advance(s,1e8);
+  ownAll(s);s.album=s.album.slice(0,1);
   s=E.rebirth(s,[0,0,0,0,1])
  }
  if(k==='plan'||k==='interior'){
