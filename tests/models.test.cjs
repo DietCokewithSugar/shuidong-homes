@@ -22,7 +22,7 @@ function kit(){
  const doc={createElement:element,addEventListener(){},hidden:false};
  const win={devicePixelRatio:1,addEventListener(){}};
  return Function('document','window','token','cancelAnimationFrame',
-  ['model','venues','resorts','atlas','frontage','regions','site-work','walk-clock','quay','avenue'].map(source).join('\n')+'\nreturn {Mini,Atlas,Avenue,Frontage}'
+  ['model','venues','resorts','atlas','frontage','regions','site-work','walk-clock','quay','avenue'].map(source).join('\n')+'\nreturn {Mini,Atlas,Avenue,Frontage,Regions,Quay,WalkClock}'
  )(doc,win,()=>'',()=>{})
 }
 
@@ -315,5 +315,36 @@ test('曼哈顿 320 像素宽街景可点选青年公寓和地标，塔吊与楼
    }
   }
   assert.equal(new Set(frames).size,5)
+ }
+});
+
+test('六城光照按时段渐变，夜灯跟随街景，天气与几何互不干扰',()=>{
+ const {Regions,Quay,WalkClock}=kit(),schemes=new Set();
+ const raw=Float32Array.from([2,4,4,95,133,122,3,3,4,95,133,122,2,3,4,95,133,122]);
+ for(let c=0;c<6;c++){
+  const palette=new Set();
+  assert.ok(Regions.nightLights[c].length>=2&&Regions.nightLights[c].flat().every(Number.isFinite));
+  for(let i=0;i<12;i++){
+   const t=i*WalkClock.period,e=Regions.skyAt(c,t);
+   assert.equal(e.phase,i%4);assert.equal(e.city,c);
+   assert.deepEqual(e,Regions.skyAt(c,t+540));if(c>1)assert.equal(e.rain,false);
+   const lit=Quay.grade(raw.slice(),e,true);
+   lit.forEach((n,k)=>k%6<3?assert.equal(n,raw[k]):assert.ok(n>=0&&n<=255));
+   palette.add(lit.slice(3,6).join('/'))
+  }
+  assert.ok(palette.size>=4);schemes.add([...palette].join(','))
+ }
+ assert.equal(schemes.size,6)
+});
+
+test('夜间窗格两半保持相同亮度，斜屋顶和树冠不被误认为亮窗',()=>{
+ const {Quay}=kit();
+ const mesh=(tri,col)=>Float32Array.from(tri.flatMap(v=>[...v,...col]));
+ for(const c of [1,2,3,4,5]){
+  const night={city:c,phase:3},a=[0,0,1],b=[1,0,1],d=[1,0,3],e=[0,0,3];
+  const pane=Quay.grade(mesh([a,b,d,a,d,e],[56,113,141]),night,true);
+  assert.deepEqual(pane.slice(3,6),pane.slice(21,24));
+  const straw=Quay.grade(mesh([a,b,[.6,.4,3]],[245,177,81]),night,true);
+  assert.ok(straw[3]<120)
  }
 });

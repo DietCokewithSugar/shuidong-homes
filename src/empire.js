@@ -1,4 +1,4 @@
-// Incremental mode. Every money change, including an offline order, goes through this module.
+// Incremental mode. Every money change, including offline rent, goes through this module.
 const Empire=(()=>{
  const catalog=[
   ['毛坯房','老破小','西湖公寓','学区小楼','荔枝大平层','东江豪宅','巽寮湾别墅','骑楼商厦','云海大厦','水东之巅'],
@@ -16,7 +16,7 @@ const Empire=(()=>{
  const fees=[0,1500000,75000000,3400000000,150000000000,6000000000000],starts=cities.map(()=>0);
  const ranks=['实习生','初级经纪人','中级经纪人','高级经纪人','门店经理','区域总监','副总裁','总裁'];
  const pay=[220,850,3800,19000,137000,1600000,21000000,240000000];
- const periods=[120,96,75,60,48,36,27,20],agentNeed=[3,8,10,12,15,18];
+ const periods=[360,300,250,210,180,150,120,90],agentNeed=[3,8,10,12,15,18];
  // Branches have their own price scale and a closer spread between local tiers.
  const scales=[1,420,21000,950000,42000000,1680000000];
  const localRent=[1,3,9,27,81,243,729,2200,6600,20000];
@@ -41,7 +41,7 @@ const Empire=(()=>{
  ];
  const autoLabels=['翻新','招聘','晋升','开分公司'];
  const zeros=n=>Array(n).fill(0),sum=a=>a.reduce((n,v)=>n+v,0);
- const office=(opened=0)=>({opened,earned:0,h:[],team:[],level:0,budget:60,credit:0,target:-1,cycles:[],on:true});
+ const office=(opened=0)=>({opened,earned:0,h:[],team:[],level:0,budget:30,credit:0,target:-1,cycles:[],on:true});
  const count=(s,c)=>s.offices[c]?.h.reduce((n,h)=>n+(h?.n||0),0)||0;
  const owned=s=>s.offices.reduce((n,o,c)=>n+count(s,c),0);
  const slots=s=>s.skills[2]===4?3:s.skills[2]>=2?1:0;
@@ -141,7 +141,11 @@ const Empire=(()=>{
  // Exponential early pricing changes to a rising power curve. No array of individual homes.
  function growth(n){return Math.pow(1.145,Math.min(50,n))*Math.pow(1+Math.max(0,n-50)/30,4)}
  function price(s,c,t,i=0){
-  return Math.ceil(basePrice(c,t)*costFactor(s)*growth((s.offices[c].h[t]?.n||0)+i))
+  // Protect the first renovation and second type. Longer payback beyond them
+  // keeps the best investment from leaping several tiers after a rare draw.
+  const n=(s.offices[c].h[t]?.n||0)+i;
+  const premium=1+Math.max(0,t-1)*.19+Math.min(.52,Math.max(0,n-6)*.035);
+  return Math.ceil(basePrice(c,t)*costFactor(s)*growth(n)*premium)
  }
  function quote(s,c,t,n=1){
   let cost=0;for(let j=0;j<n;j++)cost+=price(s,c,t,j);
@@ -228,7 +232,7 @@ const Empire=(()=>{
  function give(s,c,t,minimum=0){
   const o=s.offices[c],a=draw(s,t,minimum),h=o.h[t]??={n:0,units:0,lv:0,top:null,grades:zeros(5)};
   const value=a.power*bonus(s,a.q);
-  if(!c&&!count(s,0))o.opened=s.time;
+  if(!c&&!count(s,0)){o.opened=s.time;delete o.absent}
   h.n++;h.units+=value;h.grades[a.q]++;
   if(!h.top||h.top.power<a.power)h.top=a;
   s.lifetime++;s.totalGrades[a.q]++;
@@ -266,15 +270,20 @@ const Empire=(()=>{
   const o=s.offices[c],r=o?.team[i];if(r==null||r>=7||s.money<promotionCost(c,r))return false;
   s.money-=promotionCost(c,r);o.team[i]++;return true
  }
- // Partial orders stay with each broker. Bonuses only shorten the part above 20s.
- const period=(s,r)=>20+Math.ceil((periods[r]-20)*(s.skills[2]>=4?.6:s.skills[2]>=1?.8:1));
+ // Partial orders stay with each broker. Bonuses only shorten the part above 90s.
+ const period=(s,r)=>90+Math.ceil((periods[r]-90)*(s.skills[2]>=4?.6:s.skills[2]>=1?.8:1));
  const unitSpeed=(s,r)=>60/period(s,r);
  const workSpeed=(s,c)=>s.offices[c].team.reduce((v,r)=>v+unitSpeed(s,r),0);
+ // Time in the foreground only. Prior versions' elapsed progress is credited.
+ const interval=1800;
+ const timeLeft=(s,c=0)=>{
+  const o=s.offices[c];
+  return Math.max(0,Math.ceil(interval-(s.time-o.opened-(o.absent||0))-1e-6))
+ };
  function opening(s,c=s.offices.length){
   if(!fees[c]||c!==s.offices.length)return null;
   const need=c===1?5200000:fees[c]*2,earned=localEarned(s,c-1);
-  const interval=Math.ceil(1200/(1+s.runs)**1.3);
-  const wait=Math.max(0,Math.ceil(interval-(s.time-s.offices[c-1].opened)));
+  const wait=timeLeft(s,c-1);
   return {need,earned,wait,interval,ready:earned>=need&&!wait}
  }
  function open(s,c){
@@ -290,9 +299,10 @@ const Empire=(()=>{
   Object.assign(o,{target,budget,on});s.reserve=reserve;return true
  }
  function candidate(s,c){
-  const o=s.offices[c],top=maxType(s,c);if(o.target>=0&&o.target<=top)return o.target;
+  const o=s.offices[c],top=maxType(s,c);if(o.target>=0&&o.target<=top&&o.h[o.target]?.n)return o.target;
   let best=0,value=-1;
   for(let i=0;i<=top;i++){
+   if(!o.h[i]?.n)continue;
    const h=o.h[i],z=baseRent(c,i)*levelFactor(s,h)/price(s,c,i);
    if(z>value){best=i;value=z}
   }
@@ -303,7 +313,7 @@ const Empire=(()=>{
   for(let i=0;i<o.team.length;i++){
    if(o.cycles[i]<1-1e-8)continue;
    const t=candidate(s,c),p=price(s,c,t);
-   if(saving(s,c,t)||o.credit<p||s.money-floorCash(s)<p||!buy(s,c,t))break;
+   if(!o.h[t]?.n||saving(s,c,t)||o.credit<p||s.money-floorCash(s)<p||!buy(s,c,t))break;
    o.cycles[i]=0;o.credit-=p;s.automatic++
   }
  }
@@ -311,7 +321,9 @@ const Empire=(()=>{
   if(!s.skills[3])return;
   const ok=p=>s.money-floorCash(s)>=p&&s.money*.35>=p;
   const auto=i=>s.skills[3]>i&&s.auto[i];
-  if(auto(3)&&ok(fees[s.offices.length]))open(s,s.offices.length);
+  // The free opening unit cannot trigger the next expansion on its own.
+  // Brokers only replenish existing types, so a player chooses the first new one.
+  if(auto(3)&&ok(fees[s.offices.length])&&s.offices.at(-1).h.some((h,i)=>i>0&&h?.n))open(s,s.offices.length);
   for(let c=0;c<s.offices.length;c++){
    const o=s.offices[c];
    if(auto(0))for(let i=0;i<o.h.length;i++){
@@ -321,15 +333,14 @@ const Empire=(()=>{
    if(auto(2))for(let i=0;i<o.team.length;i++)if(ok(promotionCost(c,o.team[i])))promote(s,c,i)
   }
  }
- function advance(s,seconds,report){
+ function advance(s,seconds,report,online=true){
   if(!Number.isFinite(seconds)||seconds<=0)return;
   migrate(s);
   if(s.offices.length===1)s.offices[0].earned=s.earned;
-  // A settlement may contain 57,600 broker ticks. Reuse local rates until
-  // a season, review, contract, retained title or automation changes them.
+  // Cache local rates until a contract, retained title or automation changes them.
   let dt=seconds,rates;
   while(dt>1e-8){
-   const active=s.offices.some(o=>o.on&&o.team.length&&o.budget>0)||s.auto.some((b,i)=>b&&i<s.skills[3]);
+   const active=online&&(s.offices.some(o=>o.on&&o.team.length&&o.budget>0)||s.auto.some((b,i)=>b&&i<s.skills[3]));
    const trading=B.active(s);
    rates??=s.offices.map((_,i)=>local(s,i));
    const per=sum(rates);
@@ -345,6 +356,7 @@ const Empire=(()=>{
    for(let c=0;c<s.offices.length;c++){
     const o=s.offices[c];
     o.earned+=n*rates[c];
+    if(!online)o.absent=(o.absent||0)+n;
     if(c===0&&threshold!==null&&n===gap){
      o.earned=threshold;
      if(s.offices.length===1)s.earned=threshold
@@ -355,6 +367,7 @@ const Empire=(()=>{
     }
    }
    if(trading&&B.advance(s,s.time-n,report)||threshold!==null)rates=null;
+   if(!online)continue;
    s.frac+=n;
    if(s.frac>=1-1e-8){
     s.frac=Math.max(0,s.frac-Math.floor(s.frac+1e-8));
@@ -362,28 +375,29 @@ const Empire=(()=>{
      const orders=s.automatic;
      for(let c=0;c<s.offices.length;c++)tickOffice(s,c);
      if(orders!==s.automatic)rates=null;
-     if(s.skills[3]&&Math.floor(s.time+.00001)%5===0){runTech(s);rates=null}
+     if(s.skills[3]&&Math.floor(s.time-(s.offices[0].absent||0)+.00001)%5===0){runTech(s);rates=null}
     }
    }
   }
  }
- function settle(s,now){
+ function settle(s,now,foreground=false){
   migrate(s);
   if(!Number.isFinite(now)||now<=s.stamp)return;
   const away=(now-s.stamp)/1000,seconds=Math.min(57600,away);
-  const before=s.money,earned=s.earned,auto=s.automatic;
+  const before=s.money,auto=s.automatic;
   const report=away>=60&&s.business?s.gift?.inns||{}:null;
   const oldExtra=report&&B.estate(s,4)?.blocks?.extra;
   const oldLocal=report&&B.local.data(s)?.total;
-  s.stamp=now;advance(s,seconds,report);
-  const change=s.money-before,gross=Math.max(0,change,s.earned-earned);
+  // Loading, resuming, losing focus or a suspended timer are rent-only.
+  s.stamp=now;advance(s,seconds,report,foreground&&away<=5);
+  const change=s.money-before,gross=Math.max(0,change);
   if(away>=60&&gross>0){
    const e=s.gift??={away:0,seconds:0,amount:0,gross:0,cost:0,orders:0};
    if(report&&Object.keys(report).length)e.inns=report;
    if(report&&oldExtra!=null)e.towerGain=(e.towerGain||0)+B.estate(s,4).blocks.extra-oldExtra;
    if(oldLocal!=null)e.localGain=(e.localGain||0)+(B.local.data(s).total-oldLocal);
    const held=Math.max(0,change);s.money-=held;
-   e.away+=away;e.seconds+=seconds;e.amount+=held;e.gross+=gross;e.cost+=Math.max(0,gross-change);e.orders+=s.automatic-auto;
+   e.away+=away;e.seconds+=seconds;e.amount+=held;e.gross+=gross;e.cost+=change<0?-change:0;e.orders+=s.automatic-auto;
    return e
   }
  }
@@ -402,7 +416,7 @@ const Empire=(()=>{
  }
  function collect(s){const gift=s.gift;if(!gift)return null;s.money+=gift.amount;s.gift=null;return gift}
  const goal=s=>Math.round(1e9*Math.pow(2.9,Math.max(0,s.runs-1)));
- const award=s=>s.earned<goal(s)?0:Math.min(20-s.points,(s.runs?2:3)+Math.min(3,Math.floor(Math.log10(s.earned/goal(s)+1e-10))));
+ const award=s=>s.earned<goal(s)||timeLeft(s)?0:Math.min(20-s.points,s.runs?2:3);
  function start(seed,now=Date.now()){
   return {version:17,seed:(seed>>>0)||731,stamp:now,city:0,money:165,earned:0,time:0,frac:0,dry:0,myth:0,automatic:0,offices:[office()],reserve:0,auto:zeros(4).map(Boolean),
    runs:0,points:0,skills:zeros(5),album:[],totalGrades:zeros(5),lifetime:0,kept:[],quiet:false,sound:true,seen:[],gift:null,history:[]}
@@ -422,6 +436,7 @@ const Empire=(()=>{
   a.history=[{seconds:s.time,earned:s.earned,stars:n},...s.history].slice(0,20);
   for(const k of ['totalGrades','album','lifetime','sound','quiet','seen'])a[k]=JSON.parse(JSON.stringify(s[k]));
   if(s.seals)a.seals=s.seals.slice();
+  if(s.music!==undefined)a.music=s.music;
   B.inherit(s,a);a.kept=retain(a,skills);
   a.auto=a.auto.map((_,i)=>!!s.auto[i]&&i<skills[3]);return a
  }
@@ -430,7 +445,7 @@ const Empire=(()=>{
   const card=k=>!k||whole(k.t)&&k.t<10&&whole(k.q)&&k.q<5&&pos(k.power)&&Array.isArray(k.traits)&&k.traits.every(x=>whole(x[0])&&x[0]<tags.length&&pos(x[1]));
   const branch=(o,c)=>{
    const old=s.offices[0].earned===undefined;
-   if(s.version===17&&(!pos(o.opened)||o.opened>s.time))return false;
+   if(s.version===17&&(!pos(o.opened)||o.opened>s.time||o.absent!==undefined&&(!pos(o.absent)||o.absent>s.time-o.opened+.001)))return false;
    if(old?s.version===17||o.earned!==undefined:!pos(o.earned))return false;
    const top=maxType(s,c);
    return whole(o.level)&&o.level<=3&&o.team.length<=capacity(s,c)&&o.team.every(r=>whole(r)&&r<8)&&
@@ -444,6 +459,6 @@ const Empire=(()=>{
  }
  const make=typeof createBusiness==='function'?createBusiness:require('./business.js');
  const B=make({sum,count,price,basePrice,boost,baseFactor,maxType,label,roll:random,referred:(s,c,t)=>give(s,c,t,1)});
- return {retire,carriedRent,sealCount,sealQuote,redeemSeals,finishOffer,finish,pin,saving,floorCash,portfolio,business:B,catalog,label,amenities,albumId,agentNeed,period,opening,promotionCost,names,rent,unlock,prices,cities,streets,fees,starts,ranks,pay,qual,mult,tags,trees,autoLabels,sum,owned,count,maxType,progress,migrate,capacity,baseFactor,boost,rate,local,income,price,quote,step,upgrade,improve,odds,buy,hireCost,officeCost,hire,expand,promote,agentOpen,unitSpeed,workSpeed,open,assign,candidate,advance,settle,collect,goal,award,start,initial,retain,rebirth,valid}
+ return {timeLeft,interval,retire,carriedRent,sealCount,sealQuote,redeemSeals,finishOffer,finish,pin,saving,floorCash,portfolio,business:B,catalog,label,amenities,albumId,agentNeed,period,opening,promotionCost,names,rent,unlock,prices,cities,streets,fees,starts,ranks,pay,qual,mult,tags,trees,autoLabels,sum,owned,count,maxType,progress,migrate,capacity,baseFactor,boost,rate,local,income,price,quote,step,upgrade,improve,odds,buy,hireCost,officeCost,hire,expand,promote,agentOpen,unitSpeed,workSpeed,open,assign,candidate,advance,settle,collect,goal,award,start,initial,retain,rebirth,valid}
 })();
 if(typeof module!=='undefined')module.exports=Empire;

@@ -16,24 +16,25 @@ function scenarioState(scenario){
  }
  if(scenario==='manhattan'){
   E.buy(a,0,0,3);a.money=a.earned=1e13;
-  for(let c=1;c<=4;c++){a.time=c*1200;a.offices[c-1].earned=1e13;E.open(a,c)}
+  for(let c=1;c<=4;c++){a.time=c*E.interval;a.offices[c-1].earned=1e13;E.open(a,c)}
   a.city=4;a.money=6e10;return a
  }
  if(scenario==='shanghai'){
   E.buy(a,0,0,3);a.money=a.earned=1e10;
   for(let c=1;c<=3;c++){
-   a.time=c*1460;a.offices[c-1].earned=1e10;E.open(a,c)
+   a.time=c*2900;a.offices[c-1].earned=1e10;E.open(a,c)
   }
   a.city=3;a.money=5e8;return a
  }
  a.earned=scenario==='agents'?21000:scenario==='away'?250000:scenario==='villa'?1.2e8:1.1e9;
  a.money=a.earned*.61;
  for(let t=0;t<=E.maxType(a);t++)E.buy(a,0,t,t<2?13:t<4?6:1);
+ if(scenario==='talents')a.time=E.interval;
  E.hire(a,0);E.promote(a,0,0);
  if(['skyline','districts','tour'].includes(scenario)){
   a.earned=1e17;a.money=8e17;
   for(let c=1;c<6;c++){
-   a.time+=1200;
+   a.time+=E.interval;
    a.offices[c-1].earned=a.earned;
    E.open(a,c)
   }
@@ -55,7 +56,7 @@ function scenarioState(scenario){
  if(scenario==='five'){
   a.earned=1e15;a.money=1e14;
   for(let c=1;c<5;c++){
-   a.time+=1200;a.offices[c-1].earned=1e15;E.open(a,c);
+   a.time+=E.interval;a.offices[c-1].earned=1e15;E.open(a,c);
    a.offices[c].earned=1e13;
    for(let t=0;t<3;t++)E.buy(a,c,t,t===0?5:2)
   }

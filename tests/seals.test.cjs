@@ -37,7 +37,7 @@ test('旧风物册批量补发，离线租金和红包可分别核对，旧照�
  a.equal(E.collect(t),null);a.ok(E.valid(t))
 });
 test('满印只加惠州房租，升级增幅、成交报价和外地分店独立',()=>{
- const s=fresh();s.earned=s.money=6e6;s.time=1250;
+ const s=fresh();s.earned=s.money=6e6;s.time=1850;
  a.ok(E.open(s,1));E.buy(s,0,0,2);const before=E.local(s,0),other=E.local(s,1);
  const all=Array(12).fill(2);a.equal(E.redeemSeals(s,all).count,12);
  a.equal(E.sealCount(s),12);near(E.local(s,0),before*1.12);
@@ -49,7 +49,7 @@ test('满印只加惠州房租，升级增幅、成交报价和外地分店独�
 });
 test('传承保留加租，首枚与旧景均已结清，买入新房随即生效',()=>{
  const s=fresh(),book=C.clean({marks:[2,2]});E.redeemSeals(s,book.marks);
- s.earned=E.goal(s);const t=E.rebirth(s,[0,0,0,0,0]);
+ s.earned=E.goal(s);E.advance(s,E.timeLeft(s));const t=E.rebirth(s,[0,0,0,0,0]);
  a.ok(E.valid(t));a.deepEqual(s.seals,t.seals);a.notEqual(s.seals,t.seals);
  a.equal(E.redeemSeals(t,book.marks),null);a.equal(t.money,E.initial(t.skills));
  const plain=reload(t);delete plain.seals;E.buy(plain,0,0);E.buy(t,0,0);

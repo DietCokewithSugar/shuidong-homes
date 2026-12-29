@@ -1,6 +1,6 @@
 // Miniature waterfront. One world unit is roughly a metre. All props are solid meshes.
 const Quay=(()=>{
- const {PI,sin,cos,min,max}=Math, tau=2*PI,ivory='ffefd0',ink='354457',oak='975735',tile='376379',jade='228777',red='ea503b',gold='ffb733',glass='48728a',light='ffdb78';
+ const {PI,sin,cos,min,max,floor}=Math, tau=2*PI,ivory='ffefd0',ink='354457',oak='975735',tile='376379',jade='228777',red='ea503b',gold='ffb733',glass='48728a',light='ffdb78';
  const colors=['75bf86','499968','8ac751','409777','b2d962','72bb59'];
  
  function beam(m,x,y,z,a,b,c,r,col){
@@ -481,7 +481,64 @@ const Quay=(()=>{
  }
  // Preserve the material colours. Only raised, light-catching faces get
  // warm light. Roads, water and grass remain distinct through golden hour.
+ // Gains by phase, plus soft ambient lift. The warm key only reaches
+ // elevated surfaces. Water, glass and snow receive independent skylight.
+ const skies=[null,
+  // Chengdu: diffuse jade rain, tea house lights.
+  [[.79,.88,.84,31,34,39],[.94,.99,.96,7,7,10],[.77,.74,.79,30,23,25],[.38,.49,.60,13,26,41]],
+  // Beijing: clear blue snow shadows, honey on high eaves.
+  [[.83,.87,.93,29,31,32],[.98,1,1.03,2,3,5],[.82,.75,.80,25,19,28],[.38,.50,.65,15,24,49]],
+  // Shanghai: pearly river fog through lavender to cobalt.
+  [[.79,.87,.92,40,35,34],[.95,.98,1,8,8,7],[.82,.74,.85,25,20,31],[.37,.46,.67,19,22,53]],
+  // Manhattan: autumn sun, deep blue street canyons.
+  [[.95,.88,.82,20,23,33],[1.02,.99,.94,2,2,4],[.89,.74,.69,22,15,21],[.35,.44,.61,14,23,49]],
+  // Coral lagoon: soft early haze, hard noon, a pink-violet horizon.
+  [[.82,.93,.91,35,22,27],[1.04,1.03,1,1,4,6],[.89,.72,.76,27,21,33],[.34,.46,.69,12,27,52]]
+ ];
+ const clamp8=x=>min(255,max(0,x));
+ function districtGrade(data,e){
+  const c=e.city,p=e.phase,[kr,kg,kb,ar,ag,ab]=skies[c][p];
+  const dusk=p===2,night=p===3,glow=dusk||night;
+  for(let i=0;i<data.length;i+=18){
+   const r=data[i+3],g=data[i+4],b=data[i+5],z=(data[i+2]+data[i+8]+data[i+14])/3;
+   const sea=z<-.5&&g>r*1.14&&b>r*1.12;
+   const snow=c===2&&r>175&&g>185&&b>=r;
+   const blue=b>g*1.025&&g>r*1.18&&r>30;
+   // Two triangles share a window. Find the vertical jamb on each half.
+   // Sloped roofs and autumn foliage often share the lamp palette.
+   const tall=glow&&z>.65&&Math.abs(data[i+2]-data[i+14])>.18&&(
+    data[i]===data[i+12]&&data[i+1]===data[i+13]||
+    data[i+6]===data[i+12]&&data[i+7]===data[i+13]);
+   const pane=tall&&(c===1?r>188&&g>140&&g>b*1.5:c===2?blue&&r>80&&b<182:
+    c===3?blue&&r<90&&b<154:c===4?blue&&r<=177&&b>93:blue&&g>90&&r<120);
+   const lantern=tall&&c<3&&r>164&&g<110&&b<77;
+   const warm=tall&&c!==5&&r>=196&&g>156&&b<145&&g>b*1.45;
+   // Choose whole windows by world-cell, not by changing random samples.
+   const block=floor(data[i]*.73)+floor(data[i+1]*.71)*5+floor(data[i+2]*.75)*7;
+   const lit=pane&&(c!==4||Math.abs(block)%5<(night?3:1));
+   const key=dusk?min(1,max(0,z-.48)*.47)*min(1,max(0,(r+g-151)/178)):0;
+   let R=r*kr+ar+key*48,G=g*kg+ag+key*28,B=b*kb+ab-key*31;
+   if(sea){
+    if(c===5){
+     if(night){R=r*.27+6;G=g*.47+18;B=b*.75+26}
+     else if(dusk){R=r*.88+52;G=g*.82+12;B=b*.91+20}
+     else{G+=9;B+=10}
+    }else if(c===3&&glow){B+=15;G+=8}
+   }else if(snow){
+    R+=night?7:3;G+=night?8:2;B+=dusk?12:7
+   }else if(lit||warm||lantern){
+    const cool=(c===4||c===3)&&Math.abs(block)%4===0&&!warm;
+    const strength=night?(c===5?.83:.94):lantern?.66:.49;
+    R+=( (cool?154:255)-R)*strength;
+    G+=( (lantern?116:cool?227:c===1?191:214)-G)*strength;
+    B+=( (lantern?59:cool?255:c===1?101:146)-B)*strength
+   }
+   for(let j=i+3;j<i+18;j+=6){data[j]=clamp8(R);data[j+1]=clamp8(G);data[j+2]=clamp8(B)}
+  }
+  return data
+ }
  function grade(data,e,street=false){
+  if(street&&e.city)return districtGrade(data,e);
   if(!e.rain&&e.phase===1)return data;
   const night=e.phase===3,dusk=e.phase===2&&!e.rain;
   for(let i=3;i<data.length;i+=6){

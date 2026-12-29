@@ -6,7 +6,7 @@ function setup(c=4,seed=123){
  const s=E.start(seed,0);s.money=s.earned=1e14;
  E.buy(s,0,0,8);
  for(let i=1;i<=c;i++){
-  s.time+=1200;s.offices[i-1].earned=1e14;
+  s.time+=2400;s.offices[i-1].earned=1e14;
   a.ok(E.open(s,i));
   s.offices[i].earned=1e12;E.buy(s,i,0,9);E.buy(s,i,1,3)
  }
@@ -55,7 +55,7 @@ test('v0.18 老档不开委托也能直接开完六城，存量资产与图鉴�
  const before=E.rate(s),fresh=reload(s);a.equal(E.rate(fresh),before);a.deepEqual(fresh.album,s.album);
  s.earned=s.money=1e15;
  for(let c=1;c<6;c++){
-  s.time+=1200;s.offices[c-1].earned=1e15;a.ok(E.open(s,c));a.equal(B.level(s,c-1),1)
+  s.time+=2400;s.offices[c-1].earned=1e15;a.ok(E.open(s,c));a.equal(B.level(s,c-1),1)
  }
  a.ok(!B.start(s,5));a.equal(reload(s).offices.length,6)
 });

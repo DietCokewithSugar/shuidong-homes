@@ -108,8 +108,8 @@ async function run(){
    test(s.offices[0].h[0].n===3,'buy');
    s.money=6e6;s.earned=3e6;s.time=650;
    click('cities');
-   test(el('dialog').querySelector('[data-clock]').textContent.includes('还需')&&el('dialog').querySelector('[data-wait]').textContent.includes('惠州收租')&&!el('dialog').querySelector('[data-act="open:1"]'),'gate');
-   click('close');s.earned=6e6;s.time=1250;
+   test(el('dialog').querySelector('[data-clock]').textContent.includes('还需在线')&&el('dialog').querySelector('[data-wait]').textContent.includes('惠州收租')&&!el('dialog').querySelector('[data-act="open:1"]'),'gate');
+   click('close');s.earned=6e6;s.time=1850;
    click('tab:agents');click('hire');click('share:30');
    test(s.offices[0].budget===30,'budget');
    s.offices[0].team[0]=1;const before=s.money;click('promote:0');test(s.money>=before&&s.offices[0].team[0]===1,'stale quote');click('promote:0');click('expand');click('working');

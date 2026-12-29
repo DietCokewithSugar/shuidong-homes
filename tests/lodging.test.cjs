@@ -4,7 +4,7 @@ const near=(x,y)=>assert.ok(Math.abs(x-y)<=1e-7*Math.max(1,Math.abs(x),Math.abs(
 const copy=s=>JSON.parse(JSON.stringify(s));
 function city(){
  const s=E.start(42,0);
- s.money=s.earned=1e11;E.buy(s,0,0,2);s.time=1200.25;
+ s.money=s.earned=1e11;E.buy(s,0,0,2);s.time=2400.25;
  assert.ok(E.open(s,1));s.city=1;E.buy(s,1,0,4);
  assert.ok(B.start(s,1));assert.ok(B.fit(s,1,0,5));return s
 }

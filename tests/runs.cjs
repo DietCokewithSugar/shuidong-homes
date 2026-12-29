@@ -62,7 +62,7 @@ function play(s,delay=4,optional,complete=E.award){
 }
 function sequence(seed,route,rounds,delay,optional){
  let s=E.start(seed,0);const runs=[];
- for(let i=0;i<rounds;i++){
+ for(let i=0;i<rounds&&s.points<20;i++){
   s.auto=s.auto.map((_,n)=>s.skills[3]>n);
   runs.push(play(s,delay,optional));
   const skills=[0,0,0,0,0];
@@ -76,13 +76,15 @@ function passive(seed){
  for(let i=0;i<3;i++){E.buy(s,0,0);E.advance(s,4)}
  while(!E.hire(s,0)){E.advance(s,4);assert.ok(s.time<300)}
  const hired=s.time;
- // Remain idle after hiring. Check at a 400 ms screen update interval.
- const saved=JSON.parse(JSON.stringify(s));
- for(let i=0;!E.award(s);i++){E.advance(s,.4);assert.ok(i<250000)}
- const off=Math.round((s.time-hired)*1000);
- E.settle(saved,off);E.collect(saved);
- assert.ok(E.valid(saved)&&E.owned(s)===E.owned(saved)&&s.seed===saved.seed);
- assert.ok(Math.abs(s.money-saved.money)<.01);
+ // Compare the same 30 minutes with one broker on screen and in background.
+ const saved=structuredClone(s),units=E.owned(s),window=1800,base=E.rate(s);
+ for(let i=0;i<window;i++)E.advance(s,1);
+ const gift=E.settle(saved,window*1000);
+ assert.equal(gift.orders,0);assert.equal(E.owned(saved),units);
+ assert.equal(E.collect(saved).amount,gift.amount);assert.equal(E.collect(saved),null);
+ assert.equal(saved.offices[0].cycles[0],0);assert.equal(saved.offices[0].credit,0);
+ assert.ok(Math.abs(gift.gross-base*window)<.01);
+ assert.ok(s.automatic<=5&&s.offices[0].h.length===1&&E.valid(saved));
  return {t:Math.round(s.time),hired,n:E.owned(s),auto:s.automatic}
 }
 function pct(values,p=.5){
@@ -94,12 +96,22 @@ if(require.main===module){
  const n=+process.argv[2]||30,r=+process.argv[3]||8,d=+process.argv[4]||4;
  for(const name of (process.argv[5]?[process.argv[5]]:Object.keys(routes))){
   const runs=Array.from({length:n},(_,i)=>sequence((95133+i*240601)>>>0,name,r,d));
-  if(name==='mix')console.log('opening',JSON.stringify(Array.from({length:r},(_,i)=>[.1,.5,.9].map(p=>pct(runs.map(a=>a[i].mark.city??-1),p)))));
+  const rounds=Math.min(...runs.map(a=>a.length));
+  if(name==='mix')console.log('opening before reset',JSON.stringify(Array.from({length:rounds},(_,i)=>{
+   const opened=runs.map(a=>a[i].mark.city).filter(Number.isFinite);
+   return {count:opened.length,seconds:opened.length?[.1,.5,.9].map(p=>pct(opened.slice(),p)):null}
+  })));
   if(n===1)console.log(JSON.stringify(runs[0].slice(0,2)));
   const quantile=(i,key,p=.5)=>pct(runs.map(a=>a[i][key]),p);
-  console.log(name,JSON.stringify(Array.from({length:r},(_,i)=>[quantile(i,'t',.1),quantile(i,'t'),quantile(i,'t',.9),...['actions','longest','n','auto','cities'].map(k=>quantile(i,k))])))
+  console.log(name,JSON.stringify(Array.from({length:rounds},(_,i)=>[quantile(i,'t',.1),quantile(i,'t'),quantile(i,'t',.9),...['actions','longest','n','auto','cities'].map(k=>quantile(i,k))])))
  }
  if(!process.argv[5]){
+  const through=Array.from({length:n},(_,i)=>{
+   const s=E.start((95133+i*240601)>>>0,0);
+   play(s,d,undefined,s=>s.offices.length===E.cities.length);
+   return s.offices.map(o=>o.opened)
+  });
+  console.log('through six cities',E.cities.map((_,c)=>pct(through.map(row=>row[c]))));
   const idle=Array.from({length:n},(_,i)=>passive((95133+i*240601)>>>0));
   console.log('passive',JSON.stringify([.1,.5,.9].map(p=>pct(idle.map(x=>x.t),p))),pct(idle.map(x=>x.n)),pct(idle.map(x=>x.auto)))
  }

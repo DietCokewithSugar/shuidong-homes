@@ -4,7 +4,7 @@ const near=(x,y)=>a.ok(Math.abs(x-y)<.00001*Math.max(1,Math.abs(y)),x+' vs '+y);
 const copy=x=>JSON.parse(JSON.stringify(x));
 function setup(){
  const s=E.start(2026,0);s.money=s.earned=1e13;E.buy(s,0,0,3);
- for(let c=1;c<=4;c++){s.time+=1200;s.offices[c-1].earned=1e13;a.ok(E.open(s,c))}
+ for(let c=1;c<=4;c++){s.time+=2400;s.offices[c-1].earned=1e13;a.ok(E.open(s,c))}
  s.city=4;s.money=600*Y;a.ok(B.start(s,4));return s
 }
 test('青年公寓可免费试排，卖六留四在约 39.5 秒时反超',()=>{

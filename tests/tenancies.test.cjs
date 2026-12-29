@@ -69,14 +69,14 @@ test('街坊券到期才生效，全城仅一张，议价后取整，差一元�
 test('跨城带看和普通购房不会自动用券，传承只保留关系与手记',()=>{
  const s=contacts();a.ok(H.sign(s,0,0,0));a.ok(H.sign(s,1,0,1));a.ok(H.renew(s,1,2));
  E.advance(s,60);s.money=s.earned=1e12;
- E.advance(s,1140);a.ok(E.open(s,1));a.ok(B.start(s,1));
+ E.advance(s,2340);a.ok(E.open(s,1));a.ok(B.start(s,1));
  a.equal(B.referral(s,1).credit,0);a.ok(!B.recommend(s,1,true));a.ok(B.recommend(s,1));
  a.ok(E.buy(s,0,0));a.ok(B.recommend(s,0));a.equal(H.data(s).coupon,6);a.ok(E.valid(s));
- const next=E.rebirth(s,[1,1,1,0,0]);a.ok(E.valid(next));a.ok(B.mastered(next,0));
+ E.advance(s,E.timeLeft(s));const next=E.rebirth(s,[1,1,1,0,0]);a.ok(E.valid(next));a.ok(B.mastered(next,0));
  a.equal(H.data(next),undefined);a.equal(B.entry(next,0).notes,B.entry(s,0).notes)
 });
 test('夜市、整批翻新、跨城分红按发生时间切换，旧约只锁溢价',()=>{
- const s=start(8);s.time=1200;s.money=s.earned=1e8;
+ const s=start(8);s.time=2400;s.money=s.earned=1e8;
  const baseline=clone(s),quoted=H.quote(s,0,0).rows[2];
  a.ok(H.sign(s,0,0,2));let expected=0;
  for(const change of [()=>true,q=>B.route(q,0,0),q=>E.improve(q,0,0),q=>E.open(q,1)]){

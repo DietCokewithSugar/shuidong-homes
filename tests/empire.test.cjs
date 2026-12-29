@@ -13,7 +13,7 @@ function finance(s,c,t,n){
 }
 function permit(s,c){
  const last=s.offices[c-1];
- s.time=Math.max(s.time,last.opened+1200);
+ s.time=Math.max(s.time,last.opened+E.interval);
  last.earned=Math.max(last.earned,E.opening(s,c).need);
  s.earned=Math.max(s.earned,last.earned)
 }
@@ -28,6 +28,7 @@ function managed(){
  const s=developed();
  E.buy(s,1,0,E.agentNeed[1]-1);
  E.advance(s,1+Math.ceil(E.progress(s,1).next/E.local(s,1)));
+ assert.ok(E.buy(s,1,1));
  for(let c=0;c<2;c++){
   assert.ok(E.hire(s,c));
   assert.ok(E.assign(s,c,{target:c,budget:c?80:35,on:true,reserve:0}))
@@ -174,7 +175,7 @@ test('各分公司能逐档追赶，跨城资金与新城购买不改变原城�
 test('科技开业从当地首档起步，自动招聘与管理赠员都要本城达标',()=>{
  const s=start();s.points=7;s.skills=[0,0,3,4,0];s.auto.fill(true);
  s.money=s.earned=E.unlock.at(-1)*5;assert.ok(E.buy(s,0,E.maxType(s)));
- E.advance(s,1199);assert.equal(s.offices.length,1);E.advance(s,1);
+ E.advance(s,E.interval-1);assert.equal(s.offices.length,1);E.advance(s,1);
  assert.equal(s.offices.length,2);
  const o=s.offices[1];
  assert.equal(o.team.length,0);assert.equal(E.count(s,1),1);assert.equal(o.h[0].n,1);
@@ -237,7 +238,7 @@ test('岗位先招聘再扩容，职级逐级提速，满员与满级均不重�
 
 test('两城中介只用本城预算，同时遵守全局保留线，堵塞时不会囤积无限订单',()=>{
  const s=managed(),initial=structuredClone(s),rates=s.offices.map((_,c)=>E.local(s,c));
- const duration=Math.max(125,...s.offices.map((o,c)=>Math.ceil(200*E.price(s,c,c)/(rates[c]*o.budget))));
+ const duration=Math.max(E.period(s,0)+5,...s.offices.map((o,c)=>Math.ceil(200*E.price(s,c,c)/(rates[c]*o.budget))));
  s.reserve=s.money+duration*E.rate(s)+1;
  E.advance(s,duration);
  assert.equal(s.automatic,0);
@@ -271,7 +272,7 @@ test('预算为零或关闭后不接新单，变更预算或目标清空旧额�
  const t=E.candidate(s,0);assert.ok(t>=0&&t<=E.maxType(s))
 });
 
-test('开局攒钱招聘，中介独立挂机，花费和剩余额度恰好等于约定的本城租金比例',()=>{
+test('雇中介后离线半小时只收租，在线半小时最多补买五套，不能解锁新单',()=>{
  const s=start(1562);
  for(let attempts=0;!E.agentOpen(s)&&attempts<100;attempts++){
   const price=E.price(s,0,0);
@@ -282,17 +283,22 @@ test('开局攒钱招聘，中介独立挂机，花费和剩余额度恰好等�
  assert.ok(E.hire(s,0));
  const budget=s.offices[0].budget,owned=E.owned(s),before=s.money;
  s.stamp=Math.ceil(s.time*1000);
+ const on=reload(s),rate=E.rate(s),seed=s.seed;
  const g=E.settle(s,s.stamp+30*60*1000);
- assert.ok(g.orders>0&&g.gross>0&&g.cost>0);
- assert.equal(E.owned(s)-owned,g.orders);
- near(g.gross*budget/100,s.offices[0].credit+g.cost);
- const next=reload(s);E.collect(next);near(next.money,before+g.gross-g.cost)
+ assert.equal(g.orders,0);near(g.gross,rate*1800);assert.equal(g.cost,0);
+ assert.equal(E.owned(s),owned);assert.equal(s.seed,seed);
+ assert.equal(s.offices[0].credit,0);assert.equal(s.offices[0].cycles[0],0);
+ const next=reload(s);E.collect(next);near(next.money,before+g.gross);
+ E.advance(on,1800);
+ assert.equal(on.automatic,5);assert.equal(on.offices[0].h.length,1);
+ near((on.earned-s.earned+g.gross)*budget/100,on.offices[0].credit+(on.earned-s.earned+g.gross+before-on.money));
+
 });
 
 test('四分之一秒逐帧推进与整段推进在跨城订单、保底和结余上一致',()=>{
  const a=managed(),b=structuredClone(a);
- E.advance(a,212.75);
- for(let i=0;i<851;i++)E.advance(b,.25);
+ E.advance(a,812.75);
+ for(let i=0;i<3251;i++)E.advance(b,.25);
  near(a.money,b.money);near(a.earned,b.earned);
  assert.equal(a.seed,b.seed);assert.equal(a.dry,b.dry);assert.equal(a.myth,b.myth);
  assert.equal(a.automatic,b.automatic);assert.ok(a.automatic>0);
@@ -303,7 +309,7 @@ test('四分之一秒逐帧推进与整段推进在跨城订单、保底和结�
 });
 
 test('每项自动化都需要科技和主动开启，保留线同时阻止自动开店、招聘、晋升与翻新',()=>{
- const base=developed();base.money=E.sum(E.fees)*10;permit(base,2);
+ const base=developed();base.money=E.sum(E.fees)*10;permit(base,2);assert.ok(E.buy(base,1,1));
  for(let level=0;level<=4;level++){
   const s=structuredClone(base);
   s.points=s.skills[3]=level;
@@ -371,21 +377,35 @@ test('分公司收入不能提前激活总部珍藏房，跨门槛时全局与�
  near(s.earned,b.earned);near(s.money,b.money);reload(s)
 });
 
-test('离线自动订单、开分公司、翻新及晋升和在线逐秒的结果一致，待领金额只到账一次',()=>{
- const s=managed();s.points=s.skills[3]=4;s.auto.fill(true);
- const b=structuredClone(s),startCash=b.money,duration=360.5;
- for(let j=0;j<duration;j++)E.advance(b,Math.min(duration-j,1));
- b.stamp=duration*1000;
- E.settle(s,b.stamp);
- const resumed=reload(s),g=resumed.gift;
- assert.ok(g.orders>0&&g.cost>0);near(g.amount,Math.max(0,g.gross-g.cost));
- near(startCash+g.gross-g.cost,b.money);
- assert.ok(!E.rebirth(resumed,[0,0,0,0,0]));
- E.settle(resumed,b.stamp);E.settle(resumed,b.stamp-1000);
- assert.equal(E.collect(resumed).amount,g.amount);assert.equal(E.collect(resumed),null);
- near(resumed.money,b.money);assert.deepEqual(reload(resumed),reload(b))
+test('短暂切屏、后台超时及长离线都冻结订单、自动化、开业与传承计时',()=>{
+ for(const [duration,visible] of [[1,false],[4,false],[7,true],[360.5,false],[1800,false],[57600,false]]){
+  const s=managed();s.points=s.skills[3]=4;s.auto.fill(true);
+  s.offices[0].cycles[0]=.9999;s.offices[0].credit=1e10;
+  s.money=1e12;s.frac=.91;
+  const before=reload(s),rent=E.rate(s),wait=E.opening(s).wait;
+  const g=E.settle(s,duration*1000,visible);
+  const resumed=reload(s);
+  if(duration>=60){
+   assert.equal(g.orders,0);assert.equal(g.cost,0);near(g.amount,g.gross);
+   E.settle(resumed,resumed.stamp);E.settle(resumed,resumed.stamp-1000);
+   assert.equal(E.collect(resumed).amount,g.amount);assert.equal(E.collect(resumed),null)
+  }
+  near(resumed.money,before.money+duration*rent);
+  assert.equal(E.opening(resumed).wait,wait);assert.equal(resumed.frac,before.frac);
+  assert.equal(resumed.automatic,0);assert.equal(resumed.offices.length,2);
+  for(let c=0;c<2;c++)for(const key of ['h','level','team','cycles','credit'])
+   assert.deepEqual(resumed.offices[c][key],before.offices[c][key]);
+  E.settle(resumed,resumed.stamp+1000,true);assert.ok(resumed.automatic>0)
+ }
 });
-
+test('传承轮次不缩短经营时间，在线达标同时还要满足累计收租',()=>{
+ for(const runs of [0,1,2,9]){
+  const s=start();s.runs=runs;E.buy(s,0,0);s.earned=s.money=E.goal(s)*10;
+  E.advance(s,300);assert.equal(E.award(s),0);assert.ok(!E.open(s,1));
+  E.settle(s,1800000);E.collect(s);assert.equal(E.timeLeft(s),1500);
+  E.advance(s,1500);assert.ok(E.award(s));assert.ok(E.open(s,1));assert.equal(E.opening(s).wait,1800)
+ }
+});
 test('短离线直接结算，长离线每次最多 16 小时，未领取账单能安全合并',()=>{
  const s=start();E.buy(s,0,0);const per=E.rate(s),cash=s.money;
  E.settle(s,25000);assert.ok(!s.gift);near(s.money,cash+25*per);
@@ -427,7 +447,7 @@ test('传承校验门槛与点数，旧档不变，保留收藏、历史和偏�
  assert.equal(a.money,E.initial(a.skills));assert.equal(a.lifetime,s.lifetime);
  assert.deepEqual(a.album,reload(s).album);assert.notEqual(a.album,s.album);
  assert.deepEqual([a.sound,a.quiet],[s.sound,s.quiet]);
- a.earned=E.goal(a);
+ a.earned=E.goal(a);E.advance(a,E.timeLeft(a));
  const b=E.rebirth(a,[0,1,1,0,0]);
  assert.deepEqual(b.skills,[0,1,1,0,0]);assert.equal(b.points,a.points+E.award(a));
  assert.equal(E.owned(b),0);reload(b)
@@ -439,7 +459,7 @@ test('多轮传承总点数不超过天赋树容量，管理赠员、科技开�
  for(let i=0;i<limit&&s.points<limit;i++){
   assert.ok(E.buy(s,0,0));
   s.auto=s.auto.map((_,k)=>k<s.skills[3]);
-  s.earned=E.goal(s);
+  s.earned=E.goal(s);E.advance(s,E.timeLeft(s));
   const before=s.points,n=E.award(s);
   assert.ok(n>0&&n+before<=limit);
   let left=before+n;
@@ -468,36 +488,36 @@ test('存档拒绝非法数值、技能超支、越级目标、无效藏品和�
 });
 
 test('Last rebirth cannot lock unspent talent points forever',()=>{
- const a=start();a.runs=9;a.points=19;a.earned=E.goal(a);
+ const a=start();a.runs=9;a.points=19;a.earned=E.goal(a);E.advance(a,E.timeLeft(a));
  assert.equal(E.rebirth(a,[4,4,4,4,3]),null);
  assert.equal(E.rebirth(a,[4,4,4,4,4]).points,20)
 });
 
-test('总裁单人最快20秒一套，管理满级、晋升、缺钱、离线都不能预支',()=>{
+test('总裁单人最快90秒一套，管理满级、晋升、缺钱、离线都不能预支',()=>{
  for(const level of [0,1,4]){
   const s=start();s.skills[2]=s.points=level;
   finance(s,0,0,3);s.money=1e15;
   if(!s.offices[0].team.length)assert.ok(E.hire(s,0));
   const o=s.offices[0];
   while(o.team[0]!==7)assert.ok(E.promote(s,0,0));
-  assert.equal(E.period(s,7),20);assert.equal(E.unitSpeed(s,7),3);
+  assert.equal(E.period(s,7),90);near(E.unitSpeed(s,7),2/3);
   o.credit=1e12;
-  E.advance(s,19.99);assert.equal(s.automatic,0);
+  E.advance(s,89.99);assert.equal(s.automatic,0);
   E.advance(s,.01);assert.equal(s.automatic,1);
-  E.advance(s,39);assert.equal(s.automatic,2);
+  E.advance(s,179);assert.equal(s.automatic,2);
   E.advance(s,1);assert.equal(s.automatic,3);
-  const off=structuredClone(s);E.settle(off,60000);assert.equal(off.automatic,6);
+  const off=structuredClone(s);E.settle(off,60000);assert.equal(off.automatic,3);
   s.reserve=1e17;E.advance(s,365);s.reserve=0;
   E.advance(s,1);assert.equal(s.automatic,4);
-  E.advance(s,19);assert.equal(s.automatic,4);
+  E.advance(s,89);assert.equal(s.automatic,4);
   E.advance(s,1);assert.equal(s.automatic,5);
   E.expand(s,0);assert.ok(E.hire(s,0));while(o.team[1]!==7)E.promote(s,0,1);
-  E.advance(s,60);assert.equal(s.automatic,11);reload(s)
+  E.advance(s,270);assert.equal(s.automatic,11);reload(s)
  }
 });
 test('六城独立招募和计时，不能靠跨城收入、转岗或天赋绕过，成本逐城上升',()=>{
  const s=start();s.money=1e20;E.buy(s,0,0);s.earned=1e19;
- E.advance(s,1199);assert.ok(!E.open(s,1));E.advance(s,1);
+ E.advance(s,E.interval-1);assert.ok(!E.open(s,1));E.advance(s,1);
  let last=0;
  for(let c=0;c<6;c++){
   if(c){
@@ -531,17 +551,27 @@ test('六本图鉴各十件，图鉴、最佳房契、词条和保底跨城不�
  assert.doesNotMatch([...E.catalog[5],...E.amenities[5]].join(''),/地铁|学区/);
  assert.equal(E.label(3,4),'驴牌包店')
 });
-test('首套才起算首城经营时间，租金和钱不能跳过，离线经营也计时',()=>{
+test('首套才起算首城经营时间，租金和钱不能跳过，离线不计时',()=>{
  const s=start();
  E.advance(s,4500);
  assert.ok(E.buy(s,0,0));
  s.earned=s.money=6e6;
- assert.equal(E.opening(s).wait,1200);
- E.settle(s,1199000);E.collect(s);
+ assert.equal(E.opening(s).wait,E.interval);
+ E.settle(s,1199000);E.collect(s);assert.equal(E.opening(s).wait,E.interval);E.advance(s,E.interval-1);
  assert.equal(E.opening(s).wait,1);assert.equal(E.open(s,1),false);
- E.settle(s,1200000);assert.equal(E.opening(s).wait,0);
+ E.settle(s,1200000,true);assert.equal(E.opening(s).wait,0);
  s.money=E.fees[1]-1;assert.equal(E.open(s,1),false);
  s.money++;assert.ok(E.open(s,1));
- assert.equal(E.opening(s).wait,1200);
+ assert.equal(E.opening(s).wait,E.interval);
  assert.equal(s.money,0);reload(s)
+});
+
+
+test('仅靠赠房、满级科技和中介不能连开新城，主动买新房型后托管才扩张',()=>{
+ const s=developed();s.money=1e13;permit(s,2);
+ s.points=s.skills[3]=4;s.auto.fill(true);
+ assert.ok(E.buy(s,1,0,8));E.advance(s,3600);
+ assert.equal(s.offices.length,2);assert.ok(s.automatic>0);
+ assert.ok(E.buy(s,1,1));E.advance(s,5);assert.equal(s.offices.length,3);
+ permit(s,3);E.advance(s,30);assert.equal(s.offices.length,3);reload(s)
 });

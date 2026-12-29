@@ -4,7 +4,7 @@ const clone=s=>JSON.parse(JSON.stringify(s));
 const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-4,x+' vs '+y);
 function setup(seed=921451){
  const s=E.start(seed,0);E.buy(s,0,0,3);s.money=s.earned=1e10;
- for(let i=1;i<=3;i++){s.time=i*1460;s.offices[i-1].earned=1e10;assert.ok(E.open(s,i))}
+ for(let i=1;i<=3;i++){s.time=i*2900;s.offices[i-1].earned=1e10;assert.ok(E.open(s,i))}
  s.city=3;s.money=5e8;assert.ok(B.start(s,3));assert.ok(E.valid(s));return s
 }
 test('复苏与繁荣期末的房价排序反转，挂牌法拍房须付整修，裸卖不能套利',()=>{

@@ -415,3 +415,5 @@
  #menu .shelves{margin-bottom:3px;gap:2px}
  #menu .row.legacy .grow small{font-size:12px}
 }
+
+#list .agencyNote{display:block;font-size:13px;color:#715b43;padding:9px 0 6px}

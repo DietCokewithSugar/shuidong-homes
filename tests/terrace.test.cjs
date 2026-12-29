@@ -66,7 +66,7 @@ test('每次翻新只允许一次精装，报价与实际增租相符，可继�
 test('资产展示包括生效珍藏与交付库存，保留普通购房门槛',()=>{
  const s=E.start(51,0);E.buy(s,0,0,3);for(let i=0;i<5;i++){E.advance(s,300);E.buy(s,0,0)}E.advance(s,1e8);
  const a=E.rebirth(s,[0,0,0,0,1]);assert.equal(E.owned(a),0);assert.equal(E.portfolio(a).kept,1);assert.equal(E.portfolio(a).total,1);
- s.money=s.earned=1e14;for(let i=1;i<=4;i++){s.time+=1201;s.offices[i-1].earned=1e14;assert.ok(E.open(s,i))}
+ s.money=s.earned=1e14;for(let i=1;i<=4;i++){s.time+=1801;s.offices[i-1].earned=1e14;assert.ok(E.open(s,i))}
  B.start(s,4);assert.ok(B.develop(s,4,0,0));E.advance(s,60);assert.ok(B.deliver(s,4,0));
  assert.equal(E.portfolio(s,4).total,21);assert.equal(E.portfolio(s).developed,20);assert.equal(E.count(s,4),1);
  assert.ok(B.sellStock(s,4,0,2));assert.equal(E.portfolio(s,4).total,19)

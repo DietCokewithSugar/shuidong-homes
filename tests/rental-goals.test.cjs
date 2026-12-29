@@ -32,7 +32,7 @@ test('已有公司或更高级房型时不再展示开局目标',()=>{
  E.buy(s,0,0,3);
  s.money=s.earned=s.offices[0].earned=1e8;
  assert.equal(G.next(E,s),null);
- s.time=1500;assert.ok(E.open(s,1));s.city=0;
+ s.time=E.interval;assert.ok(E.open(s,1));s.city=0;
  assert.equal(G.next(E,s),null)
 });
 

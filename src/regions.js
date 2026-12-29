@@ -1164,5 +1164,27 @@ const Regions=(()=>{
  const lamps=[[-10.48,-10.18,2.7,2.1],[-5.32,-10.18,2.7,2.1],
   [-.65,-7.18,1.93,1.68],[-2.6,-7.18,1.93,1.68],[5.55,5.52,2.98,2.44],
   [12.45,5.52,2.98,2.44]].map(([x,y,z,r])=>[...bend(0,x,y),z,r]);
- return {profiles,ground,meadow,traffic,sites,lamps}
+ // Coordinates correspond to the modelled lantern cables, hutong gate,
+ // river rail, park globes and channel markers. Deform with the street.
+ const nightLights=[lamps,
+  [-11.62,-7.7].flatMap(x=>[1,3,5,7].map(i=>[x,5.31+.923*i,4.46-.69*sin(i*PI/8),1.65])),
+  [-3,-1,1,3].map(i=>[-12+i*1.42,4.73,2.76+.041*i*i,2.2]),
+  [0,2,4,6,8].map(i=>[-6+i*1.29,-6.65,1.21,1.85]),
+  [[-4.6,-7.64,3.42,2.45],[3.1,-7.64,3.42,2.45],[-7.43,3.37,2.15,2],[-7.43,5.89,2.15,2]],
+  [[-6.3,-9.41,.32,1.85],[6.3,-9.41,.32,1.85]]
+ ].map((row,c)=>c?row.map(([x,y,z,r])=>[...bend(c,x,y),z,r]):row);
+ // Directional sunlight and shadow colors. Morning sun is on the right.
+ const daylight=[
+  ['#fffae278','#85cadc20','#ffda7385','#413c7759'],
+  ['#fcf6cc69','#7abdba32','#ffd8a26b','#4c517361'],
+  ['#ffecd77a','#91bcf046','#ffcd8880','#534d8d67'],
+  ['#e2f3ff78','#7698ca30','#ffd7a582','#64428665'],
+  ['#ffdfa873','#a4c7dd26','#ffca639c','#35377572'],
+  ['#fff7cc80','#90f4ef22','#ffc886a2','#83598c62']
+ ];
+ function skyAt(c,clock){
+  const current=WalkClock.sky(floor(clock/WalkClock.period));
+  return {...current,city:c,rain:c===0?current.rain:c===1&&current.phase!==2&&current.slot!==5}
+ }
+ return {profiles,ground,meadow,traffic,sites,lamps,nightLights,daylight,skyAt}
 })();

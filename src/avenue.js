@@ -479,8 +479,8 @@ const Avenue=(()=>{
  // The two exposures share a camera and depth mask. A pan or purchase
  // during the change refreshes both exposures, never ghosts old lots.
  function sunlight(sky){
-  if(sky?.slot!==light?.slot){
-   priorSky=sky&&light&&active()&&still.after?light:null;
+  if(sky?.slot!==light?.slot||sky?.city!==light?.city){
+   priorSky=sky&&light&&light.city===sky.city&&active()&&still.after?light:null;
    if(priorSky){
     blendStart=clock;
     if(!dissolve){
@@ -501,14 +501,14 @@ const Avenue=(()=>{
  }
  function staticMesh(sky,cacheKey){
   const mesh=scene.solid,cached=scene[cacheKey];
-  if(!sky||(!sky.rain&&sky.phase===1))return mesh;
+  if(!sky||(!city&&!sky.rain&&sky.phase===1))return mesh;
   if(cached?.source===mesh&&cached.slot===sky.slot)return cached.data;
   const data=Quay.grade(new Float32Array(mesh),sky,true);
   scene[cacheKey]={source:mesh,slot:sky.slot,data};
   return data
  }
  function tinted(mesh){
-  if(!light||(!priorSky&&!light.rain&&light.phase===1))return mesh;
+  if(!light||(!city&&!priorSky&&!light.rain&&light.phase===1))return mesh;
   if(colors.length<mesh.length)colors=new Float32Array(Math.ceil(mesh.length/16384)*16384);
   const painted=colors.subarray(0,mesh.length);
   painted.set(mesh);Quay.grade(painted,light,true);
@@ -528,13 +528,14 @@ const Avenue=(()=>{
   function expose(target,sky,cacheKey){
    Mini.paint(target,staticMesh(sky,cacheKey),camera);
    shade(ctx,v.scale,target,sky);
-   if(!sky?.rain&&(sky?.phase===0||sky?.phase===2)){
+   if((!sky?.rain||city===1)&&(sky?.phase===0||sky?.phase===2)){
     const c=target.getContext('2d'),w=target.width,h=target.height,dusk=sky.phase===2;
     if(c.createLinearGradient){
      const wash=c.createLinearGradient(dusk?0:w,0,dusk?w:0,h*.84);
-     wash.addColorStop(0,dusk?'#ffda7385':'#fffae278');
+     const hues=Regions.daylight[city];
+     wash.addColorStop(0,hues[dusk?2:0]);
      wash.addColorStop(.48,dusk?'#ffbd5b24':'#e3fafa20');
-     wash.addColorStop(1,dusk?'#413c7759':'#85cadc20');
+     wash.addColorStop(1,hues[dusk?3:1]);
      c.save();c.fillStyle=wash;c.fillRect(0,0,w,h);c.restore()
     }
     if(dusk)lanterns(target,.52)
@@ -553,7 +554,7 @@ const Avenue=(()=>{
   if(!ctx.createRadialGradient)return;
   const {scale,mid,dx,dy}=view(still.width,still.height,n);
   ctx.save();ctx.globalAlpha=alpha;ctx.globalCompositeOperation='lighter';
-  for(const [a,b,z,r] of Regions.lamps){
+  for(const [a,b,z,r] of Regions.nightLights[city]){
    const [u,v]=project(a,b,z-mid);
    const x=still.width/2+dx+u*scale,y=still.height/2+dy+v*scale,k=r*scale;
    if(x< -k||x>still.width+k||y< -k||y>still.height+k)continue;
@@ -574,7 +575,7 @@ const Avenue=(()=>{
   rgba.fill(0);
   const hour=sky?.phase,overcast=sky?.rain;
   const fall=(overcast?3.55:hour===2?1.22:hour===0?1.84:hour===1?4.9:3.6)/k;
-  const feather=min(1.28,k*.19),strength=hour===3?29:overcast?32:hour===2?78:hour===0?46:55;
+  const feather=min(1.28,k*.19),strength=hour===3?29:overcast?30:hour===2?[78,47,79,68,87,70][city]:hour===0?46:city===5?66:55;
   for(let y=0;y<t;y++){
    for(let x=0,i=y*w;x<w;x++,i++){
     const rise=hour===0&&!overcast;
@@ -597,7 +598,7 @@ const Avenue=(()=>{
  }
  function draw(){
   if(job&&clock-start>=job.duration)settle();
-  const sky=city===0&&!quiet?WalkClock.sky(floor(clock/WalkClock.period)):null;
+  const sky=quiet||media?.matches?null:Regions.skyAt(city,clock);
   sunlight(sky);
   bake();
   let mesh=traffic(city,ring,clock+4,n,sky?.rain);
@@ -610,12 +611,12 @@ const Avenue=(()=>{
   const ctx=motion.getContext('2d'),{scale:k,dx,dy,mid}=view(motion.width,motion.height,n);
   if(active()){
    const rain=priorSky?Number(priorSky.rain)*(1-blend)+Number(sky.rain)*blend:Number(!!sky?.rain);
-   if(rain)ctx.globalAlpha=rain;
+   if(rain||city===1)ctx.globalAlpha=rain;
    SiteWork.climate(ctx,rain?1:city,clock,k,x=>{
     const y=city===3?-20.5:-14,xx=((x-motion.width/2-dx)/k+y*S)/C;
     return motion.height/2+dy+((xx*S+y*C)*Q+(1.4+mid)*P)*k
    });
-   if(rain)ctx.globalAlpha=1
+   if(rain||city===1)ctx.globalAlpha=1
   }
   if(job){
    const [x,y]=position(job.pin);
