@@ -1,0 +1,175 @@
+/* Keep the existing button boxes for touch and keyboard use. Only the
+   plates are inset. This also preserves the split zoom and quantity zones. */
+#wallet{padding:0 2px;gap:2px;border-radius:21px 17px 17px 21px;box-shadow:inset 0 1px white,0 2px #865a34,0 3px 8px #46311b30}
+#wallet button,#wallet button+button{min-height:44px;gap:4px;padding:0 7px}
+#wallet button:first-child{padding-left:2px}
+#wallet button+button{border-radius:14px;background:none;box-shadow:none;isolation:isolate;padding-inline:9px}
+#wallet button+button:after{content:'';position:absolute;inset:2px 0;background:linear-gradient(#327258,#1d5747);box-shadow:inset 0 1px #539372;border-radius:inherit;z-index:-1}
+#wallet .fund{gap:1px}
+#wallet .fund small{font-size:12px;letter-spacing:0}
+#wallet strong{font-size:clamp(18px,4.85vw,23px)}
+#wallet #rate{font-size:clamp(16px,4.5vw,21px)}
+#cashIcon{padding:3px}
+#cashIcon svg{width:25px;height:25px}
+#rentIcon svg{width:19px;height:19px}
+#corner{top:calc(var(--top) + 50px);gap:5px}
+#mapTools{gap:4px}
+#mapTools button,.title .round{width:44px;height:44px}
+#location,#localBiz,#mapTools button,#walkIn,#lens,.title .round,#fold,#head .segments,#head .segments .selected{
+ isolation:isolate;border:0;background:none;box-shadow:none
+}
+#corner button,#mapTools button,.title .round,#head .segments,#head .segments button,#fold{position:relative}
+#corner button:after,#mapTools button:after,#walkIn:after,#lens:before,.title .round:after,#fold:after,#head .segments:before,#head .segments .selected:after{
+ content:'';position:absolute;inset:5px 0;z-index:-1;pointer-events:none;background:linear-gradient(#fffdf0,#fff4d5);border:1.5px solid #60472c;border-radius:13px;
+ box-shadow:inset 0 1px #fff,0 2px #745234,0 3px 6px #583e2c24
+}
+#corner #location:after{background:var(--pine);box-shadow:inset 0 1px #ffffff48,0 2px #553c27}
+#mapTools button:after,.title .round:after{inset:4px;border-radius:50%}
+#mapTools button+button:after,.folded #fold:after{background:var(--sun)}
+#mapTools button svg,.title .round svg,#fold svg{width:21px;height:21px}
+#corner #location,#corner #localBiz,#walkIn{padding-inline:9px;gap:3px;font-size:13px}
+#walkIn svg,#location svg,#localBiz svg{width:17px;height:17px}
+#lens{padding:0}
+#lens button{font-size:20px}
+#lens #zoomHome{min-width:45px;font-size:13px}
+#zoomHome:before,#zoomHome:after{height:16px;top:14px}
+#goals{gap:5px}
+#mission,#mission[data-kind]{position:relative;isolation:isolate;min-height:44px;padding:6px 11px 7px 6px;gap:2px 6px;grid-template-columns:26px minmax(0,1fr) auto;grid-template-rows:1fr 5px;box-shadow:none;border:0;background:none}
+#mission[data-kind=start]{grid-template-rows:auto}
+#mission:before{content:'';position:absolute;inset:3px 0;z-index:-1;pointer-events:none;background:linear-gradient(165deg,#347662,var(--pine) 70%);border:1.5px solid #423c29;border-radius:14px;box-shadow:inset 0 1px #ffffff55,inset 0 -2px #14352730,0 2px #513a24}
+#mission[data-kind=venture]:before{background:#ffdf86}
+#goalIcon{width:26px;height:26px;border-radius:9px}
+#goalIcon svg{width:19px;height:19px}
+#goalTitle{font-size:14px;letter-spacing:0}
+#goalValue{font-size:13px}
+#mission .track{height:5px}
+#fold{flex:0 0 44px}
+#fold:after{inset:3px}
+#deck{gap:8px}
+#menu{padding-top:6px;border-radius:21px 21px 0 0}
+#menu:before{top:4px;height:3px;width:30px;left:calc(50% - 15px)}
+#head{flex:none;min-height:40px;padding:0 0 2px}
+#head h2{font-size:17px;gap:5px;letter-spacing:0}
+#head h2 svg{width:21px;height:21px}
+#head h2 small{padding:2px 6px;font-size:13px}
+#head .segments{padding:0}
+#head .segments:before{background:#f7e8be;border:1px solid #d1b37d;box-shadow:none;border-radius:11px}
+#head .segments button{font-size:13px}
+#head .segments .selected:after{inset:7px 2px;background:var(--pine);border:0;box-shadow:inset 0 -2px #0002;border-radius:9px}
+#head .plain,.staffSummary .plain,.staffSummary .green,.cityRow button:not(.pay){padding:4px 9px;font-size:14px;border-radius:12px}
+#tabs{margin-top:2px;padding:2px 0 0;gap:3px}
+#tabs button{min-height:44px;font-size:12px;gap:0;line-height:1.25;border-radius:12px}
+#tabs button svg{width:20px;height:20px}
+#list .row,#dialog .cityRow{min-height:66px;gap:5px;padding:4px 6px 6px 4px;margin-bottom:5px;border-radius:16px}
+#list .row .art,#dialog .cityRow .art{width:54px;height:54px}
+#list .homeRow:has(.renovate) .art{width:46px;height:46px}
+#list .row b,#dialog .cityRow b{font-size:15px}
+#list .details{gap:5px}
+#list .details>span,.cityRow .grow{gap:2px}
+#list .details small,#list .details small span{font-size:12px;line-height:1.32}
+#list .row .pay,#dialog .pay{min-width:94px;min-height:54px;gap:1px;line-height:1.22;padding:4px 6px 6px;border-radius:13px}
+#list .row .pay b,#dialog .pay b{font-size:14px}
+#list .row .pay small,#list .row .pay em,#dialog .pay small,#dialog .pay em{font-size:12px}
+#list .renovate{height:47px;border-radius:12px}
+#list .renovate svg{width:19px;height:19px}
+#list .row.nextHouse{min-height:54px;padding-block:3px;gap:7px}
+#list .nextHouse .art{height:44px;width:44px}
+#list .nextHouse b{font-size:14px}
+#list .nextHouse small,#list #tierDue{font-size:12px}
+#list .staffSummary,#list .legacy,#list .lite{padding:6px 9px;margin-bottom:6px;font-size:14px;border-radius:14px}
+#list .album{gap:6px}
+#list .slot{padding:5px 2px;gap:1px;border-radius:14px}
+#list .slot .art{width:clamp(54px,16vw,68px);height:auto}
+#list .unknown{min-height:86px}
+#dialog:not(.win){border-radius:21px 21px 0 0}
+#dialog:not(.win) .title{min-height:50px;gap:6px}
+#dialog:not(.win) .title h1{font-size:18px}
+#dialog:not(.win) .content{padding-block:7px 10px}
+#dialog:not(.win) .foot{padding-block:6px 3px;gap:6px}
+#dialog:not(.win) .foot button:not(.pay){min-height:45px;padding:6px 9px;font-size:14px}
+#dialog .tool,#list .tool{min-height:45px;padding:5px 10px;margin:6px 0;border-radius:13px;font-size:14px}
+#dialog .stat{min-height:35px;padding-block:4px;font-size:14px}
+#dialog .rentPair{padding:6px 10px;margin-top:5px}
+#dialog .rentPair b{font-size:18px}
+#dialog .levelLine{margin:7px 0}
+#dialog .fitLine{padding:5px;margin-bottom:6px}
+#dialog.biz .content{gap:7px}
+#dialog.biz .brief,#dialog.biz .coach{padding:8px}
+#dialog.biz .poster{min-height:80px;padding-block:5px}
+#dialog.biz .poster .art{max-width:110px}
+#dialog.biz .choices button{min-height:46px}
+@media (orientation:portrait) and (max-width:829px){
+ #deck:not(.folded){max-height:min(50dvh,485px);margin-top:-56px}
+ #deck.folded{margin-top:calc(-48px - var(--base))}
+ #world #walkIn,#world #lens{bottom:62px}
+ #world #message{bottom:116px}
+ #play:has(.folded) #world :is(#walkIn,#lens){bottom:calc(54px + var(--base))}
+ #play:has(.folded) #message{bottom:calc(105px + var(--base))}
+ #menu{padding-bottom:calc(7px + env(safe-area-inset-bottom))}
+}
+@media (orientation:portrait) and (max-height:700px){
+ #deck:not(.folded){max-height:max(51dvh,min(291px,54dvh))}
+ #menu{padding-top:3px;padding-bottom:calc(5px + env(safe-area-inset-bottom))}
+ #menu:before{display:none}
+ #head{padding:0;min-height:36px}
+ #list .row .pay{min-height:52px}
+ #list .row{min-height:62px;padding-block:3px 5px}
+ #list .row .art{max-width:50px;max-height:50px}
+}
+@media (max-width:360px), (orientation:landscape) and (max-height:670px){
+ #corner #location,#corner #localBiz,#walkIn{padding-inline:6px;font-size:12px}
+ #head h2{font-size:16px;gap:3px}
+ #head h2 small{padding-inline:4px;font-size:12px}
+ #goalTitle{font-size:13px}#goalValue{font-size:12px}
+ #list .row .pay{min-width:85px;min-height:51px;padding-inline:4px}
+ #list .row{gap:4px}
+ #list .homeRow:has(.renovate) .art{width:40px;height:40px}
+ #list .details{gap:3px}
+ #list .row .art{max-width:48px;max-height:48px}
+ #dialog .propertyExtra .pay{min-width:84px}
+ #dialog .foot button.pay{min-width:0;padding-inline:3px}
+}
+@media (orientation:landscape) and (max-height:670px){
+ #wallet button,#wallet button+button{padding-inline:5px}
+ #menu{border-radius:18px;padding-top:4px}
+ #dialog:not(.win) .title{min-height:45px}
+ #dialog:not(.win) .foot{padding-block:4px 2px}
+ #dialog.property .foot .pay{min-height:46px}
+}
+@media (min-width:830px),(min-width:600px) and (orientation:landscape){
+ #menu{border-radius:20px;padding-block:8px}
+}
+@media(min-width:900px) and (min-height:671px){
+ #play{--panel:clamp(366px,30vw,427px)}
+ #menu{padding:9px 12px 10px}
+ #goalTitle{font-size:15px}
+ #head h2{font-size:19px}
+ #tabs button{font-size:13px;min-height:46px}
+ #tabs button svg{width:22px;height:22px}
+ #list .row{min-height:78px;padding:5px 8px 7px 6px}
+ #list .row .art,#menu[data-empty=true] #list .homeRow .art{width:64px;height:64px}
+ #list .homeRow:has(.renovate) .art{width:51px;height:51px}
+ #list .row .pay,#menu[data-empty=true] #list .homeRow .pay{min-height:61px;min-width:105px}
+ #menu[data-empty=true] #list .homeRow .pay b,#list .row .pay b{font-size:16px}
+ #list .row b{font-size:17px}
+ #list .details small,#list .details small span{font-size:13px}
+ #menu[data-empty=true] #list .homeRow{min-height:86px}
+}
+/* The walking view retains the camera controls and positions of its pins. */
+#riverwalk .w-nav{padding:3px 6px;border-radius:18px}
+#riverwalk .w-nav button{min-height:48px;font-size:13px;gap:0}
+#riverwalk .w-nav svg{width:23px;height:23px}
+#riverwalk .w-zoom button{width:44px;height:44px}
+#riverwalk .w-circle{width:44px;height:44px}
+#riverwalk .w-action{min-height:44px;padding-block:6px 7px;font-size:15px}
+@media (orientation:portrait),(min-width:900px) and (min-height:671px){
+ #riverwalk .w-quest{min-height:58px;padding-block:6px;gap:6px;border-radius:17px}
+ #riverwalk .w-quest .w-label b{font-size:15px}
+ #riverwalk .w-quest .w-label small{font-size:13px}
+ #riverwalk .w-quest>svg{width:24px;height:24px}
+ #riverwalk .w-sign,#riverwalk .w-funds,#riverwalk .w-weather{min-height:45px;padding-block:3px}
+ #riverwalk .w-money{font-size:18px}
+}
+@media (orientation:landscape) and (max-width:800px){
+ #riverwalk .w-nav button{min-height:44px;font-size:12px}
+}

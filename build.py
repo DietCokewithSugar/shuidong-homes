@@ -12,7 +12,7 @@ def source(name):
 
 def pages():
     font = (ROOT / 'art/shuidong.css').read_text('utf8')
-    style = '\n'.join((font, source('numbers.css'), source('studio.css'), source('desk.css'), source('walk.css'), source('interiors.css'), source('terrace.css')))
+    style = '\n'.join((font, source('numbers.css'), source('studio.css'), source('desk.css'), source('walk.css'), source('interiors.css'), source('terrace.css'), source('compact.css')))
     art = '\n;'.join((source('model.js'), source('venues.js'), source('resorts.js'), source('atlas.js'), source('frontage.js')))
     scripts = ('tokens', 'regions', 'site-work', 'avenue', 'numbers', 'lodging', 'tenancies', 'exchange', 'tower', 'business', 'empire', 'rewards', 'guide', 'river', 'fifth', 'desk', 'rental-goals', 'walk-clock', 'quay', 'walk-view', 'walk', 'vault', 'interiors', 'studio')
     logic = '\n;'.join([art] + [source(name + '.js') for name in scripts])
