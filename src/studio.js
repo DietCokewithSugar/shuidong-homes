@@ -564,7 +564,7 @@ $('dialog').addEventListener('change',e=>{if(e.target.dataset.volume==='fxLevel'
 function settings(){
  panel('settings','设置',volumeSlider('fxLevel','音效',fxLevel())+volumeSlider('musicLevel','背景音乐',musicLevel())+
   stat('动态特效',act('quiet',s.quiet?'已关闭':'已开启',s.quiet?'plain':'green'))+
-  '<small>收租街 · v0.30　·　'+(saveOK?'本机自动存档':'存档不可用')+'</small>',
+  '<small>收租街 · v0.30.1　·　'+(saveOK?'本机自动存档':'存档不可用')+'</small>',
   act('close','继续经营','green'))
 }
 function settleOnLoad(){

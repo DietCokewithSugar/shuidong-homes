@@ -16,7 +16,7 @@ def pages():
     music = base64.b64encode((ROOT / 'art/river-dusk.mp3').read_bytes()).decode('ascii')
     style = '\n'.join((font, source('numbers.css'), source('studio.css'), source('walk.css'), source('interiors.css'), source('terrace.css'), source('compact.css')))
     art = '\n;'.join((source('model.js'), source('venues.js'), source('resorts.js'), source('atlas.js'), source('frontage.js')))
-    scripts = ('tokens', 'regions', 'site-work', 'avenue', 'numbers', 'lodging', 'tenancies', 'exchange', 'tower', 'business', 'empire', 'rewards', 'rental-goals', 'walk-clock', 'quay', 'walk-view', 'walk', 'vault', 'interiors', 'studio')
+    scripts = ('tokens', 'regions', 'site-work', 'sunlight', 'avenue', 'numbers', 'lodging', 'tenancies', 'exchange', 'tower', 'business', 'empire', 'rewards', 'rental-goals', 'walk-clock', 'quay', 'walk-view', 'walk', 'vault', 'interiors', 'studio')
     logic = '\n;'.join([art] + [source(name + '.js') for name in scripts])
     return {
         'index.html': source('studio.html').replace('<!--STYLE-->', style).replace('<!--SCORE-->', music).replace('<!--LOGIC-->', logic),

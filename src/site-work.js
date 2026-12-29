@@ -119,46 +119,5 @@ const SiteWork=(()=>{
   }
   ctx.restore()
  }
- function climate(ctx,city,t,scale,water){
-  if(!ctx.save)return;
-  const w=ctx.canvas.width,h=ctx.canvas.height,ratio=min(2,w/460+.5);
-  ctx.save();
-  if(city===3){
-   // Small banks of drifting mist stay along the quays.
-   for(let i=0;i<3;i++){
-    const x=w*(.45+.47*sin(t*.13+i*2.3)),y=water(x);
-    const g=ctx.createRadialGradient(x,y,0,x,y,w*.28);
-    g.addColorStop(0,'rgba(249,253,255,.32)');g.addColorStop(1,'rgba(225,250,255,0)');
-    ctx.fillStyle=g;ctx.fillRect(0,0,w,h)
-   }
-  }else if(city===5){
-   ctx.strokeStyle='#fff';ctx.lineWidth=1.45*ratio;
-   for(let i=0;i<17;i++){
-    const x=w*((i*.455+t*.009)%1),y=water(x)+scale*3.6*sin(i*2);
-    const z=max(0,sin(t*2+i*7.7))**5*ratio;
-    // Glints follow the projected lagoon band.
-    if(z<.12||y<0||y>h)continue;
-    ctx.globalAlpha=min(1,z*.83);ctx.beginPath();ctx.moveTo(x-z*3,y);ctx.lineTo(x+z*3,y);
-    ctx.moveTo(x,y-z*2.2);ctx.lineTo(x,y+z*2.2);ctx.stroke()
-   }
-  }else{
-   const opacity=ctx.globalAlpha??1,rain=city===1,snow=city===2,n=rain?58:snow?42:city===0?9:19;
-   for(let i=0;i<n;i++){
-    const speed=(rain?.75:snow?.078:.13)*(1+.27*cos(i*1.9));
-    const v=(t*speed+i*.617)%1,y=v*h;
-    const x=w*((1+i*.35477+v*(rain?-.2:.32)+sin(i+t*1.2)*(rain?0:.045))%1);
-    ctx.globalAlpha=opacity*(rain?.41:snow?.91:.77)*min(1,8*v,8*(1-v));
-    if(rain){
-     ctx.strokeStyle='#e2faff';ctx.lineWidth=ratio;
-     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-2.5*ratio,y+10*ratio);ctx.stroke()
-    }else{
-     const r=ratio*(1.3+.52*cos(i*3));
-     ctx.fillStyle=snow?'#fff':city===0?'#fff0b0':i%2?'#e8831b':'#ffbc42';
-     ctx.beginPath();ctx.ellipse(x,y,snow?r:r*1.89,r,sin(t*2.4+i)*2,0,PI*2);ctx.fill()
-    }
-   }
-  }
-  ctx.restore()
- }
- return {mesh,accent,climate}
+ return {mesh,accent}
 })();

@@ -1,8 +1,10 @@
 # 房产大亨 · 收租街
 
-[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.30
+[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.30.1
 
 v0.30 正式版启用独立本地存档。首次从惠州、165 元、零房产开始。之后打开游戏会继续上次的正式进度。旧版和试玩版的存档仍在原位置。
+
+v0.30.1 沿用原存档。主地图按日照方向投影，车灯、窗光、雨天路面与水面反射随时段变化。关闭动态特效时沿用静态日景。
 
 ## 慢慢经营
 
@@ -54,5 +56,3 @@ python3 -m http.server 8081 --directory work/qa
 | `terrace.html`、`terrace.html?two=1` | 买房、精装、旧金印、存档和双页切换 |
 
 主站从同一版源码构建，只发布 `dist/index.html` 和托管配置。GitHub 保留源文件和测试，不提交构建目录、私有设计资料或存档。构建时生成的 `game.zip` 只含 `game/index.html`。
-
-[项目概述与数值模拟](docs/项目概述.md)　·　[开发约束](docs/开发约束.md)

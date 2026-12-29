@@ -8,18 +8,17 @@ function node(){
   getContext(type){
    if(type==='webgl')return null;
    return {canvas:this,createImageData:(width,height)=>({width,height,data:new Uint8ClampedArray(4*width*height)}),
-    putImageData:frame=>{this.pixels=frame.data},drawImage:layer=>{
-     let peak=0;for(let i=3;i<layer.pixels.length;i+=4)peak=Math.max(peak,layer.pixels[i]);
-     this.peakShade=peak
-    },clearRect(){},setTransform(){},fillRect(){},save(){},restore(){},scale(){},fillText(){}}
+    createRadialGradient(){return {addColorStop(){}}},translate(){},rotate(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},ellipse(){},fill(){},
+    putImageData:frame=>{this.pixels=frame.data.slice()},drawImage(){},
+    clearRect(){},setTransform(){},fillRect(){},save(){},restore(){},scale(){},fillText(){}}
   }}
 }
-function kit(ratio=1){
+function kit(ratio=1,animated=false){
  const doc={createElement:node,addEventListener(){},hidden:false};
- const win={devicePixelRatio:ratio,addEventListener(){},matchMedia:()=>({matches:true})};
- return Function('document','window','token','cancelAnimationFrame','devicePixelRatio',
-  ['model','venues','resorts','atlas','frontage','regions','site-work','walk-clock','quay','avenue','walk-view'].map(source).join('\n')+
-  '\nreturn {Mini,Avenue,Quay,WalkClock,walkView,Regions}')(doc,win,()=>'',()=>{},ratio)
+ const win={devicePixelRatio:ratio,addEventListener(){},matchMedia:()=>({matches:!animated})};
+ return Function('setTimeout','document','window','token','cancelAnimationFrame','devicePixelRatio',
+  ['model','venues','resorts','atlas','frontage','regions','site-work','walk-clock','quay','sunlight', 'avenue','walk-view'].map(source).join('\n')+
+  '\nreturn {Mini,Avenue,Quay,WalkClock,walkView,Regions}')(()=>0,doc,win,()=>'',()=>{},ratio)
 }
 const homes=n=>[n,...Array(9).fill(0)];
 test('拍照自动对准取景点，关闭后停止绘制',()=>{
@@ -39,21 +38,31 @@ test('拍照自动对准取景点，关闭后停止绘制',()=>{
  a.equal(views.length,2)
 });
 test('夜景移动镜头复用静态调色、图像及两块深度内存，遮挡重建不含上一帧',()=>{
- const {Mini,Avenue,WalkClock}=kit(2);
+ const {Mini,Avenue,WalkClock}=kit(2,true);
  const root=Object.assign(node(),{clientWidth:390,clientHeight:450});
  const night=WalkClock.sky(3);WalkClock.sky=()=>night;
- const layers=[],grades=[],paint=Mini.paint,render=Mini.dynamicLayer;
- Mini.paint=(c,d,v)=>{grades.push(d);paint(c,d,v)};
+ const layers=[],grades=[],shadows=[],render=Mini.dynamicLayer;
  Mini.dynamicLayer=(c,d,v,mask)=>{
-  const fn=render(c,d,v,mask);layers.push([mask.frame,mask.depth,mask.base]);return fn
+  const fn=render(c,d,v,mask);
+  if(c.canvas===root.children[0].children[1]){
+   grades.push(d);layers.push([mask.frame,mask.depth,mask.base])
+  }else shadows.push(mask.base);
+  return fn
  };
  Avenue.init(root);
  Avenue.update({city:0,counts:homes(36),rates:homes(36),quiet:false});
  for(let i=0;i<3;i++)Avenue.adjust(25);
  a.equal(grades.length,4);a.equal(new Set(grades).size,1);
  for(let i=0;i<3;i++)a.equal(new Set(layers.map(row=>row[i])).size,1);
- const opacity=root.children[0].children[0].peakShade;
- a.ok(opacity>0&&opacity<100);
+ a.equal(shadows.length,4);a.equal(new Set(shadows).size,1);
+ a.ok(shadows[0].some(Number.isFinite));
+ const frame=root.children[0].children[0].pixels;
+ let sum=0,lit=0;
+ for(let i=0;i<frame.length;i+=4){
+  sum+=frame[i];if(frame[i]>204&&frame[i+1]>140&&frame[i+2]<149)lit++
+ }
+ a.ok(sum*4/frame.length>10&&sum*4/frame.length<135);
+ a.ok(lit>0);
  const ctx=Object.assign(node(),{width:40,height:40}).getContext('2d');
  const temp={},view={yaw:0,pitch:.72,scale:6,mid:0,dx:0,dy:0};
  const m=new Mini.Mesh();m.box(0,0,0,4,4,2,'dfc964');

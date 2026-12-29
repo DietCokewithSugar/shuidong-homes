@@ -51,7 +51,7 @@ const Regions=(()=>{
  }
  function configure(v=0){
   if(seed===(v>>>0))return false;
-  seed=v>>>0;phase=seed?noise(0,80)*6.283:0;layouts=makeLayouts();return true
+  seed=v>>>0;phase=seed?noise(0,80)*6.283:0;layouts=makeLayouts();nightLights=lampLocations();return true
  }
  const civicLots=[[18,18],[-30,18],[30,0],[-12,30]];
  const reserved=(x,y)=>civicLots.findIndex(([a,b])=>a===x&&b===y);
@@ -430,6 +430,13 @@ const Regions=(()=>{
     if(!axis&&river&&abs(v-river)<plans[city].radius+2.4)stripe(v,6,d+.03,-.049,.049,'b59476');
     stripe(v,6.07,d+.01,.058,0,city===2?'d5dbda':ny?'d1c3a8':'f0dbb4');
     stripe(v,width,d+.01,.107,0,palettes[city][1]);
+    if(!wide && !lines.some(([a,x])=>a!==axis&&abs(x-v)<4.4)){
+     for(const side of [-1,1]){
+      stripe(v,.17,d,.096,.085,city===2?'f4f8f9':'efe3c6',side*(width*.5+.068));
+      stripe(v,.052,d,.109,0,city===2?'949a9d':'8e8582',side*(width*.5-.064));
+      if(abs(v)<38)stripe(v,.46,.043,.071,.006,'baa88f',side*(width*.5+.47))
+     }
+    }
    }
    for(let v=start;v<end;v+=2.34){
     if(lines.some(([a,x])=>a!==axis&&abs(x-v)<3.35))continue;
@@ -1238,7 +1245,42 @@ const Regions=(()=>{
   m.leaf(.13,0,1.81,.41,.46,city===1?'f3b738':'e75537',7);
   m.box(.4,0,1.96,.42,.49,.045,cream)
  }
- function traffic(city,wide,t,homes=0,rain=false){
+ function carBody(m,tone,c,axis,sign,u,v,cars,wide){
+  const b=m.box.bind(m);
+  let px=axis?u:v,py=axis?v:u;
+  const [x,y]=bend(c,px,py),[fx,fy]=bend(c,px+(axis?sign:0),py+(axis?0:sign));
+  const yaw=Math.atan2(fy-y,fx-x);
+  m.pose(px,py,.126,.95,yaw);
+  cars?.push({x,y,u:cos(yaw),v:sin(yaw)});
+  if(wide){
+   b(0,0,0,2.65,1.32,0,'564b43');
+   b(0,0,.15,2.55,1.22,.48,tone);b(-.17,0,.63,1.58,1.07,.51,ink);
+   b(-.17,0,1.16,1.51,1.12,0,tone);
+   return
+  }
+  m.disk(.05,.07,.005,1.53,.737,'564b43',12);
+  b(0,0,.16,2.56,1.23,.42,tone);
+  b(-.11,0,.57,2.22,1.15,.13,tone);
+  // Sloping windscreens, roof pillars and trim.
+  for(let j of [-1,1]){
+   m.f(j===1?'648993':'386170',1,[j*.94-.12,-.562,.60],[j*.94-.12,.562,.60],[j*.57-.18,.465,1.09],[j*.57-.18,-.465,1.09]);
+   m.f('3b5963',1,[-1.05,j*.57,.59],[.83,j*.57,.59],[.39,j*.47,1.07],[-.75,j*.47,1.07]);
+   b(-.18,j*.506,.64,.09,.124,.46,tone);b(.617,j*.63,.646,.18,.13,.11,tone);
+   b(1.27,j*.386,.365,.08,.275,.148,'fff1bf');b(-1.276,j*.394,.35,.08,.30,.177,'e74326');
+   for(const pos of [-.824,.824]){
+    let hub=[pos,j*.664,.239];
+    for(let k=0;k<8;k++){
+     let p=a=>[pos+.233*cos(a),j*.669,.239+.233*sin(a)],a=k*.25*PI;
+     m.f('263542',1,hub,p(a),p(a+.25*PI));
+    }
+    b(pos,j*.675,.156,.166,.028,.163,'b8c2bd')
+   }
+  }
+  b(-.17,0,1.045,1.21,1.014,.105,tone);b(.86,0,.62,.64,1.18,.048,tone);
+  b(1.29,0,.223,.055,.54,.15,'23394a');b(-1.3,0,.274,.04,.341,.14,'fff5ce');
+  if(c===4)b(0,0,1.15,.37,.656,.22,'fff6b8');
+ }
+ function traffic(city,wide,t,homes=0,rain=false,cars){
   const m=new District(city),b=m.box.bind(m);
   const colors=['f9be33','dd5539','fffaec','4a99a1','f99359'];
   const reach=wide?84:47;
@@ -1255,21 +1297,7 @@ const Regions=(()=>{
     if(s<lo||s>hi)continue;
     const lane=at+(axis?1:-1)*sign*(city===2?.96:1.14);
     const hue=city===4?gold:colors[(Math.abs(i-floor(phase/60))+j+(sign===1?0:2))%5];
-    m.locate(axis?s:lane,axis?lane:s,.125,.95,(axis?0:PI/2)+(sign===1?0:PI));
-    b(0,0,0,2.65,1.32,0,city===4?'43494f':'896450');
-    if(wide){
-     b(0,0,.15,2.55,1.22,.48,hue);b(-.17,0,.63,1.58,1.07,.51,ink);
-     b(-.17,0,1.16,1.51,1.12,0,hue);
-     continue
-    }
-    b(0,0,.08,2.38,1.21,.16,ink);b(0,0,.2,2.55,1.22,.48,hue);
-    b(-.16,0,.68,1.6,1.04,.51,'365a68');b(-.17,0,1.19,1.48,1.12,.12,hue);
-    if(city===4)b(0,0,1.31,.39,.67,.22,'fdf3bd');
-    for(const a of [-1,1]){
-     b(1.26,a*.41,.33,.07,.26,.19,white);
-     b(.07,a*.52,.69,.11,.05,.49,hue);
-     for(const k of [-1,1])b(.77*k,a*.615,.02,.39,.095,.29,'363f41')
-    }
+    carBody(m,hue,city,axis,sign,s,lane,cars,wide)
    }
   }
   if(city!==5&&!wide)courier(m,city,t);
@@ -1342,30 +1370,28 @@ const Regions=(()=>{
   return m.seal()
  }
 
- const lamps=[[-10.48,-10.18,2.7,2.1],[-5.32,-10.18,2.7,2.1],
-  [-.65,-7.18,1.93,1.68],[-2.6,-7.18,1.93,1.68],[5.55,5.52,2.98,2.44],
-  [12.45,5.52,2.98,2.44]].map(([x,y,z,r])=>[...bend(0,x,y),z,r]);
- // Coordinates correspond to the modelled lantern cables, hutong gate,
- // river rail, park globes and channel markers. Deform with the street.
- const nightLights=[lamps,
-  [-11.62,-7.7].flatMap(x=>[1,3,5,7].map(i=>[x,5.31+.923*i,4.46-.69*sin(i*PI/8),1.65])),
-  [-3,-1,1,3].map(i=>[-12+i*1.42,4.73,2.76+.041*i*i,2.2]),
-  [0,2,4,6,8].map(i=>[-6+i*1.29,-6.65,1.21,1.85]),
-  [[-4.6,-7.64,3.42,2.45],[3.1,-7.64,3.42,2.45],[-7.43,3.37,2.15,2],[-7.43,5.89,2.15,2]],
-  [[-6.3,-9.41,.32,1.85],[6.3,-9.41,.32,1.85]]
- ].map((row,c)=>c?row.map(([x,y,z,r])=>[...bend(c,x,y),z,r]):row);
- // Directional sunlight and shadow colors. Morning sun is on the right.
- const daylight=[
-  ['#fffae278','#85cadc20','#ffda7385','#413c7759'],
-  ['#fcf6cc69','#7abdba32','#ffd8a26b','#4c517361'],
-  ['#ffecd77a','#91bcf046','#ffcd8880','#534d8d67'],
-  ['#e2f3ff78','#7698ca30','#ffd7a582','#64428665'],
-  ['#ffdfa873','#a4c7dd26','#ffca639c','#35377572'],
-  ['#fff7cc80','#90f4ef22','#ffc886a2','#83598c62']
- ];
+ function lampLocations(){
+  const lamps=[[-10.48,-10.18,2.7,2.1],[-5.32,-10.18,2.7,2.1],
+   [-.65,-7.18,1.93,1.68],[-2.6,-7.18,1.93,1.68],[5.55,5.52,2.98,2.44],
+   [12.45,5.52,2.98,2.44]].map(([x,y,z,r])=>[...bend(0,x,y),z,r]);
+  // Coordinates correspond to the modelled lantern cables, hutong gate,
+  // river rail, park globes and channel markers. Deform with the street.
+  return [lamps,
+   [-11.62,-7.7].flatMap(x=>[1,3,5,7].map(i=>[x,5.31+.923*i,4.46-.69*sin(i*PI/8),1.65])),
+   [-3,-1,1,3].map(i=>[-12+i*1.42,4.73,2.76+.041*i*i,2.2]),
+   [0,2,4,6,8].map(i=>[-6+i*1.29,-6.65,1.21,1.85]),
+   [[-4.6,-7.64,3.42,2.45],[3.1,-7.64,3.42,2.45],[-7.43,3.37,2.15,2],[-7.43,5.89,2.15,2]],
+   [[-6.3,-9.41,.32,1.85],[6.3,-9.41,.32,1.85]]
+  ].map((row,c)=>c?row.map(([x,y,z,r])=>[...bend(c,x,y),z,r]):row);
+ }
+ let nightLights=lampLocations();
  function skyAt(c,clock){
   const current=WalkClock.sky(floor(clock/WalkClock.period));
-  return {...current,city:c,rain:c===0?current.rain:c===1&&current.phase!==2&&current.slot!==5}
+  const {phase,slot}=current;
+  return {...current,city:c,night:phase===3,evening:phase===2,early:phase===0,
+   snow:c===2&&[1,4,6,11].includes(slot),mist:c===3&&[0,4,5,8].includes(slot),
+   leaf:c===4&&phase!==3,lagoon:c===5,
+   rain:c===0?current.rain:c===1&&current.phase!==2&&current.slot!==5}
  }
- return {configure,span,districts,profiles,ground,meadow,traffic,sites,lamps,nightLights,daylight,skyAt}
+ return {configure,span,districts,profiles,ground,meadow,traffic,sites,get nightLights(){return nightLights},skyAt}
 })();
