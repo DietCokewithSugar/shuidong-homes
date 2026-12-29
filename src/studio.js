@@ -76,6 +76,8 @@ function load(last,prev){
  return fresh()
 }
 let mapEvent=null,mapSlot=-1,walk=null;
+const bridge=RentTap.connect(RentChannel.h5?window.tap:null,RentChannel.board);
+let adClaim=null;
 function paintMap(force=false){
  const c=city(),h=office().h,paused=!playing()||!!page||document.hidden||!!walk?.active();
  const levels=E.names.map((_,i)=>h[i]?.lv||0);
@@ -441,6 +443,7 @@ function refresh(){
   Numbers.text($('work'),!o.on?'已暂停':!o.budget?'未设预算':E.saving(s,c,E.candidate(s,c))?'预留房款':'在线补买')
  }
  if(!folded&&$('rebirth'))Numbers.text($('rebirth'),E.cities[nextCity()-1]+' '+E.types(s)+' / 10 种'+(E.award(s)?' · +'+E.award(s)+' 点':''));
+ if($('submitCount'))Numbers.text($('submitCount'),rankLabel());
  if($('openGoal')){
   Numbers.text($('openGoal'),exact(s.earned));Numbers.text($('available'),exact(s.money));
   Numbers.text($('unitsNow'),amountLabel(E.portfolio(s).total));Numbers.text($('automaticNow'),fmt(s.automatic)+' 套');Numbers.text($('elapsed'),span(s.time))
@@ -535,7 +538,7 @@ const fxLevel=()=>s.fxLevel??(s.sound?70:0);
 let tapped=false;
 function score(){
  const track=$('score');
- if(!s||!tapped||!playing()||document.hidden||!musicLevel()){track.pause();return}
+ if(!s||adClaim||!tapped||!playing()||document.hidden||!musicLevel()){track.pause();return}
  track.volume=musicLevel()/100;
  if(track.paused){
   track.play().catch(()=>{tapped=false})
@@ -561,11 +564,84 @@ $('dialog').addEventListener('input',e=>{
  score();save()
 });
 $('dialog').addEventListener('change',e=>{if(e.target.dataset.volume==='fxLevel')tone()});
+let cloudStore;
+try{cloudStore=window.localStorage}catch{}
+const cloud=RentCloud.connect(RentChannel.h5?window.tap:null,E.valid,{storage:cloudStore});
+const localProgress=()=>({state:s,book:readWalkBook(key+'_walk_1',s.seals)});
+let cloudView=null;
+function beforeRestore(){
+ try{return RentCloud.decode(cloudStore.getItem(key+':beforeRestore'),E.valid)}catch{return null}
+}
+function progressRow(title,state){
+ const date=new Date(state.stamp),two=n=>String(n).padStart(2,'0');
+ const at=date.getFullYear()+'/'+two(date.getMonth()+1)+'/'+two(date.getDate())+' '+two(date.getHours())+':'+two(date.getMinutes());
+ return '<div class="archiveRow"><div><b>'+title+'</b><time>'+at+'</time></div>'+
+  '<span>'+E.cities[state.city]+' · 第 '+(state.runs+1)+' 轮 · 累计 '+fmt(state.lifetime)+' 套</span></div>'
+}
+function showCloud(mode='',note=''){
+ const remote=cloudView?.state,backup=beforeRestore(),undo=mode==='undo';
+ const row=undo?backup?.state:remote;
+ const confirm=mode==='put'?(remote?'覆盖云端存档？':'备份到云端？'):undo?'找回上次本机进度？':'恢复到本机？';
+ const message=mode==='put'?'将经营进度和风物册标记保存到当前 TapTap 账号。照片只留在本机。':
+  mode?'将替换当前进度，原进度会在本机保留一份。':'换设备前请手动备份，换机后用同一账号恢复。';
+ const rowHTML=progressRow('本机',s)+(row?progressRow(undo?'上次本机':'云端',row):cloudView?'<p>云端还没有存档</p>':'');
+ const buttons=mode?act('cloud:back','取消','plain')+act('cloud:yes',mode==='put'?'确认备份':'确认恢复','green'):
+  !cloudView?act('cloud:refresh','重试','green'):
+  (remote?act('cloud:get','恢复到本机','plain'):'')+act('cloud:put','备份到云端','green');
+ panel('cloud',mode?confirm:'云存档',rowHTML+'<p class="archiveHint" role="status">'+(note||message)+'</p>'+
+  (!mode&&backup?act('cloud:undo','找回上次本机进度','plain archiveUndo'):''),buttons);
+ $('dialog').dataset.operation=mode
+}
+async function cloudAction(x){
+ if(!cloud||!['settings','cloud'].includes(page))return;
+ if(x==='back'){showCloud();return}
+ if(['put','get','undo'].includes(x)){
+  if(x==='undo'?beforeRestore():cloudView&&(x==='put'||cloudView.state))showCloud(x);
+  return
+ }
+ const op=x==='yes'?$('dialog').dataset.operation:'';
+ if(x!=='refresh'&&!['put','get','undo'].includes(op))return;
+ const view=cloudView,origin=s;
+ cloudView=null;
+ panel('cloud','云存档','<p id="archiveWait" role="status">'+(op==='put'?'正在备份…':op?'正在恢复…':'正在读取云存档…')+'</p>');
+ const marker=$('archiveWait'),live=()=>marker.isConnected&&s===origin&&!document.hidden&&current();
+ let uploaded=false;
+ try{
+  if(op){
+   if(!live()||!save())throw Error();
+   if(op==='put'){
+    const local=localProgress();
+    await cloud.upload(view.slot,local.state,local.book,live);
+    uploaded=true
+   }else{
+    if(op==='get')await cloud.verify(view.slot);
+    if(!live())return;
+    const incoming=op==='undo'?beforeRestore():view;
+    s=RentCloud.replace({storage:cloudStore,key,current:localProgress(),incoming,valid:E.valid,write:save});
+    close();tab='houses';mode=1;priority=0;streak=0;lastBuy=-Infinity;
+    unlockFlash=null;mapEvent=null;setFolded(false,false);
+    settleOnLoad();redraw(true);score();if(s.gift)away();
+    toast('已恢复本机进度');return
+   }
+  }
+  if(!live())return;
+  const next=await cloud.inspect();
+  if(!live())return;
+  cloudView=next;
+  showCloud('',uploaded?'已备份到 TapTap 云端':'')
+ }catch(err){
+  if(!live())return;
+  const errors={rate:'每分钟可备份一次，请稍后重试。',conflict:'云存档已变化，请重新读取后再确认。',invalid:'存档格式异常，已停止同步。',busy:'正在同步，请稍后重试。',timeout:'等待超时，请重新读取云存档。'};
+  showCloud('',uploaded?'已上传，请重新读取云端进度。':errors[err?.code]||(op&&op!=='put'?'恢复失败，请检查网络与本机空间。':'同步失败，本机进度不受影响。'))
+ }
+}
 function settings(){
  panel('settings','设置',volumeSlider('fxLevel','音效',fxLevel())+volumeSlider('musicLevel','背景音乐',musicLevel())+
   stat('动态特效',act('quiet',s.quiet?'已关闭':'已开启',s.quiet?'plain':'green'))+
-  '<small>收租街 · v0.30.1　·　'+(saveOK?'本机自动存档':'存档不可用')+'</small>',
-  act('close','继续经营','green'))
+  (cloud?stat('TapTap',act('cloud:refresh','云存档','green')):'')+
+  '<div class="studioCredit"><div><b>小猴爱玩工作室</b><small>收租街 · v0.32.0 · '+(saveOK?'本机自动存档':'存档不可用')+'</small></div></div>',
+  act('close','继续经营','green'));
+ $('dialog').querySelector('.studioCredit').prepend($('studioMark').content.cloneNode(true))
 }
 function settleOnLoad(){
  E.settle(s,Date.now());
@@ -582,12 +658,14 @@ function settleOnLoad(){
  }
  effects();save()
 }
+function rankLabel(){return s.lifetime?'提交 '+fmt(s.lifetime)+' 套并看榜':'查看全服排行'}
 function ledger(){
  const lines=s.offices.map((o,i)=>'<div data-line="'+i+'" class="ledgerLine">'+art(0,i)+'<div>'+E.cities[i]+'<small>'+holdings(i)+'</small></div><b>'+moneyPrecise(E.local(s,i))+'/秒</b></div>').join('');
  const stats=statList([['可用资金','<span id="available">'+exact(s.money)+'</span>'],['每秒租金','<span id="liveRate">'+moneyPrecise(E.rate(s))+'/秒</span>'],['本轮收租','<span id="openGoal">'+exact(s.earned)+'</span>'],['持有房产','<span id="unitsNow">'+amountLabel(E.portfolio(s).total)+'</span>'],['中介买房','<span id="automaticNow">'+fmt(s.automatic)+' 套</span>'],['本轮时长','<span id="elapsed">'+span(s.time)+'</span>']]);
  const seals=E.sealCount(s);
  const stamps=seals?stat('金印 '+seals+' 枚','惠州房租 +'+seals+'%')+stat('金印红包累计','+'+money(E.sum(s.seals))):'';
- panel('ledger','收租账本',stats+stamps+lines+(s.plan?act('target',ico('key',22)+'正在攒钱买'+nameOf(s.plan.t,s.plan.c),'tool'):''),
+ const rank=bridge.hasRank&&RentTap.units(s)!==null?act('ranking',ico('crown',29)+'<span>累计购房榜<small id="submitCount">'+rankLabel()+'</small></span>'+ico('next',19),'tapRank'):'';
+ panel('ledger','收租账本',rank+stats+stamps+lines+(s.plan?act('target',ico('key',22)+'正在攒钱买'+nameOf(s.plan.t,s.plan.c),'tool'):''),
   act('close','继续收租','green'),'accountBook')
 }
 
@@ -598,7 +676,43 @@ function away(){
  const g=s.gift;if(!g)return;
  const stamps=g.sealCash>0&&E.sealCount(s)?stat('金印红包已到账','+'+money(g.sealCash))+stat('惠州房租','永久 +'+E.sealCount(s)+'%'):'';
  panel('away','欢迎回来','<div class="reward">'+ico('gift',80)+'<b>离开 '+span(g.away)+'</b><strong>+'+exact(g.amount)+'</strong></div>'+stamps+stat('离线收租',exact(g.gross))+(!g.cost&&!g.orders?'<small>离线期间，中介和自动化已暂停。</small>':'')+(g.cost>.01?stat('托管支出',exact(g.cost)):'')+(g.orders?stat('中介新买',g.orders+' 套'):'')+(g.away>g.seconds?stat('计入时长',span(g.seconds)):'')+(g.principal?stat('已退回未售房款',exact(g.principal)):''),
- act('take',g.amount?'领取租金':'收下报告','gold'))
+ awayOptions(g))
+}
+function awayOptions(g){
+ const normal=act('take',g.amount?'领取租金':'收下报告','gold',!!adClaim);
+ if(!bridge.hasAd||!RentTap.eligible(s)||!saveOK)return normal;
+ const play='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="5"/><path fill="currentColor" stroke="none" d="M10 8v8l6-4z"/></svg>';
+ return '<div class="tapOffer">'+normal+act('double',play+(adClaim?'等待广告结果':'看完视频广告，租金翻倍'),'video',!!adClaim)+'</div>'
+}
+function finishAd(){
+ const claim=adClaim;
+ if(!claim?.result||!current()||document.hidden)return;
+ adClaim=null;score();
+ if(s.gift!==claim.gift){
+  if(page==='away'&&s.gift)away();
+  toast('离线报告已更新');return
+ }
+ if(claim.result!=='complete'){
+  if(page==='away')away();
+  toast(claim.result==='skipped'?'视频未看完，可领原额':'广告暂不可用，可领原额');return
+ }
+ // The native player may have generated more offline rent. Only double the
+ // amount offered before playback, settling any new rent at its normal rate.
+ const before=s.money,receipt=E.collectVideo(s,claim.gift,claim.amount);
+ if(!receipt||!save()){
+  s.money=before;s.gift=claim.gift;
+  if(page==='away')away();
+  toast('未能保存，原租金已保留');return
+ }
+ if(page==='away')close();
+ redraw();tone(1);toast('租金到账 +'+money(receipt.total)+'，含奖励 '+money(receipt.bonus),3200)
+}
+async function doubleRent(){
+ if(adClaim||page!=='away'||!bridge.hasAd||!RentTap.eligible(s)||!save())return;
+ const claim=adClaim={gift:s.gift,amount:s.gift.amount};
+ score();away();
+ claim.result=await bridge.watch();
+ finishAd()
 }
 function action(cmd,shown,source){
  if(!current())return;
@@ -612,6 +726,17 @@ function action(cmd,shown,source){
    toast('报价已更新，请重新确认');return
   }
  }
+ if(k==='cloud'){cloudAction(x);return}
+ if(k==='double'){doubleRent();return}
+ if(k==='ranking'){
+  const count=RentTap.units(s);
+  if(page==='ledger'&&bridge.hasRank&&count!==null&&save()){
+   source.disabled=true;
+   bridge.showBoard(count,toast).finally(()=>{source.disabled=false})
+  }
+  return
+ }
+ if(k==='take'&&adClaim)return;
  if(k==='close'){close();return}
  if(k==='shelf'&&pages().includes(i)){albumCity=i;redraw(true);return}
  if(k==='tab'){if(page)close();const hint=gateHint(x);if(hint){toast(hint);return}setFolded(false,false);tab=x;if(tab==='album')albumCity=c;if(first(x))s.seen.push(x);redraw(true);save();return}
@@ -836,7 +961,12 @@ function fitTopBar(){
  setInterval(()=>{if(!document.hidden&&!page)schedule()},2000)
 }
 function launch(){
- if(location.hostname.endsWith('.chatgpt.site'))fitTopBar();
+ if(RentChannel.h5&&window.tap){
+  const root=document.documentElement;
+  root.dataset.tap='';
+  const fit=()=>root.style.setProperty('--tap-menu',bridge.menuBottom()+'px');
+  fit();window.addEventListener('resize',fit)
+ }else if(location.hostname.endsWith('.chatgpt.site'))fitTopBar();
  $('cashIcon').innerHTML=ico('coin',35);$('rentIcon').innerHTML=ico('rent',29);
  $('mapTools').firstElementChild.innerHTML=ico('settings',27);$('mapTools').lastElementChild.innerHTML=ico('gift',28);
  for(const [id,step] of [['zoomOut',-25],['zoomIn',25],['zoomHome',0]])
@@ -866,7 +996,7 @@ function boot(){
   if(on)$('takeHere').focus({preventScroll:true})
  }
  vault=RentalVault.open({key:key+'_five',problem:unavailable,
-  suspend:()=>{$('score').pause();stop();save()},
+  suspend:()=>{if(page==='cloud')close();$('score').pause();stop();save()},
   paused:()=>{
    $('score').pause();stop();
    if(s){if(walk?.active())walk.leave();if(page)close();paintMap(true)}
@@ -883,7 +1013,7 @@ function boot(){
     unlockFlash=null;mapEvent=null;setFolded(false,false);
     settleOnLoad();redraw(true);if(s.gift)away()
    }else{sync(false);paintMap(true)}
-   score();
+   finishAd();score();
    save()
   }
  });

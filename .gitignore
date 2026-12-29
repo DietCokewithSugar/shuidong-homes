@@ -16,3 +16,6 @@ __pycache__/
 /docs/*.html
 *玩家旅程*
 journey.html
+
+/tap-dist/
+/taptap.zip

@@ -63,7 +63,8 @@ async function suite(){
   for(let i=0;i<4;i++){act('buy:0:1').click();add(i+1)}
   if(find('goalTrack').firstChild.style.width!=='80%')issues.push('4 homes goal');
   w().terraceTime(16);act('buy:0:1').click();add('5');
-  w().terraceTime(15);find('mission').click();add('翻新预览');act('renovate:0').click();add('已翻新');
+  // By now the next tier may already be open. Target the owned home directly.
+  w().terraceTime(15);act('house:0').click();add('翻新预览');act('renovate:0').click();add('已翻新');
   find('fold').click();add('折叠');find('fold').click();
   act('house:1').click();add('查看老破小');act('pin:1').click();add('攒钱');
   w().terraceTime(60);find('mission').click();act('buy:1:1').click();add('购买成功');

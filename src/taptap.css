@@ -1,0 +1,27 @@
+:root[data-tap] {--top:calc(7px + max(env(safe-area-inset-top,0px),var(--tap-menu,0px)))}
+:root[data-tap] .snapHead{top:var(--top)}
+#dialog .tapRank{width:100%;display:flex;justify-content:flex-start;gap:8px;padding:8px 10px;margin-block:4px 8px;min-height:54px;color:var(--pine);background:#e7f3e3;border:1px solid #a8c9ad;border-radius:13px}
+.tapRank span{display:grid;text-align:left;gap:1px}
+.tapRank small{color:#46735b;font-size:12px}
+.tapRank svg:last-child{margin-left:auto}
+#dialog .tapOffer{display:flex;align-items:stretch;gap:12px;flex-direction:column;width:100%;padding-bottom:4px}
+#dialog .tapOffer button{flex:auto;width:100%;min-height:46px;border-radius:13px}
+#dialog .tapOffer .video{background:#e8f4e5;border:1px solid #9ebf9c;color:#185540;font-size:14px;gap:7px}
+#dialog .tapOffer .video:disabled{color:#625f55;background:#f0eee5;border-color:#cbc7b7}
+#dialog .tapOffer .video svg{width:21px;height:21px}
+@media(orientation:landscape) and (max-height:470px){
+ #dialog .tapOffer{flex-direction:row;gap:10px}
+ #dialog .tapOffer .video{flex:1.8;font-size:13px;padding-inline:4px}
+ #dialog .tapOffer .gold{flex:1;padding-inline:5px}
+}
+.studioCredit{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px 0 0;padding-top:12px;border-top:1px solid #6a4a2529;color:var(--ink)}
+.studioCredit img{display:block;width:46px;height:46px;border-radius:12px;object-fit:contain;box-shadow:0 1px 3px #62431821}
+.studioCredit b,.studioCredit small{display:block;line-height:1.45;letter-spacing:0}
+.studioCredit b{font-size:14px}.studioCredit small{font-size:12px;margin-top:1px;color:#72543a}
+@media(max-height:620px){.studioCredit{margin-top:6px;padding-top:7px}.studioCredit img{width:39px;height:39px}}
+#dialog .archiveRow{padding:11px 12px;margin-bottom:8px;background:#edf4e6;border:1px solid #c6d9bd;border-radius:14px;text-align:left}
+.archiveRow div{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.archiveRow time{font-size:12px;color:#456853;font-variant-numeric:tabular-nums}
+.archiveRow span{display:block;font-size:14px;margin-top:3px}
+#dialog .archiveHint,#archiveWait{font-size:13px;margin:10px 1px;line-height:1.55}
+#dialog .archiveUndo{width:100%;min-height:40px}

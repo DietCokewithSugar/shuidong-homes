@@ -426,6 +426,14 @@ const Empire=(()=>{
   return refund
  }
  function collect(s){const gift=s.gift;if(!gift)return null;s.money+=gift.amount;s.gift=null;return gift}
+ // Bonus cash does not advance city unlocks, agent budgets or the ranking.
+ function collectVideo(s,gift,bonus){
+  if(!gift||gift!==s.gift||!Number.isFinite(bonus)||bonus<=0||bonus>gift.amount||
+     !Number.isFinite(s.money+gift.amount+bonus))return null;
+  const base=collect(s).amount;
+  s.money+=bonus;
+  return {base,bonus,total:base+bonus}
+ }
  const award=s=>canRebirth(s)?Math.min(20-s.points,4):0;
  function start(seed,now=Date.now()){
   return {version:17,frontier:0,mapSeed:(seed>>>0)||731,seed:(seed>>>0)||731,stamp:now,city:0,money:165,earned:0,time:0,frac:0,dry:0,myth:0,automatic:0,offices:[office()],reserve:0,auto:zeros(4).map(Boolean),
@@ -471,6 +479,6 @@ const Empire=(()=>{
  }
  const make=typeof createBusiness==='function'?createBusiness:require('./business.js');
  const B=make({basePrice,boost,baseFactor});
- return {types,complete,canRebirth,frontier,retire,carriedRent,sealCount,sealQuote,redeemSeals,finishOffer,finish,pin,saving,floorCash,portfolio,business:B,catalog,label,amenities,albumId,agentNeed,period,opening,promotionCost,names,rent,unlock,prices,cities,streets,ranks,pay,qual,mult,tags,trees,autoLabels,sum,owned,count,maxType,progress,migrate,capacity,baseFactor,boost,rate,local,income,price,quote,step,upgrade,improve,odds,buy,hireCost,officeCost,hire,expand,promote,agentOpen,unitSpeed,workSpeed,open,assign,candidate,advance,settle,collect,award,start,initial,retain,rebirth,valid}
+ return {types,complete,canRebirth,frontier,retire,carriedRent,sealCount,sealQuote,redeemSeals,finishOffer,finish,pin,saving,floorCash,portfolio,business:B,catalog,label,amenities,albumId,agentNeed,period,opening,promotionCost,names,rent,unlock,prices,cities,streets,ranks,pay,qual,mult,tags,trees,autoLabels,sum,owned,count,maxType,progress,migrate,capacity,baseFactor,boost,rate,local,income,price,quote,step,upgrade,improve,odds,buy,hireCost,officeCost,hire,expand,promote,agentOpen,unitSpeed,workSpeed,open,assign,candidate,advance,settle,collect,collectVideo,award,start,initial,retain,rebirth,valid}
 })();
 if(typeof module!=='undefined')module.exports=Empire;

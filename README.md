@@ -1,6 +1,8 @@
-# 房产大亨 · 收租街
+# 收租街
 
-[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.30.1
+[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.32.0
+
+TapTap 版在「设置 → 云存档」中手动备份、换机恢复或找回恢复前的本机进度。普通网页继续本机自动保存。设置页使用小猴爱玩工作室提供的原图。网页与 TapTap 渠道独立存档。见 [TapTap H5 构建与验收](docs/TapTap.md)。
 
 v0.30 正式版启用独立本地存档。首次从惠州、165 元、零房产开始。之后打开游戏会继续上次的正式进度。旧版和试玩版的存档仍在原位置。
 

@@ -1,6 +1,8 @@
 """Bundle the standalone game. Design documentation stays in the repository."""
 import argparse
 import base64
+import json
+import re
 import zipfile
 from pathlib import Path
 
@@ -11,30 +13,46 @@ def source(name):
     return (ROOT / 'src' / name).read_text('utf8')
 
 
-def pages():
+def pages(h5=False, board=''):
+    if board and (not h5 or not re.fullmatch(r'[a-z0-9]{18}', board)):
+        raise ValueError('Pass the 18-character TapTap leaderboard ID only with --taptap.')
+    channel = 'const RentChannel=' + json.dumps({'h5': h5, 'board': board})
     font = (ROOT / 'art/shuidong.css').read_text('utf8')
     music = base64.b64encode((ROOT / 'art/river-dusk.mp3').read_bytes()).decode('ascii')
-    style = '\n'.join((font, source('numbers.css'), source('studio.css'), source('walk.css'), source('interiors.css'), source('terrace.css'), source('compact.css')))
+    mark = base64.b64encode((ROOT / 'art/studio-fire-monkey.png').read_bytes()).decode('ascii')
+    style = '\n'.join((font, source('numbers.css'), source('studio.css'), source('walk.css'), source('interiors.css'), source('terrace.css'), source('compact.css'), source('taptap.css')))
     art = '\n;'.join((source('model.js'), source('venues.js'), source('resorts.js'), source('atlas.js'), source('frontage.js')))
-    scripts = ('tokens', 'regions', 'site-work', 'sunlight', 'avenue', 'numbers', 'lodging', 'tenancies', 'exchange', 'tower', 'business', 'empire', 'rewards', 'rental-goals', 'walk-clock', 'quay', 'walk-view', 'walk', 'vault', 'interiors', 'studio')
-    logic = '\n;'.join([art] + [source(name + '.js') for name in scripts])
+    scripts = ('tokens', 'regions', 'site-work', 'sunlight', 'avenue', 'numbers', 'lodging', 'tenancies', 'exchange', 'tower', 'business', 'empire', 'rewards', 'rental-goals', 'walk-clock', 'quay', 'walk-view', 'walk', 'vault', 'interiors', 'taptap', 'cloud-save', 'studio')
+    logic = '\n;'.join([channel, art] + [source(name + '.js') for name in scripts])
+    if h5:
+        save_key = "const key='rent_street_live_30';"
+        if logic.count(save_key) != 1:
+            raise ValueError('Check save namespace before packaging.')
+        logic = logic.replace(save_key, "const key='rent_tap_h5_v1';")
+    notices = '\n'.join((ROOT / 'docs' / f).read_text('utf8') for f in
+                         ('PocketCity-LICENSE.txt', 'CornerCafe-NOTICE.txt', 'CornerCafe-LICENSE.txt'))
+    style += '\n/*\n' + notices + '\n*/'
     return {
-        'index.html': source('studio.html').replace('<!--STYLE-->', style).replace('<!--SCORE-->', music).replace('<!--LOGIC-->', logic),
+        'index.html': source('studio.html').replace('<!--STYLE-->', style).replace('<!--SCORE-->', music).replace('<!--STUDIO-->', mark).replace('<!--LOGIC-->', logic),
     }
 
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--web', type=Path, metavar='DIRECTORY', help='Write web pages only')
+    cli.add_argument('--taptap', action='store_true', help='Build a portrait TapTap H5 channel package')
+    cli.add_argument('--board-id', default='', help='Public TapTap leaderboard ID. Omit to hide the board.')
     args = cli.parse_args()
-    out = args.web or ROOT / 'dist'
+    out = args.web or ROOT / ('tap-dist' if args.taptap else 'dist')
     out.mkdir(exist_ok=True, parents=True)
-    files = pages()
+    files = pages(args.taptap, args.board_id)
+    if args.taptap:
+        print('TapTap H5 | portrait | leaderboard:', 'enabled' if args.board_id else 'disabled')
     for name, data in files.items():
         size = (out / name).write_bytes(data.encode('utf8'))
         print(name, size)
     if args.web is None:
-        with zipfile.ZipFile(ROOT / 'game.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        with zipfile.ZipFile(ROOT / ('taptap.zip' if args.taptap else 'game.zip'), 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
             for name in files:
                 archive.write(out / name, 'game/' + name)
 
