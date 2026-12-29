@@ -1,6 +1,6 @@
 # 房产大亨 · 收租街
 
-[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.26.0
+[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.27.0
 
 ## 买第一套房
 

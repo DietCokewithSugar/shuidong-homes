@@ -479,15 +479,40 @@ const Quay=(()=>{
   const raw=m.seal();
   return {raw,lamps}
  }
- function grade(data,e){
-  if(!e.rain&&e.phase<2)return data;
-  const dusk=e.phase===2,night=e.phase===3;
-  const f=night?[.254,.346,.52,12,15,43]:e.rain?[.72,.82,.93,14,15,17]:[1.02,.74,.74,16,8,21];
+ // Preserve the material colours. Only raised, light-catching faces get
+ // warm light. Roads, water and grass remain distinct through golden hour.
+ function grade(data,e,street=false){
+  if(!e.rain&&e.phase===1)return data;
+  const night=e.phase===3,dusk=e.phase===2&&!e.rain;
   for(let i=3;i<data.length;i+=6){
-   const r=data[i],g=data[i+1],b=data[i+2];
-   if(night&&((r>219&&g>159&&b<141&&g>1.29*b)||(r>212&&g<111&&b<84)))continue;
-   for(let j=0;j<3;j++)data[i+j]=min(255,data[i+j]*f[j]+f[j+3]);
-   if(dusk&&!e.rain&&b>r)data[i+2]+=21
+   const r=data[i],g=data[i+1],b=data[i+2],z=data[i-1];
+   if(night){
+    // Two orientations of the blue-green window glass in the town mesh.
+    const glass=street&&z>.6&&((r===78&&g===123&&b===142)||(r===65&&g===103&&b===118));
+    // Do not treat ochre roofs or the yellow canopy as light sources.
+    const lamp=street?z>.6&&r>=243&&g>=190&&b<143&&g>1.45*b:
+     (r>=218&&g>=156&&b<142&&g>1.29*b&&z>.32)||(r>212&&g<111&&b<84);
+    if(street&&z< -1.3&&r>130&&g>220&&b>197){
+     data[i]=146;data[i+1]=196;data[i+2]=212;
+     continue
+    }
+    if(glass||lamp){
+     data[i]=glass?255:r;data[i+1]=glass?213:g;data[i+2]=glass?133:max(92,b)
+    }else{
+     // Moonlight lifts the darkest surfaces, keeping paths legible.
+     data[i]=r*.435+14;data[i+1]=g*.535+24;data[i+2]=b*.704+45
+    }
+   }else if(e.rain){
+    data[i]=r*.86+9;data[i+1]=g*.9+11;data[i+2]=min(255,b*.93+16)
+   }else if(dusk){
+    const sun=min(1,max(0,(z-.42)*.49))*min(1,max(0,(r+g-218)/154));
+    data[i]=min(255,r*.88+12+39*sun);
+    data[i+1]=min(255,g*.866+10+21*sun);
+    data[i+2]=max(0,b*.845+15-25*sun)
+   }else{
+    // Soft morning skylight, with a little reflected light in the shadows.
+    data[i]=r*.907+14;data[i+1]=g*.927+16;data[i+2]=min(255,b*.904+30)
+   }
   }
   return data
  }

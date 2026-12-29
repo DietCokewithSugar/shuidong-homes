@@ -90,3 +90,16 @@ test('精装倒计时包含攒第一笔费用，精装用完后不再显示第�
  assert.equal(estimate.fitted,s.time-t);
  assert.equal(G.compare(E,s,0,1,0).fitted,null);assert.ok(E.buy(s,0,1))
 });
+
+test('带入房契的明细租金只在对应房型解锁后计入，不影响买价和普通套数',()=>{
+ const s=E.start(77,0);
+ s.skills[4]=4;s.kept=[{t:1,c:3,power:3.2,q:2,traits:[]}];
+ const cost=E.price(s,0,1);
+ assert.equal(E.carriedRent(s,1),0);
+ s.earned=E.unlock[1];s.money=10000;
+ assert.equal(E.carriedRent(s,1),E.income(s,0,1));
+ assert.equal(E.price(s,0,1),cost);assert.equal(E.owned(s),0);
+ const carried=E.carriedRent(s,1);E.buy(s,0,1);
+ assert.equal(E.carriedRent(s,1),carried);assert.equal(E.owned(s),1);
+ assert.ok(Math.abs(E.income(s,0,1)-carried-E.boost(s,0,1)*s.offices[0].h[1].units)<1e-8)
+});

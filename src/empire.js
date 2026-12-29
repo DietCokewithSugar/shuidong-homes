@@ -37,7 +37,7 @@ const Empire=(()=>{
   ['猎房','hunt',['找房省\n20%','稀有率\n提高','稀有保底\n18 套','找房再省\n25%']],
   ['管理','manage',['中介找房\n加速','每城岗位\n+1','达标送\n经纪人','再加速\n岗位 +2']],
   ['科技','tech',['自动\n翻新','自动\n招聘','自动\n晋升','自动开\n分公司']],
-  ['收藏','collect',['珍藏好房\n1 套','稀有以上\n租金+40%','珍藏扩至\n3 套','珍藏租金\n翻倍']]
+  ['收藏','collect',['传承带入\n1 套','稀有以上\n租金+40%','带入增至\n3 套','带入租金\n翻倍']]
  ];
  const autoLabels=['翻新','招聘','晋升','开分公司'];
  const zeros=n=>Array(n).fill(0),sum=a=>a.reduce((n,v)=>n+v,0);
@@ -99,10 +99,15 @@ const Empire=(()=>{
  const boost=(s,c,t)=>baseRent(c,t)*rentFactor(s,c)*levelFactor(s,s.offices[c].h[t]);
  const bonus=(s,q)=>s.skills[4]>=2&&q>=2?1.4:1;
  function kept(s,t){return s.kept.find(k=>k.t===t)}
- function units(s,c,t){
-  const h=s.offices[c].h[t],k=c===0&&kept(s,t);
-  return (h?.units||0)+(k&&localEarned(s,0)>=unlock[t]?k.power*bonus(s,k.q)*(s.skills[4]>=4?2:1):0)
+ function inheritedUnits(s,c,t){
+  const k=c===0&&kept(s,t);
+  return k&&localEarned(s,0)>=unlock[t]?k.power*bonus(s,k.q)*(s.skills[4]>=4?2:1):0
  }
+ function units(s,c,t){
+  return (s.offices[c].h[t]?.units||0)+inheritedUnits(s,c,t)
+ }
+ // Local contracts add their premiums to the ordinary holdings separately.
+ const carriedRent=(s,t)=>inheritedUnits(s,0,t)*boost(s,0,t);
  function income(s,c,t){
   const base=units(s,c,t)*boost(s,c,t);
   return s.business?B.adjust(s,c,t,base):base
@@ -426,6 +431,6 @@ const Empire=(()=>{
  }
  const make=typeof createBusiness==='function'?createBusiness:require('./business.js');
  const B=make({sum,count,price,basePrice,boost,baseFactor,maxType,label,roll:random,referred:(s,c,t)=>give(s,c,t,1)});
- return {sealCount,sealQuote,redeemSeals,finishOffer,finish,pin,saving,floorCash,portfolio,business:B,catalog,label,amenities,albumId,agentNeed,period,opening,promotionCost,names,rent,unlock,prices,cities,streets,fees,starts,ranks,pay,qual,mult,tags,trees,autoLabels,sum,owned,count,maxType,progress,migrate,capacity,baseFactor,boost,rate,local,income,price,quote,step,upgrade,improve,odds,buy,hireCost,officeCost,hire,expand,promote,agentOpen,unitSpeed,workSpeed,open,assign,candidate,advance,settle,collect,goal,award,start,initial,retain,rebirth,valid}
+ return {carriedRent,sealCount,sealQuote,redeemSeals,finishOffer,finish,pin,saving,floorCash,portfolio,business:B,catalog,label,amenities,albumId,agentNeed,period,opening,promotionCost,names,rent,unlock,prices,cities,streets,fees,starts,ranks,pay,qual,mult,tags,trees,autoLabels,sum,owned,count,maxType,progress,migrate,capacity,baseFactor,boost,rate,local,income,price,quote,step,upgrade,improve,odds,buy,hireCost,officeCost,hire,expand,promote,agentOpen,unitSpeed,workSpeed,open,assign,candidate,advance,settle,collect,goal,award,start,initial,retain,rebirth,valid}
 })();
 if(typeof module!=='undefined')module.exports=Empire;

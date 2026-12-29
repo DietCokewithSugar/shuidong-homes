@@ -96,7 +96,10 @@ function walkView(root,{press,quiet}){
    ctx.restore()
   }
  }
+ let sunset=null;
+ function clearSunset(){sunset?.remove();sunset=null}
  function bake(){
+  clearSunset();
   if(!width||!height||!state)return;
   setup();const mesh=visible();Mini.paint(land,mesh,scaled(land));signs();
   if(state.floor==null)raster=Mini.dynamicLayer(move.getContext('2d'),mesh,scaled(move),mask);
@@ -152,6 +155,15 @@ function walkView(root,{press,quiet}){
   if(!width||root.clientWidth!==width||root.clientHeight!==height)layout();
   const {floor,subject,map,e,marks,homes,total,guest,level}=next;
   const id=floor!=null?[floor,e.phase,guest,marks.join('')].join('/'):[e.slot,map,total>=9,homes>=1,homes>=3,homes>=5,!!level].join('|');
+  // Crossfade only in the same street view. Never retain a previous camera,
+  // indoor frame or on-screen controls when the player pans or takes a photo.
+  let snapshot=null;
+  if(!quiet()&&!reset&&!dirty&&state&&state.floor==null&&floor==null&&
+     state.e.slot!==e.slot&&state.map===map&&state.subject===subject&&land.animate){
+   snapshot=land.cloneNode(false);
+   snapshot.style.pointerEvents='none';
+   snapshot.getContext('2d').drawImage(land,0,0)
+  }
   state=next;
   if(reset){
    const p=WalkClock.places[subject];
@@ -166,7 +178,12 @@ function walkView(root,{press,quiet}){
    else{scene=Quay.street(state,map);Quay.grade(scene.raw,e);scene.boxes=batches(scene.raw);scene.id=id;cache=scene}
    dirty=true
   }
-  if(dirty)draw(performance.now()/1000,true);else position()
+  if(dirty)draw(performance.now()/1000,true);else position();
+  if(snapshot){
+   sunset=snapshot;land.after(snapshot);
+   const fade=snapshot.animate([{opacity:1},{opacity:0}],{duration:4200,easing:'ease-in-out',fill:'forwards'});
+   fade.onfinish=()=>{if(snapshot===sunset)clearSunset()}
+  }
  }
  function adjust(z,x,y){
   if(!state||state.map||state.subject!=null)return;
@@ -246,5 +263,5 @@ function walkView(root,{press,quiet}){
   }
   return card.toDataURL('image/webp',.79)
  }
- return {sync,draw,jump,step,photo,release(){state=null;signature='';cache=scene=raster=null;mask={};touch.clear();gesture=null;dirty=true}}
+ return {sync,draw,jump,step,photo,release(){clearSunset();state=null;signature='';cache=scene=raster=null;mask={};touch.clear();gesture=null;dirty=true}}
 }

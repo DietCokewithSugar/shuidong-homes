@@ -475,37 +475,70 @@ const Avenue=(()=>{
   }
   return best||nearest
  }
- let light=null;
- // Grade a copy once per change of daylight, never the cached parcel geometry.
- function tinted(mesh){
-  if(!light||(!light.rain&&light.phase<2))return mesh;
-  const fixed=mesh===scene.solid;
-  if(fixed&&scene.graded?.source===mesh&&scene.graded.slot===light.slot)return scene.graded.data;
-  if(!fixed&&colors.length<mesh.length)colors=new Float32Array(Math.ceil(mesh.length/16384)*16384);
-  const painted=fixed?new Float32Array(mesh.length):colors.subarray(0,mesh.length);
-  painted.set(mesh);Quay.grade(painted,light);
-  if(light.phase===3)for(let i=3;i<mesh.length;i+=6){
-   // Restrict warm glass to the two sunlit sides of the arcade. The
-   // river, paving and the underside of the roof retain the night tint.
-   const r=mesh[i],g=mesh[i+1],b=mesh[i+2];
-   if(mesh[i-1]>.6&&((r===78&&g===123&&b===142)||(r===65&&g===103&&b===118))){
-    painted[i]=255;painted[i+1]=196;painted[i+2]=94
-   }else for(let j=i;j<i+3;j++)painted[j]=.70*painted[j]+.30*mesh[j]
+ let light=null,priorSky=null,dissolve=null,blendStart=0,blend=1,priorColors=new Float32Array(0);
+ // The two exposures share a camera and depth mask. A pan or purchase
+ // during the change refreshes both exposures, never ghosts old lots.
+ function sunlight(sky){
+  if(sky?.slot!==light?.slot){
+   priorSky=sky&&light&&active()&&still.after?light:null;
+   if(priorSky){
+    blendStart=clock;
+    if(!dissolve){
+     dissolve=document.createElement('canvas');
+     dissolve.style.cssText=still.style.cssText;
+     still.after(dissolve)
+    }
+    scene.previousGrade=scene.graded
+   }
+   light=sky;scene.graded=null;dirty=true
   }
-  if(fixed)scene.graded={source:mesh,slot:light.slot,data:painted};
+  const t=min(1,(clock-blendStart)/7);
+  blend=priorSky?t*t*(3-2*t):1;
+  if(dissolve&&(!priorSky||blend>=1||!active())){
+   dissolve.remove();dissolve=null;priorSky=null;scene.previousGrade=null;blend=1
+  }
+  if(dissolve)dissolve.style.opacity=String(1-blend)
+ }
+ function staticMesh(sky,cacheKey){
+  const mesh=scene.solid,cached=scene[cacheKey];
+  if(!sky||(!sky.rain&&sky.phase===1))return mesh;
+  if(cached?.source===mesh&&cached.slot===sky.slot)return cached.data;
+  const data=Quay.grade(new Float32Array(mesh),sky,true);
+  scene[cacheKey]={source:mesh,slot:sky.slot,data};
+  return data
+ }
+ function tinted(mesh){
+  if(!light||(!priorSky&&!light.rain&&light.phase===1))return mesh;
+  if(colors.length<mesh.length)colors=new Float32Array(Math.ceil(mesh.length/16384)*16384);
+  const painted=colors.subarray(0,mesh.length);
+  painted.set(mesh);Quay.grade(painted,light,true);
+  if(priorSky){
+   if(priorColors.length<mesh.length)priorColors=new Float32Array(colors.length);
+   const old=priorColors.subarray(0,mesh.length);
+   old.set(mesh);Quay.grade(old,priorSky,true);
+   for(let i=3;i<mesh.length;i+=6)for(let j=i;j<i+3;j++)painted[j]=old[j]+(painted[j]-old[j])*blend
+  }
   return painted
  }
  function bake(){
   if(!dirty||!width||!height||!scene)return;
-  Mini.paint(still,tinted(scene.solid),view(still.width,still.height,n));
   const v=view(motion.width,motion.height,n),ctx=motion.getContext('2d');
   raster=Mini.dynamicLayer(ctx,scene.solid,v,mask);
-  shade(ctx,v.scale);
-  if(light?.phase===3)lanterns();
+  const camera=view(still.width,still.height,n);
+  function expose(target,sky,cacheKey){
+   Mini.paint(target,staticMesh(sky,cacheKey),camera);
+   shade(ctx,v.scale,target,sky);
+   if(sky?.phase===3)lanterns(target)
+  }
+  if(dissolve){
+   dissolve.width=still.width;dissolve.height=still.height;
+   expose(dissolve,priorSky,'previousGrade')
+  }
+  expose(still,light,'graded');
   dirty=false
  }
- function lanterns(){
-  const ctx=still.getContext('2d');
+ function lanterns(target){
+  const ctx=target.getContext('2d');
   if(!ctx.createRadialGradient)return;
   const {scale,mid,dx,dy}=view(still.width,still.height,n);
   ctx.save();ctx.globalCompositeOperation='lighter';
@@ -514,7 +547,7 @@ const Avenue=(()=>{
    const x=still.width/2+dx+u*scale,y=still.height/2+dy+v*scale,k=r*scale;
    if(x< -k||x>still.width+k||y< -k||y>still.height+k)continue;
    const g=ctx.createRadialGradient(x,y,0,x,y,k);
-   g.addColorStop(0,'#ffb342be');g.addColorStop(.23,'#ff7e2647');g.addColorStop(1,'#ff8b3300');
+   g.addColorStop(0,'#ffce7b94');g.addColorStop(.23,'#ffb85c36');g.addColorStop(1,'#ff8b3300');
    ctx.fillStyle=g;ctx.fillRect(x-k,y-k,k*2,k*2)
   }
   ctx.restore()
@@ -523,12 +556,14 @@ const Avenue=(()=>{
  // Sweep the sun from the upper left and project the highest blocker onto
  // the next pixel. Feather contact edges. Both scratch buffers are reused
  // by the traffic pass immediately afterwards, with no shadow texture.
- function shade(ctx,k){
-  const target=still.getContext('2d');
+ function shade(ctx,k,canvas,sky){
+  const target=canvas.getContext('2d');
   if(!target.drawImage)return;
   const {base:z,depth:h,rgba,frame}=mask,{width:w,height:t}=motion;
   rgba.fill(0);
-  const fall=3.25/k,feather=min(1.7,k*.25),strength=light?.phase===3?31:light?.rain?41:58;
+  const hour=sky?.phase,overcast=sky?.rain;
+  const fall=(overcast?3.55:hour===2?1.72:hour===0?2.4:3.6)/k;
+  const feather=min(1.28,k*.19),strength=hour===3?29:overcast?32:hour===2?55:hour===0?38:55;
   for(let y=0;y<t;y++){
    for(let x=0,i=y*w;x<w;x++,i++){
     const ray=y&&x>1?h[i-w-2]-fall:-Infinity;
@@ -536,8 +571,8 @@ const Avenue=(()=>{
     h[i]=max(d,ray);
     if(d===-Infinity)continue;
     const amount=min(1,max(0,(ray-d)*feather));
-    const rim=x&&z[i-1]-d>fall*1.6?13:0;
-    if(amount||rim)rgba[i]=0x00513b22|((amount*strength+rim)<<24)
+    const rim=x&&z[i-1]-d>fall*1.6?9:0;
+    if(amount||rim)rgba[i]=0x00654a29|((amount*strength+rim)<<24)
    }
   }
   ctx.putImageData(frame,0,0);
@@ -551,7 +586,7 @@ const Avenue=(()=>{
  function draw(){
   if(job&&clock-start>=job.duration)settle();
   const sky=city===0&&!quiet?WalkClock.sky(floor(clock/WalkClock.period)):null;
-  if(sky?.slot!==light?.slot){light=sky;scene.graded=null;dirty=true}
+  sunlight(sky);
   bake();
   let mesh=traffic(city,ring,clock+4,n,sky?.rain);
   const p=job?min(1,(clock-start)/job.duration):0;
@@ -562,10 +597,13 @@ const Avenue=(()=>{
   raster(tinted(mesh));
   const ctx=motion.getContext('2d'),{scale:k,dx,dy,mid}=view(motion.width,motion.height,n);
   if(active()){
-   SiteWork.climate(ctx,sky?.rain?1:city,clock,k,x=>{
+   const rain=priorSky?Number(priorSky.rain)*(1-blend)+Number(sky.rain)*blend:Number(!!sky?.rain);
+   if(rain)ctx.globalAlpha=rain;
+   SiteWork.climate(ctx,rain?1:city,clock,k,x=>{
     const y=city===3?-20.5:-14,xx=((x-motion.width/2-dx)/k+y*S)/C;
     return motion.height/2+dy+((xx*S+y*C)*Q+(1.4+mid)*P)*k
-   })
+   });
+   if(rain)ctx.globalAlpha=1
   }
   if(job){
    const [x,y]=position(job.pin);

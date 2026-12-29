@@ -108,3 +108,18 @@ test('手机地图先显示地基，前五套房的可点中心保持在钱包�
   }
  }
 });
+
+test('惠州黄昏保留道路、绿地与河水原色，夜晚只亮窗，不亮屋顶',()=>{
+ const {Quay,WalkClock}=kit();
+ const data=new Float32Array([0,0,0,230,158,125, 1,1,0,186,217,116, 0,-14,-1.4,77,190,177,
+   2,2,4.25,228,188,126, 3,2,2.2,78,123,142]);
+ const apply=slot=>Quay.grade(data.slice(),WalkClock.sky(slot),true);
+ const dusk=apply(2),night=apply(3);
+ for(let i=3;i<18;i+=6)for(let j=i;j<i+3;j++)a.ok(Math.abs(dusk[j]-data[j])<22);
+ a.ok(dusk[10]>dusk[9]&&dusk[16]>dusk[15]&&dusk[21]>data[21]);
+ a.ok(night[21]<140&&night[27]>240&&night[28]>190);
+ for(let slot=0;slot<12;slot++){
+  const out=apply(slot);
+  for(let i=0;i<out.length;i++)a.ok(i%6<3?out[i]===data[i]:out[i]>=0&&out[i]<=255)
+ }
+});

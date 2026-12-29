@@ -142,12 +142,12 @@ const SiteWork=(()=>{
     ctx.moveTo(x,y-z*2.2);ctx.lineTo(x,y+z*2.2);ctx.stroke()
    }
   }else{
-   const rain=city===1,snow=city===2,n=rain?58:snow?42:city===0?9:19;
+   const opacity=ctx.globalAlpha??1,rain=city===1,snow=city===2,n=rain?58:snow?42:city===0?9:19;
    for(let i=0;i<n;i++){
     const speed=(rain?.75:snow?.078:.13)*(1+.27*cos(i*1.9));
     const v=(t*speed+i*.617)%1,y=v*h;
     const x=w*((1+i*.35477+v*(rain?-.2:.32)+sin(i+t*1.2)*(rain?0:.045))%1);
-    ctx.globalAlpha=(rain?.41:snow?.91:.77)*min(1,8*v,8*(1-v));
+    ctx.globalAlpha=opacity*(rain?.41:snow?.91:.77)*min(1,8*v,8*(1-v));
     if(rain){
      ctx.strokeStyle='#e2faff';ctx.lineWidth=ratio;
      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-2.5*ratio,y+10*ratio);ctx.stroke()

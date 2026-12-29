@@ -4,6 +4,16 @@ window.parcelCenter=i=>Avenue.parcelCenter(i);
 const realNow=Date.now;
 function scenarioState(scenario){
  const a=E.start(921451);
+ if(scenario==='inherit'){
+  // A real rebirth, with a carried deed and ordinary purchases of both types.
+  a.money=a.earned=1e7;
+  for(let i=0;i<45&&!(a.album[1]?.q>=2);i++)E.buy(a,0,1,1);
+  if(!(a.album[1]?.q>=2))throw Error('missing heirloom fixture');
+  E.advance(a,1e7);
+  const run=E.rebirth(a,[0,0,0,0,1]);
+  run.money=8000;E.buy(run,0,0,10);E.advance(run,16);
+  E.buy(run,0,1,1);run.money=260;return run
+ }
  if(scenario==='manhattan'){
   E.buy(a,0,0,3);a.money=a.earned=1e13;
   for(let c=1;c<=4;c++){a.time=c*1200;a.offices[c-1].earned=1e13;E.open(a,c)}

@@ -88,8 +88,8 @@ function paintMap(force=false){
 function header(){
  const r=E.rate(s),c=city();
  num('cash',money(s.money));num('rate','+'+tick(r));
- $('cash').closest('button').setAttribute('aria-label','可用资金 '+exact(s.money));
- $('rate').closest('button').setAttribute('aria-label','每秒租金 '+tick(r));
+ $('cash').closest('button').setAttribute('aria-label','查看收租账本，可用资金 '+exact(s.money));
+ $('rate').closest('button').setAttribute('aria-label','查看收租账本，每秒租金 '+tick(r));
  $('mapTools').lastElementChild.hidden=!s.gift;
  $('walkIn').hidden=c!==0||!E.portfolio(s,0).total;
  document.body.dataset.city=c;
@@ -134,7 +134,7 @@ function savingsGoal(){
 function amountLabel(n){return fmt(n)+' 套'}
 function holdings(c){
  const p=E.portfolio(s,c);
- return amountLabel(p.total)+(p.kept?' · 珍藏 '+p.kept:'')+(p.developed?' · 开发 '+p.developed:'')
+ return amountLabel(p.total)+(p.kept?' · 含传承 '+p.kept+' 套':'')+(p.developed?' · 开发 '+p.developed:'')
 }
 function goal(){
  const n=E.owned(s),c=nextCity(),t=E.maxType(s,city())+1,o=office();
@@ -304,15 +304,16 @@ function houseRows(){
  $('menu').classList.toggle('starter',top<2&&!assets.kept&&!assets.developed);
  const buttons=E.owned(s)>=5?'<div class="segments">'+[1,5,10].map(v=>act('qty:'+v,'×'+v,qty===v?'selected':'')).join('')+'</div>':'';
  $('head').innerHTML='<h2>'+(assets.total?houseTitle():ico('home',30)+'挑一套好房')+'</h2>'+(buttons||'<span class="rentState">'+(assets.total?ico('coin',19)+'自动收租中':ico('rent',20)+'买房收租')+'</span>');
- let html=assets.kept||assets.developed?act('ledger','常规 '+assets.regular+(assets.kept?' · 珍藏 '+assets.kept:'')+(assets.developed?' · 开发 '+assets.developed:'')+ico('rent',22),'holdings'):'';
+ let html=assets.developed?act('ledger',ico('home',18)+'开发交付 '+assets.developed+' 套'+ico('next',16),'deeds'):'';
  for(let i=0;i<=top;i++){
   const h=o.h[i],n=h?.n||0,can=n>=E.step(h?.lv||0);
   const keep=carried(c,i);
   const count=n+(keep?1:0),pinned=E.saving(s,c,i);
-  const rent=count?'<span class="qty">'+(keep?'★ ':'')+fmt(count)+' 套'+'</span><span>'+moneyPrecise(E.income(s,c,i))+'/秒</span>':'买下即出租';
+  const rent=count?'<span class="qty">'+amountLabel(count)+'</span><span>'+moneyPrecise(E.income(s,c,i))+'/秒</span>':'买下即出租';
+  const source=keep?'<em class="inherited">★ '+(n?'含':'')+'传承 1 套</em>':'';
   const badge=pinned?'攒钱中':h?.finish?'精装 '+h.finish:h?.lv?'翻新 '+h.lv:'';
   const thumb='<i class="parcelArt">'+art(i)+(badge?'<em>'+badge+'</em>':'')+'</i>';
-  const body='<span><b>'+nameOf(i)+'</b><small>'+rent+'</small></span>';
+  const body='<span><b>'+nameOf(i)+'</b>'+source+'<small>'+rent+'</small></span>';
   const extra=can?'翻新':h?.lv>(h?.finish||0)?'精装':'';
   const enhance=extra?act('house:'+i,ico(can?'hammer':'spark',22)+'<small>'+extra+'</small>','renovate',false,'aria-label="查看'+nameOf(i)+extra+'报价"'):'';
   const single=qty>1?act('qty:1','可买<br>1 套','single',false,'hidden aria-label="'+nameOf(i)+'可买一套，切到单套报价" data-unit="'+E.price(s,c,i)+'"'):'';
@@ -415,7 +416,7 @@ function albumRows(){
  return act('odds',ico('star',18)+'再买最多 '+Math.min(pity,myth)+' 套 · 必出'+(myth<=pity?'传世':'稀有或更高'),'pity')+
   '<div class="album">'+types.map((name,i)=>{
   const id=E.albumId(c,i),a=s.album[id];
-  return a?act('card:'+id,art(i,a.c)+'<b>'+(s.kept.some(k=>k.t===i&&k.c===c)?'★ ':'')+name+'</b><small>'+E.qual[a.q]+' ×'+a.power+'</small>','slot q'+a.q):i===missing?'<div class="slot silhouette">'+art(i,c)+'<b>'+name+'</b><small>'+next+'</small></div>':'<div class="slot unknown">'+ico('lock',26)+'<small>未收集</small></div>'
+  return a?act('card:'+id,art(i,a.c)+'<b>'+name+'</b><small>'+E.qual[a.q]+' ×'+a.power+'</small>','slot q'+a.q):i===missing?'<div class="slot silhouette">'+art(i,c)+'<b>'+name+'</b><small>'+next+'</small></div>':'<div class="slot unknown">'+ico('lock',26)+'<small>未收集</small></div>'
  }).join('')+'</div>'
 }
 function talentRows(){
@@ -531,6 +532,9 @@ function houseDetail(t,slot=-1){
  arg=t;mapSlot=slot;detailKey=detailSignature(t);
  const c=city(),h=office().h[t],u=E.upgrade(s,c,t),n=h?.n||0,keep=carried(c,t);
  const info='<div class="rentPair"><div><small>持有数量</small><b>'+fmt(n+(keep?1:0))+' 套</b></div><div><small>每秒租金</small><b>'+moneyPrecise(E.income(s,c,t))+'</b></div></div>';
+ const origin=keep?'<div class="carried"><div><b>★ 传承带入 1 套</b><b>'+moneyPrecise(E.carriedRent(s,t))+'/秒</b></div>'+
+  '<small>来自'+E.cities[keep.c||0]+'的'+nameOf(t,keep.c||0)+' · '+E.qual[keep.q]+'房契</small>'+
+  '<small>本轮买入 '+amountLabel(n)+'，翻新只算本轮买入。</small></div>':'';
  const best=h?'<details class="propertyExtra"><summary>最佳房契 · '+E.qual[h.top.q]+' ×'+h.top.power+'</summary>'+card({...h.top,c})+'</details>':'';
  const inside=Interiors.html(c,t,h?.lv||0,h?.finish||0);
  const offer=E.finishOffer(s,c,t),pinned=E.saving(s,c,t);
@@ -544,7 +548,7 @@ function houseDetail(t,slot=-1){
  const progress='<div class="levelLine">'+ico('hammer',21)+'翻新 Lv.'+(h?.lv||0)+track(n,u.need)+'<span>'+fmt(n)+' / '+fmt(u.need)+'</span></div>';
  const find=priceBtn('buy:'+t+':1','买房',E.price(s,c,t),'租金 '+gain(E.boost(s,c,t))+' 起');
  const fix=n>=u.need?priceBtn('renovate:'+t,'翻新',u.cost,gain(u.gain),'green'):act('renovate:'+t,'<b>'+ico('lock',16)+'翻新</b><small>还差 '+(u.need-n)+' 套</small>','plain pay short',true);
- panel('house',E.cities[c]+' · '+nameOf(t),inside+info+planView+compare+(keep?stat('★ 珍藏','1 套 · '+E.qual[keep.q]):'')+progress+option+best+optional+(c===3&&B.estate(s,3)?.sold?act('biz:shAlbum',ico('album',20)+'查看滨江作品','tool'):''),find+fix,'property');
+ panel('house',E.cities[c]+' · '+nameOf(t),inside+info+origin+planView+compare+progress+option+best+optional+(c===3&&B.estate(s,3)?.sold?act('biz:shAlbum',ico('album',20)+'查看滨江作品','tool'):''),find+fix,'property');
  Interiors.mount($('dialog'));refreshInvestment();
  $('dialog').querySelector('.content').scrollTop=scroll
 }
@@ -606,7 +610,8 @@ function tree(){
   }).join('');
   return '<div class="stem b'+k+(focusTree===k?' chosen':'')+'">'+act('focus:'+k,ico(symbol,31)+'<b>'+label+'</b>','cap')+nodes+'</div>'
  }).join('');
- panel('tree','天赋树 · '+free+' 点可用','<div class="tree">'+branch+'</div>',
+ const tip=focusTree===4?'<div class="treeNote">传承时，从稀有及以上房契中自动选租金倍率最高的，每档限 1 套。惠州解锁对应房型后开始收租。</div>':'';
+ panel('tree','天赋树 · '+free+' 点可用',tip+'<div class="tree">'+branch+'</div>',
  can?act('clear','重配','plain')+act('undo','撤回','plain',!plan[focusTree])+act('prepare',points===20&&free?'分完点数':'下一步','green',points===20&&free>0):act('close',s.points===20?'已点满':'累计收租 '+money(E.goal(s))+' 后传承','green'),'treemap');
  $('dialog').querySelector('.content').scrollTop=old
 }
@@ -624,7 +629,7 @@ function confirm(){
  (B.estate(s,4)?.blocks?stat('本轮产权与首租将清空',E.sum(B.estate(s,4).stock)+' 套 · 留影保留'):'')+
  (s.seen.includes('riverPhoto')?'<p>顾桐的相片会保留到下一轮。</p>':'')+
  B.exchange.live(s).map(a=>stat(B.exchange.homes[a.i]+(a.agency?' · 代售':' · 自购'),money((a.agency?0:a.price+a.repair)+a.renovation)+' 投入将清空')+ (a.ask||a.rented?'<small>未签报价及暂租也会清空。</small>':'')).join('')+
- (k.length?'<p>珍藏 '+k.map(a=>nameOf(a.t,a.c)).join('、')+'，惠州解锁同档房产后获得分红。</p>':'')+
+ (k.length?'<p><b>传承带入 '+k.length+' 套</b>　'+k.map(a=>nameOf(a.t,a.c)).join('、')+'。惠州解锁对应房型后自动收租。</p>':'')+
  (plan[3]?'<div class="onboard">'+E.autoLabels.slice(0,plan[3]).map((k,i)=>stat('自动'+k,act('planAuto:'+i,autoPlan[i]?'开启':'关闭',autoPlan[i]?'green':'plain'))).join('')+'<small>开启后按预算花钱。单笔不超过现金的 35%。</small></div>':'')+
 
  '<small>本次经营结束后无法撤销。</small>',(free?act('rebirth','仍要传承','plain')+act('tree:'+focusTree,'继续分配 '+free+' 点','green'):act('tree:'+focusTree,'返回')+act('rebirth','确认传承','danger')))
@@ -650,7 +655,7 @@ function ledger(){
  const stats=statList([['可用资金','<span id="available">'+exact(s.money)+'</span>'],['每秒租金','<span id="liveRate">'+moneyPrecise(E.rate(s))+'/秒</span>'],['本轮收租','<span id="openGoal">'+exact(s.earned)+'</span>'],['持有房产','<span id="unitsNow">'+amountLabel(E.portfolio(s).total)+'</span>'],['中介买房','<span id="automaticNow">'+fmt(s.automatic)+' 套</span>'],['本轮时长','<span id="elapsed">'+span(s.time)+'</span>']]);
  const seals=E.sealCount(s);
  const stamps=seals?stat('金印 '+seals+' 枚','惠州房租 +'+seals+'%')+stat('金印红包累计','+'+money(E.sum(s.seals))):'';
- panel('ledger','收租账本',stats+stamps+lines+act('settings',ico('settings',19)+'设置','tool')+(s.plan?act('target',ico('key',22)+'正在攒钱买'+nameOf(s.plan.t,s.plan.c),'tool'):''),
+ panel('ledger','收租账本',stats+stamps+lines+(s.plan?act('target',ico('key',22)+'正在攒钱买'+nameOf(s.plan.t,s.plan.c),'tool'):''),
   act('close','继续收租','green'),'accountBook')
 }
 
@@ -904,8 +909,30 @@ function inspectLot(t,slot){
  if(slot===0&&d&&(d.project||d.built.some(Boolean)))desk.open('build');
  else houseDetail(t,slot)
 }
+// Reserve space only if a hosting control actually covers the top row.
+// Probing its normal position also lets the row return when the control hides.
+function fitTopBar(){
+ const root=document.documentElement,bar=$('mapTools');
+ let inset=0,request=0;
+ function check(){
+  request=0;
+  if(document.hidden||page||walk?.active()||!bar.offsetWidth)return;
+  const box=bar.getBoundingClientRect(),top=box.top-inset;
+  const stack=document.elementsFromPoint(box.right-22,top+22);
+  const cover=stack.find(el=>!el.closest('#play,#wallet,#veil,#riverwalk,#elsewhere,#toast,#saveWarning')&&
+    el!==root&&el!==document.body&&el.getBoundingClientRect().height<100);
+  const next=cover?Math.max(0,Math.ceil(cover.getBoundingClientRect().bottom+6-top)):0;
+  if(next!==inset){inset=next;root.style.setProperty('--top-clearance',next+'px')}
+ }
+ const schedule=()=>{if(!request)request=requestAnimationFrame(check)};
+ schedule();addEventListener('resize',schedule);
+ document.addEventListener('visibilitychange',schedule);
+ new MutationObserver(schedule).observe(document.body,{childList:true});
+ // Some embedded controls mount in their own shadow tree.
+ setInterval(()=>{if(!document.hidden&&!page)schedule()},2000)
+}
 function launch(){
- document.body.classList.toggle('siteHost',location.hostname.endsWith('.chatgpt.site'));
+ if(location.hostname.endsWith('.chatgpt.site'))fitTopBar();
  $('cashIcon').innerHTML=ico('coin',35);$('rentIcon').innerHTML=ico('rent',29);
  $('mapTools').firstElementChild.innerHTML=ico('settings',27);$('mapTools').lastElementChild.innerHTML=ico('gift',28);
  for(const [id,step] of [['zoomOut',-25],['zoomIn',25],['zoomHome',0]])

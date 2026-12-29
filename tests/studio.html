@@ -46,6 +46,12 @@ function run(){
    }
    const test=(value,what)=>{if(!value)throw Error(what)};
    const fold=()=>{el('fold').click();check('fold')};
+   w.scenario('inherit');check('carried');
+   test(el('list').querySelector('.inherited')?.textContent.includes('传承 1 套')&&!el('list').textContent.includes('珍藏'),'label on home');
+   click('house:1');test(el('dialog').querySelector('.carried')?.textContent.includes('本轮买入 1 套'),'carried rent');click('close');
+   click('ledger');test(!el('dialog').querySelector('[data-act="settings"]'),'single settings');click('close');
+   const gear=el('mapTools').firstElementChild.getBoundingClientRect(),wallet=el('wallet').getBoundingClientRect();
+   test(Math.abs(gear.top-wallet.top)<1&&gear.left>=wallet.right&&gear.right<=el('world').getBoundingClientRect().right,'safe settings');
    const s=w.scenario('start');check('start');
    const lensTest=()=>{
     const lens=el('lens').getBoundingClientRect(),bar=el('goals').getBoundingClientRect();
