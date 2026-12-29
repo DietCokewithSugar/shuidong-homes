@@ -1,10 +1,11 @@
 {
   "name": "rental-atlas-h5",
-  "version": "0.32.0",
+  "version": "0.33.0",
   "private": true,
   "scripts": {
     "build": "python3 build.py",
     "build:tap": "python3 build.py --taptap",
+    "build:tap:street": "python3 build.py --taptap --boards l6kfheqdqtbxmedx3f hhgd216wisg66k2ktf ww3xrlp9oznj5cudss",
     "test": "node --test tests/*.test.cjs",
     "pace": "node tests/runs.cjs 30 10 4",
     "pace:terrace": "node tests/terrace-runs.cjs 1000",

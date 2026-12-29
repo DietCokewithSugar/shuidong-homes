@@ -77,3 +77,40 @@ test('持久保存恢复点，写锁被抢时回滚风物册，空间不足时�
  let writes=0;storage.setItem=()=>{throw Error('quota')};
  assert.throws(()=>C.replace({...params,write:()=>++writes}),/quota/);assert.equal(writes,0)
 });
+test('自动备份空档不上传，首次经营创建、频控、再开游戏更新同一份',async()=>{
+ const f=fixture();let tick=1000000;
+ const a=f.open(),open=()=>C.automatic(a,f.storage,{now:()=>tick}),auto=open();
+ const doc=make(),sync=b=>b.tick(()=>doc,()=>true);
+ await sync(auto);assert.equal(f.calls.length,0);
+ E.buy(doc.state,0,0);await sync(auto);assert.equal(auto.status,'saved');
+ doc.state.stamp++;await sync(auto);assert.deepEqual(f.calls,['create']);
+ const restart=open();await sync(restart);assert.equal(f.calls.length,1);
+ f.wait();tick+=65000;await sync(restart);
+ assert.deepEqual(f.calls,['create','update']);assert.equal(restart.last,tick);
+ restart.toggle(false);f.wait();tick+=65000;doc.state.stamp++;await sync(open());assert.equal(f.calls.length,2)
+});
+test('换机、冲突、存档回滚和撤销恢复不自动覆盖，恢复确认后继续备份',async()=>{
+ const f=fixture(),a=f.open(),doc=make();E.buy(doc.state,0,0);
+ await put(a,null,doc);f.wait();let t=1;
+ const open=()=>C.automatic(a,f.storage,{now:()=>t}),run=b=>b.tick(()=>doc,()=>true);
+ const fresh=open();await run(fresh);assert.equal(fresh.status,'conflict');assert.equal(f.calls.length,1);
+ const v=await a.inspect();fresh.remember(v.slot,v.state);t+=66000;
+ f.saves[1].fileId='changed';doc.state.stamp++;await run(fresh);
+ assert.equal(fresh.status,'conflict');assert.equal(f.calls.length,1);
+ const resumed=open();assert.equal(resumed.status,'conflict');await run(resumed);assert.equal(f.calls.length,1);
+ resumed.remember(f.saves[1],doc.state);doc.state.stamp--;t+=66000;await run(resumed);assert.equal(resumed.status,'conflict');
+ doc.state.stamp++;resumed.remember(f.saves[1],doc.state);doc.state.stamp++;t+=66000;await run(resumed);
+ assert.equal(resumed.status,'saved');assert.equal(f.calls.length,2);
+ resumed.pause();assert.equal(open().status,'conflict')
+});
+test('离线重试、并发去重、失去写锁和无确认的写入',async()=>{
+ const f=fixture(),a=f.open(),d=make();E.buy(d.state,0,0);let t=1000,live=true;
+ const auto=C.automatic(a,f.storage,{now:()=>t}),run=()=>auto.tick(()=>d,()=>live);
+ const list=f.cloud.getArchiveList;
+ f.cloud.getArchiveList=o=>o.fail({errno:400100});await run();assert.equal(auto.status,'retry');
+ f.cloud.getArchiveList=list;await run();assert.equal(f.calls.length,0);
+ t+=30001;const w=run();live=false;await w;assert.equal(f.calls.length,0);
+ live=true;await Promise.all([run(),run(),run()]);assert.equal(f.calls.length,1);
+ t+=65000;f.wait();d.state.stamp++;f.cloud.updateArchive=o=>o.success({});
+ await run();assert.equal(auto.status,'conflict')
+});

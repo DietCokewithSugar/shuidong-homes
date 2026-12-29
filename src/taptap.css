@@ -25,3 +25,29 @@
 .archiveRow span{display:block;font-size:14px;margin-top:3px}
 #dialog .archiveHint,#archiveWait{font-size:13px;margin:10px 1px;line-height:1.55}
 #dialog .archiveUndo{width:100%;min-height:40px}
+#dialog .boardTabs{display:grid;grid-template-columns:1fr .89fr 1.1fr;gap:6px;padding-bottom:10px}
+#dialog .boardTabs button{padding:0 2px;font-size:14px;min-height:40px}
+.worldRanks .myResult{background:#e8f4e4;border:1px solid #adc8a3;border-radius:14px;padding:10px 12px;color:var(--pine)}
+.worldRanks .myResult div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px}
+.worldRanks .myResult small{font-size:12px;margin-top:4px;display:block}
+#rankingList{margin-top:10px;text-align:center;font-size:14px;color:var(--ink);padding-bottom:6px}
+#rankingList ol{margin:0;padding:0;list-style:none}
+#rankingList li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;text-align:left;align-items:center;gap:8px;padding:8px 2px;border-top:1px solid #634e3120}
+#rankingList bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rankingList b{text-align:center;line-height:29px}
+#rankingList li:nth-child(-n+3) b{border-radius:11px;background:#ffd369;color:#563215}
+#rankingList li:nth-child(2) b{background:#dce7ea}
+#rankingList li:nth-child(3) b{background:#f1c1a0}
+#rankingList strong{color:var(--pine);font-variant-numeric:tabular-nums}
+#mapTools .worldButton svg{width:24px;height:24px}
+@media(orientation:landscape) and (max-height:430px){#mapTools .worldButton{display:none}}
+@media(max-height:590px){#mapTools:has([data-act="away"]:not([hidden])) .worldButton{display:none}}
+@media(orientation:landscape) and (max-height:430px){
+ #dialog.worldRanks{width:min(94vw,680px);padding-bottom:4px}
+ #dialog.worldRanks .content{display:grid;grid-template-columns:minmax(216px,0.98fr) minmax(0,1.02fr);grid-template-rows:auto 1fr;align-items:start;gap:6px 12px;min-height:0;padding:5px 2px 6px}
+ #dialog.worldRanks .boardTabs{padding:0;gap:3px}
+ #dialog.worldRanks .boardTabs button{font-size:12px;min-height:36px}
+ #dialog.worldRanks .myResult{padding:5px 8px;font-size:13px}
+ #dialog.worldRanks #rankingList{grid-area:1/2/3/3;margin:0;min-height:0;font-size:13px}
+ #dialog.worldRanks #rankingList li{padding-block:3px;gap:4px}
+}

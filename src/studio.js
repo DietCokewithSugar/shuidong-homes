@@ -51,6 +51,7 @@ const playing=()=>!!vault?.active();
 const current=()=>!!vault?.owns();
 function unavailable(){saveOK=false;$('saveWarning').hidden=false}
 function save(state=s){
+ if(state&&RentChannel.h5)state.bestRate=E.peakRate(state);
  if(!vault?.write(state))return false;
  saveOK=true;$('saveWarning').hidden=true;return true
 }
@@ -568,6 +569,22 @@ let cloudStore;
 try{cloudStore=window.localStorage}catch{}
 const cloud=RentCloud.connect(RentChannel.h5?window.tap:null,E.valid,{storage:cloudStore});
 const localProgress=()=>({state:s,book:readWalkBook(key+'_walk_1',s.seals)});
+const autoLabels={waiting:'等待自动备份',saving:'正在自动备份…',saved:'自动备份已开启',retry:'同步失败，将自动重试',conflict:'请先选择本机或云端进度',off:'自动备份已关闭'};
+function statusText(){
+ const at=autoCloud.last,when=at?' · 上次同步 '+new Date(at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}):'';
+ return autoLabels[autoCloud.status]+when
+}
+const autoCloud=cloud&&RentCloud.automatic(cloud,cloudStore,{onChange:status=>{
+ if($('syncStatus'))$('syncStatus').textContent=statusText();
+ if(status==='conflict')toast('云端进度有变化，请到设置查看云存档',4200)
+}});
+async function syncBackground(){
+ if(document.hidden||!current()||!saveOK||adClaim)return;
+ const owner=s;
+ const live=()=>s===owner&&current()&&!document.hidden&&saveOK&&page!=='cloud'&&!adClaim;
+ if(autoCloud&&live())await autoCloud.tick(localProgress,live);
+ if(live()&&bridge.world&&rankOpted()&&!autoCloud?.blocked)bridge.publish(scores(),false).catch(()=>{})
+}
 let cloudView=null;
 function beforeRestore(){
  try{return RentCloud.decode(cloudStore.getItem(key+':beforeRestore'),E.valid)}catch{return null}
@@ -583,17 +600,24 @@ function showCloud(mode='',note=''){
  const row=undo?backup?.state:remote;
  const confirm=mode==='put'?(remote?'覆盖云端存档？':'备份到云端？'):undo?'找回上次本机进度？':'恢复到本机？';
  const message=mode==='put'?'将经营进度和风物册标记保存到当前 TapTap 账号。照片只留在本机。':
-  mode?'将替换当前进度，原进度会在本机保留一份。':'换设备前请手动备份，换机后用同一账号恢复。';
+  mode?'将替换当前进度，原进度会在本机保留一份。':
+  autoCloud.status==='conflict'?'自动备份已暂停。恢复云端进度，或确认用本机进度覆盖云端。':
+  autoCloud.enabled?'经营时约每分钟备份一次。照片只留在本机。':'仅在点击备份时上传。';
  const rowHTML=progressRow('本机',s)+(row?progressRow(undo?'上次本机':'云端',row):cloudView?'<p>云端还没有存档</p>':'');
  const buttons=mode?act('cloud:back','取消','plain')+act('cloud:yes',mode==='put'?'确认备份':'确认恢复','green'):
   !cloudView?act('cloud:refresh','重试','green'):
   (remote?act('cloud:get','恢复到本机','plain'):'')+act('cloud:put','备份到云端','green');
  panel('cloud',mode?confirm:'云存档',rowHTML+'<p class="archiveHint" role="status">'+(note||message)+'</p>'+
+  (!mode?stat('自动备份',act('cloud:switch',autoCloud.enabled?'已开启':'已关闭',autoCloud.enabled?'green':'plain')):'')+
   (!mode&&backup?act('cloud:undo','找回上次本机进度','plain archiveUndo'):''),buttons);
  $('dialog').dataset.operation=mode
 }
 async function cloudAction(x){
  if(!cloud||!['settings','cloud'].includes(page))return;
+ if(x==='switch'){
+  try{autoCloud.toggle(!autoCloud.enabled);showCloud()}catch{toast('未能保存设置')}
+  return
+ }
  if(x==='back'){showCloud();return}
  if(['put','get','undo'].includes(x)){
   if(x==='undo'?beforeRestore():cloudView&&(x==='put'||cloudView.state))showCloud(x);
@@ -610,14 +634,16 @@ async function cloudAction(x){
   if(op){
    if(!live()||!save())throw Error();
    if(op==='put'){
-    const local=localProgress();
-    await cloud.upload(view.slot,local.state,local.book,live);
+    const local=localProgress(),snapshot={...local.state};
+    const written=await cloud.upload(view.slot,snapshot,local.book,live);
+    if(live())autoCloud.remember(written,snapshot);
     uploaded=true
    }else{
     if(op==='get')await cloud.verify(view.slot);
     if(!live())return;
     const incoming=op==='undo'?beforeRestore():view;
     s=RentCloud.replace({storage:cloudStore,key,current:localProgress(),incoming,valid:E.valid,write:save});
+    if(op==='get')autoCloud.remember(view.slot,s);else autoCloud.pause();
     close();tab='houses';mode=1;priority=0;streak=0;lastBuy=-Infinity;
     unlockFlash=null;mapEvent=null;setFolded(false,false);
     settleOnLoad();redraw(true);score();if(s.gift)away();
@@ -631,6 +657,7 @@ async function cloudAction(x){
   showCloud('',uploaded?'已备份到 TapTap 云端':'')
  }catch(err){
   if(!live())return;
+  if(['invalid','conflict'].includes(err?.code))autoCloud.pause();
   const errors={rate:'每分钟可备份一次，请稍后重试。',conflict:'云存档已变化，请重新读取后再确认。',invalid:'存档格式异常，已停止同步。',busy:'正在同步，请稍后重试。',timeout:'等待超时，请重新读取云存档。'};
   showCloud('',uploaded?'已上传，请重新读取云端进度。':errors[err?.code]||(op&&op!=='put'?'恢复失败，请检查网络与本机空间。':'同步失败，本机进度不受影响。'))
  }
@@ -638,8 +665,9 @@ async function cloudAction(x){
 function settings(){
  panel('settings','设置',volumeSlider('fxLevel','音效',fxLevel())+volumeSlider('musicLevel','背景音乐',musicLevel())+
   stat('动态特效',act('quiet',s.quiet?'已关闭':'已开启',s.quiet?'plain':'green'))+
-  (cloud?stat('TapTap',act('cloud:refresh','云存档','green')):'')+
-  '<div class="studioCredit"><div><b>小猴爱玩工作室</b><small>收租街 · v0.32.0 · '+(saveOK?'本机自动存档':'存档不可用')+'</small></div></div>',
+  (bridge.world?rankButton():'')+
+  (cloud?act('cloud:refresh',ico('home',25)+'<span>云存档<small id="syncStatus">'+statusText()+'</small></span>'+ico('next',18),'tapRank'):'')+
+  '<div class="studioCredit"><div><b>小猴爱玩工作室</b><small>收租街 · v0.33.0 · '+(saveOK?'本机自动存档':'存档不可用')+'</small></div></div>',
   act('close','继续经营','green'));
  $('dialog').querySelector('.studioCredit').prepend($('studioMark').content.cloneNode(true))
 }
@@ -658,13 +686,73 @@ function settleOnLoad(){
  }
  effects();save()
 }
-function rankLabel(){return s.lifetime?'提交 '+fmt(s.lifetime)+' 套并看榜':'查看全服排行'}
+const rankNames=['总收益榜','秒租榜','广告观看榜'];
+const rules=['历轮累计租金，重生后保留。','历史最高每秒租金，重生后保留。','完整看完并领取奖励的次数。'];
+const scores=()=>[E.totalIncome(s),E.peakRate(s),s.adViews||0];
+const rankValue=(i,n)=>i===2?fmt(n)+' 次':i===1?moneyPrecise(n)+'/秒':money(Math.floor(n));
+const rankKey=key+':publicRank';
+function rankOpted(){
+ try{return bridge.world&&cloudStore.getItem(rankKey)==='yes'}catch{return false}
+}
+function rankLabel(){return bridge.world?'总收益 · 秒租 · 广告观看':s.lifetime?'提交 '+fmt(s.lifetime)+' 套并看榜':'查看全服排行'}
+function rankButton(){
+ if(!bridge.hasRank)return '';
+ return act('ranking',ico('crown',29)+'<span>'+(bridge.world?'全服排行榜':'累计购房榜')+'<small id="submitCount">'+rankLabel()+'</small></span>'+ico('next',19),'tapRank')
+}
+function rankDialog(i){
+ const active=rankOpted();
+ const tabs=rankNames.map((title,n)=>act('board:'+n,title,n===i?'green':'plain',false,'aria-pressed="'+(i===n)+'"')).join('');
+ panel('boards','全服排行榜','<div class="boardTabs">'+tabs+'</div><div class="myResult"><div><b id="myRank">我的成绩</b><strong id="myValue">'+rankValue(i,scores()[i])+'</strong></div><small>'+rules[i]+'</small></div>'+
+  '<div id="rankingList" role="status">正在读取全服成绩…</div>',
+  act('board:'+i,'刷新','plain')+act('shareRank:'+i,active?'管理上榜':'参与排名',active?'plain':'green'),'worldRanks');
+ const box=$('rankingList'),isLive=()=>box.isConnected&&page==='boards'&&current()&&!document.hidden;
+ const render=async()=>{
+  const canShare=active&&!autoCloud?.blocked&&save();
+  const ok=canShare&&await bridge.publish(scores(),true);
+  if(!isLive())return;
+  const {rows,mine}=await bridge.standings(i);
+  if(!isLive())return;
+  $('myRank').textContent=mine?'我的排名 · 第 '+mine.rank+' 名':active?'未上榜':'本机成绩';
+  if(mine)$('myValue').textContent=rankValue(i,mine.value);
+  box.replaceChildren();
+  if(active&&!ok){
+   const note=document.createElement('p');note.textContent=autoCloud?.blocked?'请先到云存档确认进度':'成绩未同步，请稍后刷新';box.append(note)
+  }
+  if(!rows.length){
+   const empty=document.createElement('p');empty.textContent='还没有人上榜';box.append(empty)
+  }
+  const list=document.createElement('ol');
+  for(const entry of rows){
+   const li=document.createElement('li');
+   const badge=document.createElement('b'),who=document.createElement('bdi'),amount=document.createElement('strong');
+   badge.textContent=entry.rank;who.textContent=entry.name;amount.textContent=rankValue(i,entry.value);
+   li.append(badge,who,amount);list.append(li)
+  }
+  box.append(list)
+ };
+ render().catch(()=>{if(isLive())box.textContent='暂时无法读取榜单，请稍后刷新'})
+}
+function rankAction(k,i){
+ if(!bridge.world||!['boards','shareRank'].includes(page)||!Number.isInteger(i)||i<0||i>=3)return;
+ if(k==='shareRank'){
+  const active=rankOpted();
+  panel('shareRank',active?'管理上榜':'参与全服排行',active?
+   '<p>正在自动同步三项成绩。关闭后停止上报，已上榜的成绩仍会保留。</p>':
+   '<p>参与后会自动向 TapTap 同步总收益、最高秒租和完整观看广告的次数。</p><p>其他玩家可看到你的昵称、成绩和排名。你可以随时停止同步。</p>',
+   act('board:'+i,'返回','plain')+act('rankConsent:'+i,active?'停止同步':'同意上榜','green'));
+  return
+ }
+ if(k==='rankConsent'&&page==='shareRank'){
+  try{cloudStore.setItem(rankKey,rankOpted()?'no':'yes')}catch{toast('未能保存设置');return}
+ }
+ rankDialog(i)
+}
 function ledger(){
  const lines=s.offices.map((o,i)=>'<div data-line="'+i+'" class="ledgerLine">'+art(0,i)+'<div>'+E.cities[i]+'<small>'+holdings(i)+'</small></div><b>'+moneyPrecise(E.local(s,i))+'/秒</b></div>').join('');
  const stats=statList([['可用资金','<span id="available">'+exact(s.money)+'</span>'],['每秒租金','<span id="liveRate">'+moneyPrecise(E.rate(s))+'/秒</span>'],['本轮收租','<span id="openGoal">'+exact(s.earned)+'</span>'],['持有房产','<span id="unitsNow">'+amountLabel(E.portfolio(s).total)+'</span>'],['中介买房','<span id="automaticNow">'+fmt(s.automatic)+' 套</span>'],['本轮时长','<span id="elapsed">'+span(s.time)+'</span>']]);
  const seals=E.sealCount(s);
  const stamps=seals?stat('金印 '+seals+' 枚','惠州房租 +'+seals+'%')+stat('金印红包累计','+'+money(E.sum(s.seals))):'';
- const rank=bridge.hasRank&&RentTap.units(s)!==null?act('ranking',ico('crown',29)+'<span>累计购房榜<small id="submitCount">'+rankLabel()+'</small></span>'+ico('next',19),'tapRank'):'';
+ const rank=rankButton();
  panel('ledger','收租账本',rank+stats+stamps+lines+(s.plan?act('target',ico('key',22)+'正在攒钱买'+nameOf(s.plan.t,s.plan.c),'tool'):''),
   act('close','继续收租','green'),'accountBook')
 }
@@ -698,9 +786,9 @@ function finishAd(){
  }
  // The native player may have generated more offline rent. Only double the
  // amount offered before playback, settling any new rent at its normal rate.
- const before=s.money,receipt=E.collectVideo(s,claim.gift,claim.amount);
+ const before=s.money,views=s.adViews||0,receipt=E.collectVideo(s,claim.gift,claim.amount);
  if(!receipt||!save()){
-  s.money=before;s.gift=claim.gift;
+  s.money=before;s.adViews=views;s.gift=claim.gift;
   if(page==='away')away();
   toast('未能保存，原租金已保留');return
  }
@@ -728,7 +816,9 @@ function action(cmd,shown,source){
  }
  if(k==='cloud'){cloudAction(x);return}
  if(k==='double'){doubleRent();return}
+ if(['board','rankConsent','shareRank'].includes(k)){rankAction(k,i);return}
  if(k==='ranking'){
+  if(bridge.world&&['ledger','settings',''].includes(page)){rankDialog(0);return}
   const count=RentTap.units(s);
   if(page==='ledger'&&bridge.hasRank&&count!==null&&save()){
    source.disabled=true;
@@ -969,6 +1059,9 @@ function launch(){
  }else if(location.hostname.endsWith('.chatgpt.site'))fitTopBar();
  $('cashIcon').innerHTML=ico('coin',35);$('rentIcon').innerHTML=ico('rent',29);
  $('mapTools').firstElementChild.innerHTML=ico('settings',27);$('mapTools').lastElementChild.innerHTML=ico('gift',28);
+ if(bridge.world){
+  $('mapTools').firstElementChild.insertAdjacentHTML('afterend',act('ranking',ico('crown',25),'worldButton',false,'aria-label="全服排行榜"'))
+ }
  for(const [id,step] of [['zoomOut',-25],['zoomIn',25],['zoomHome',0]])
   $(id).onclick=()=>Avenue.adjust(step);
  Avenue.init($('avenue'),inspectLot,(pct,low,high)=>{
@@ -985,7 +1078,11 @@ function launch(){
  $('walkIn').onclick=()=>{if(!page&&!city()&&E.portfolio(s,0).total)walk.open()};
  if(s.gift)away();
  setInterval(()=>{if(!document.hidden&&playing())sync()},400);
- setInterval(()=>{if(!document.hidden&&playing())save()},5000)
+ setInterval(()=>{if(!document.hidden&&playing()&&save()&&RentChannel.h5)syncBackground()},5000);
+ if(RentChannel.h5){
+  setTimeout(syncBackground,1400);
+  addEventListener('online',syncBackground)
+ }
 }
 function boot(){
  const pause=$('elsewhere');

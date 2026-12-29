@@ -1,4 +1,4 @@
-// One opt-in, account-scoped TapTap slot. Never treat a failed listing as an empty slot.
+// One account-scoped TapTap slot. Never treat a failed listing as an empty slot.
 const RentCloud=(()=>{
  const name='shouzujie_v1',limit=10*1024*1024;
  const error=code=>Object.assign(new Error(code),{code});
@@ -79,14 +79,17 @@ const RentCloud=(()=>{
     next=now()+60000;
     try{storage?.setItem(lastKey,String(next))}catch{}
     const args={archiveFilePath:uploadPath,archiveMetaData:meta};
-    if(slot)await call(cloud,'updateArchive',{...args,archiveUUID:slot.uuid});
-    else await call(cloud,'createArchive',args)
+    const uploaded=slot?await call(cloud,'updateArchive',{...args,archiveUUID:slot.uuid}):await call(cloud,'createArchive',args);
+    // Do not accept an unrelated revision from a second list as our own upload.
+    if(typeof uploaded?.uuid!=='string'||typeof uploaded?.fileId!=='string'||!uploaded.uuid||!uploaded.fileId||
+     (slot&&(slot.uuid!==uploaded.uuid||slot.fileId===uploaded.fileId)))throw error('conflict');
+    return {uuid:uploaded.uuid,fileId:uploaded.fileId}
    })
   }
   function verify(slot){
    return run(async()=>{check(slot?.uuid&&slot.fileId);same(slot,await list())})
   }
-  return {inspect,upload,verify}
+  return {inspect,upload,verify,lookup:()=>run(list)}
  }
  // Keep a separate checkpoint: the regular rotating local backup is overwritten every few seconds.
  function replace({storage,key,current,incoming,valid,write}){
@@ -101,6 +104,71 @@ const RentCloud=(()=>{
   }
   return state
  }
- return {connect,replace,decode,pack}
+ // Write only against a slot previously acknowledged on this device. A new
+ // install with a remote save must compare both records, even if local time is newer.
+ function automatic(api,storage,{now=Date.now,onChange=()=>{}}={}){
+  const anchor=name+':confirmed',switchKey=name+':disabled',conflictKey=name+':paused';
+  let pending=false,blocked=false,due=0,status='waiting',enabled=true,emptyUntil=0;
+  try{enabled=storage.getItem(switchKey)!=='1';blocked=storage.getItem(conflictKey)==='1';if(blocked)status='conflict'}catch{enabled=false}
+  const setStatus=v=>{if(status!==v){status=v;onChange(v)}};
+  function get(){
+   const item=storage.getItem(anchor);
+   if(item===null)return null;
+   try{
+    const a=JSON.parse(item);
+    check(a?.uuid&&a?.fileId&&Number.isSafeInteger(a.stamp),'conflict');
+    return a
+   }catch{throw error('conflict')}
+  }
+  function pause(){
+   blocked=true;try{storage.setItem(conflictKey,'1')}catch{}
+   setStatus('conflict')
+  }
+  function remember(slot,state){
+   if(!slot?.uuid||!slot?.fileId){pause();return false}
+   try{
+    storage.setItem(anchor,JSON.stringify({uuid:slot.uuid,fileId:slot.fileId,mapSeed:state.mapSeed,
+     stamp:state.stamp,lifetime:state.lifetime,runs:state.runs,ads:state.adViews||0,at:now()}));
+    storage.removeItem(conflictKey)
+   }catch{pause();return false}
+   blocked=false;due=now()+65000;setStatus('saved');return true
+  }
+  function toggle(value){
+   storage.setItem(switchKey,value?'0':'1');enabled=value;
+   due=0;setStatus(blocked?'conflict':'waiting')
+  }
+  async function tick(read,live){
+   if(pending||!enabled||blocked||now()<due||!live())return;
+   pending=true;
+   try{
+    if(now()<emptyUntil){
+     const {state}=read();
+     if(!state.lifetime&&!state.runs&&!state.earned)return
+    }
+    const a=get(),slot=await api.lookup();
+    if(!enabled||!live())return;
+    const {state,book}=read();
+    if(a?.uuid!==slot?.uuid||a?.fileId!==slot?.fileId||
+      (a&&(state.mapSeed!==a.mapSeed||state.stamp<a.stamp||state.runs<a.runs||
+       state.lifetime<a.lifetime||(state.adViews||0)<a.ads))){pause();return}
+    if(!state.lifetime&&!state.runs&&!state.earned){emptyUntil=now()+60000;return}
+    if(a&&a.stamp===state.stamp){due=now()+10000;return}
+    const snapshot={...state};
+    setStatus('saving');
+    const written=await api.upload(slot,snapshot,book,()=>enabled&&live());
+    // If a tab lost ownership, a future comparison is safer than authorizing
+    // whatever state is on disk now to overwrite an unrecognized revision.
+    if(!live()){due=0;setStatus('waiting');return}
+    remember(written,snapshot)
+   }catch(e){
+    if(['conflict','invalid'].includes(e?.code)){pause();return}
+    due=now()+({busy:4000,cancel:2000,rate:10000}[e?.code]||30000);
+    setStatus(['busy','cancel','rate'].includes(e?.code)?'waiting':'retry')
+   }finally{pending=false}
+  }
+  return {tick,toggle,pause,remember,get blocked(){return blocked},get enabled(){return enabled},get status(){return enabled?status:'off'},
+   get last(){try{return get()?.at||0}catch{return 0}}}
+ }
+ return {connect,replace,decode,pack,automatic}
 })();
 if(typeof module!=='undefined')module.exports=RentCloud;

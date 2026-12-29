@@ -13,10 +13,14 @@ def source(name):
     return (ROOT / 'src' / name).read_text('utf8')
 
 
-def pages(h5=False, board=''):
+def pages(h5=False, board='', boards=None):
+    if boards is not None:
+        if (not h5 or board or len(boards) != 3 or len(set(boards)) != 3 or
+                not all(re.fullmatch(r'[a-z0-9]{18}', item) for item in boards)):
+            raise ValueError('Expected three unique TapTap public IDs: income, rent, ads.')
     if board and (not h5 or not re.fullmatch(r'[a-z0-9]{18}', board)):
         raise ValueError('Pass the 18-character TapTap leaderboard ID only with --taptap.')
-    channel = 'const RentChannel=' + json.dumps({'h5': h5, 'board': board})
+    channel = 'const RentChannel=' + json.dumps({'h5': h5, 'board': boards or board})
     font = (ROOT / 'art/shuidong.css').read_text('utf8')
     music = base64.b64encode((ROOT / 'art/river-dusk.mp3').read_bytes()).decode('ascii')
     mark = base64.b64encode((ROOT / 'art/studio-fire-monkey.png').read_bytes()).decode('ascii')
@@ -42,12 +46,13 @@ def main():
     cli.add_argument('--web', type=Path, metavar='DIRECTORY', help='Write web pages only')
     cli.add_argument('--taptap', action='store_true', help='Build a portrait TapTap H5 channel package')
     cli.add_argument('--board-id', default='', help='Public TapTap leaderboard ID. Omit to hide the board.')
+    cli.add_argument('--boards', nargs=3, metavar=('INCOME','RATE','ADS'), help='Three public leaderboard IDs')
     args = cli.parse_args()
     out = args.web or ROOT / ('tap-dist' if args.taptap else 'dist')
     out.mkdir(exist_ok=True, parents=True)
-    files = pages(args.taptap, args.board_id)
+    files = pages(args.taptap, args.board_id, args.boards)
     if args.taptap:
-        print('TapTap H5 | portrait | leaderboard:', 'enabled' if args.board_id else 'disabled')
+        print('TapTap H5 | portrait | leaderboard:', 'world' if args.boards else 'enabled' if args.board_id else 'disabled')
     for name, data in files.items():
         size = (out / name).write_bytes(data.encode('utf8'))
         print(name, size)

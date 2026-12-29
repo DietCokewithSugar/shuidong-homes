@@ -1,8 +1,8 @@
 # 收租街
 
-[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.32.0
+[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.33.0
 
-TapTap 版在「设置 → 云存档」中手动备份、换机恢复或找回恢复前的本机进度。普通网页继续本机自动保存。设置页使用小猴爱玩工作室提供的原图。网页与 TapTap 渠道独立存档。见 [TapTap H5 构建与验收](docs/TapTap.md)。
+TapTap 版默认自动备份。进入「设置 → 云存档」可手动备份、换机恢复或找回上次本机进度。点地图皇冠查看全服总收益榜、秒租榜和广告观看榜。玩家确认参与后自动上报成绩。构建三榜自测包请运行 `npm run build:tap:street`。普通网页继续本机自动保存。设置页使用小猴爱玩工作室提供的原图。网页与 TapTap 渠道独立存档。见 [TapTap H5 构建与验收](docs/TapTap.md)。
 
 v0.30 正式版启用独立本地存档。首次从惠州、165 元、零房产开始。之后打开游戏会继续上次的正式进度。旧版和试玩版的存档仍在原位置。
 
