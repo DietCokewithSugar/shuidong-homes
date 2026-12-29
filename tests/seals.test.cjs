@@ -5,23 +5,21 @@ const fresh=()=>{const s=E.start(51,0);E.buy(s,0,0,3);return s};
 const near=(x,y)=>a.ok(Math.abs(x-y)<1e-7*Math.max(1,Math.abs(y)),x+' ≠ '+y);
 const reload=s=>JSON.parse(JSON.stringify(s));
 test('普通照升金只付一次，到账不伪造收租、随机数和经营进度',()=>{
- const s=fresh(),b=C.clean(),original=reload(s),first=E.sealQuote(s,0);
+ const s=fresh(),b=C.clean({marks:[1]}),original=reload(s),first=E.sealQuote(s,0);
  a.equal(first,64);
- C.shoot(b,0,3,false);a.equal(E.redeemSeals(s,b.marks),null);
+ a.equal(E.redeemSeals(s,b.marks),null);
  a.deepEqual(s,original);
- C.shoot(b,0,3,true);const r=E.redeemSeals(s,b.marks);
+ C.shoot(b,0,3);const r=E.redeemSeals(s,b.marks);
  a.equal(r.amount,first);near(r.after,r.before*1.01);
  a.equal(s.money,original.money+first);a.equal(E.sealQuote(s,0),0);
  const {money,seals,...other}=s;a.deepEqual({...other,money:original.money},original);
  a.equal(E.price(s,0,0),E.price(original,0,0));
- for(const hit of [true,false,true]){
-  C.shoot(b,0,3,hit);a.equal(E.redeemSeals(s,b.marks),null)
- }
+ C.shoot(b,0,3);a.equal(E.redeemSeals(s,b.marks),null);
  const loaded=reload(s);a.ok(E.valid(loaded));a.equal(E.redeemSeals(loaded,b.marks),null);
  a.deepEqual(s,loaded);a.equal(seals[0],first);
  const before=E.rate(s),pay=E.sealQuote(s,1);
  a.equal(pay,Math.ceil(before*8));
- C.shoot(b,1,3,true);a.equal(E.redeemSeals(s,b.marks).amount,pay);
+ C.shoot(b,1,3);a.equal(E.redeemSeals(s,b.marks).amount,pay);
  near(E.rate(s),r.before*1.02)
 });
 test('旧风物册批量补发，离线租金和红包可分别核对，旧照片不重复领',()=>{
@@ -61,11 +59,4 @@ test('非金印、异常记录和越界景点不给钱，损坏的存档走恢�
  for(const id of [-1,12,2.3,'0',NaN])a.equal(E.sealQuote(s,id),0);
  a.deepEqual(t,s);
  for(const seals of [null,{},[1],Array(12),...[1.5,Infinity,-1,'1'].map(x=>Array(12).fill(x))])a.equal(E.valid({...s,seals}),false)
-});
-test('拍照后街坊原合同按签约价正常到期，存档始终可重开',()=>{
- const s=fresh(),B=E.business;B.start(s,0);B.lease(s,0,0,0);a.ok(B.local.sign(s,0,0,2));
- const contract=reload(B.local.line(s,0).active);
- E.redeemSeals(s,C.clean({marks:[2]}).marks);
- a.deepEqual(B.local.line(s,0).active,contract);a.ok(E.valid(reload(s)));
- E.advance(s,contract.end+.1);a.ok(!B.local.line(s,0).active);a.ok(E.valid(s))
 });

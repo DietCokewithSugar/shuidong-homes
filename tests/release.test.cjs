@@ -7,7 +7,7 @@ test('旧链接使用原进度，不再用预设资金或试验城市覆盖游�
  const start=src('studio.js').split('let mapEvent=')[0];
  const old=E.start(23,0);E.buy(old,0,0,2);
  for(const id of ['terrace','shanghai','manhattan','five','tour','agents','skyline','talents','districts','villa','away','walk']){
-  const ctx={Empire:E,location:{hash:'#'+id},token(){},createDesk(){},panel(){},redraw(){},
+  const ctx={Empire:E,location:{hash:'#'+id},token(){},panel(){},redraw(){},
    raw:JSON.stringify(old),localStorage:{getItem(){return null}}};
   const state=vm.runInNewContext(start+'return load(raw)})()',ctx);
   assert.deepEqual(JSON.parse(JSON.stringify(state)),old,id)

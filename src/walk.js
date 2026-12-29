@@ -8,15 +8,15 @@ function readWalkBook(key,seals){
 }
 function makeWalk({root,s,E,canWrite,sync,save,quiet,tone,toast,money,storeKey,change}){
  const C=WalkClock,$=sel=>root.querySelector(sel),places=C.places;
- root.innerHTML='<canvas class="w-land" aria-label="惠州江畔街景"></canvas><canvas class="w-motion"></canvas><canvas class="w-sky"></canvas><div class="w-pins"></div>'+
+ root.innerHTML='<canvas class="w-land" aria-label="惠州江畔街景"></canvas><canvas class="w-motion"></canvas><canvas class="w-sky"></canvas>'+
   '<div class="snapHead"><b></b><button class="round" aria-label="关闭" data-w="leave">'+token('close',21)+'</button></div>'+
   '<div class="snapDock"><button class="gold" data-w="shoot">拍照</button><small></small></div>';
- const V=walkView(root,{press:()=>{},quiet});
+ const V=walkView(root,quiet);
  let book=readWalkBook(storeKey,s().seals),active=false,subject=0,raf=0,next=0,warn=false;
  const homes=()=>E.portfolio(s(),0).total;
  function write(){
   if(!canWrite())return;
-  try{localStorage.setItem(storeKey,JSON.stringify({...book,elapsed:Math.floor(book.elapsed)}))}
+  try{localStorage.setItem(storeKey,JSON.stringify(book))}
   catch{if(!warn)toast('风物册未能保存');warn=true}
  }
  // Save camera frames separately, never blocking the original rent save on quota errors.
@@ -28,18 +28,16 @@ function makeWalk({root,s,E,canWrite,sync,save,quiet,tone,toast,money,storeKey,c
    localStorage.setItem(photoKey(id),JSON.stringify([book.slot,url]))
   }catch{toast('已记录收藏，本次照片未能保存')}
  }
- function frame(id,small=false){
+ function frame(id){
   if(!book.marks[id])return '';
   try{
    const [slot,url]=JSON.parse(localStorage.getItem(photoKey(id)));
    if(!Number.isInteger(slot)||slot<0||slot>11||typeof url!=='string'||!/^data:image\/(?:webp|png);base64,[A-Za-z0-9+/=]+$/.test(url))return '';
-   const e=C.sky(slot);
-   const img='<img class="w-photo" alt="'+places[id].name+'" src="'+url+'">';
-   return small?img:'<div class="w-souvenir">'+img+'<span>'+e.label+' · '+e.weather+'</span></div>'
+   return '<img class="w-photo" alt="'+places[id].name+'" src="'+url+'">';
   }catch{return ''}
  }
  function photos(){
-  const list=places.map(p=>frame(p.id,true)).join('');
+  const list=places.map(p=>frame(p.id)).join('');
   return list?'<h3>老街相册</h3><div class="photos">'+list+'</div>':''
  }
  function refresh(){
@@ -56,8 +54,8 @@ function makeWalk({root,s,E,canWrite,sync,save,quiet,tone,toast,money,storeKey,c
   active=true;root.hidden=false;root.inert=false;document.body.classList.add('walking');change(true);
   $('.snapHead b').textContent=spot.name+' · '+C.sky(book.slot).time;
   refresh();
-  V.sync({...book,subject,floor:null,map:false,homes:homes(),level:s().offices[0].h[0]?.lv||0,
-   e:C.sky(book.slot),total:book.marks.filter(Boolean).length},true);
+  V.sync({subject,homes:homes(),level:s().offices[0].h[0]?.lv||0,
+   e:C.sky(book.slot),total:book.marks.filter(Boolean).length});
   function loop(t){
    if(!active)return;
    if(!document.hidden)V.draw(t/1000);
@@ -70,7 +68,7 @@ function makeWalk({root,s,E,canWrite,sync,save,quiet,tone,toast,money,storeKey,c
   document.body.classList.remove('walking');change(false)
  }
  function snap(){
-  if(!active||!canWrite()||sync()||!C.shoot(book,subject,homes(),true))return;
+  if(!active||!canWrite()||sync()||!C.shoot(book,subject,homes()))return;
   const gift=E.redeemSeals(s(),book.marks);
   save();write();
   try{saveFrame(subject,V.photo())}catch{toast('相片未能保存')}

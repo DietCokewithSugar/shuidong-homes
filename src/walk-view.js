@@ -1,9 +1,8 @@
-// Orthographic camera, shared by hit targets, street lights and the two depth-buffered layers.
-function walkView(root,{press,quiet}){
- const $=s=>root.querySelector(s),land=$('.w-land'),move=$('.w-motion'),fx=$('.w-sky'),pins=$('.w-pins');
+// Each shot uses a fixed camera for the album subject selected on entry.
+function walkView(root,quiet){
+ const $=s=>root.querySelector(s),land=$('.w-land'),move=$('.w-motion'),fx=$('.w-sky');
  const {sin,cos,round,min,max,sqrt}=Math,clamp=(x,a,b)=>min(b,max(a,x));
- let width=0,height=0,view,scene,raster,state,signature='',dirty=true,target=null,cache=null;
- let zoom=1,dx=0,dy=0,last=0,block=false,gesture=null,touch=new Map(),mask={},centerY,unit;
+ let width=0,height=0,view,scene,raster,state,dirty=true,last=0,mask={};
  function layout(){
   width=root.clientWidth;height=root.clientHeight;
   for(const canvas of [land,move,fx]){
@@ -13,18 +12,14 @@ function walkView(root,{press,quiet}){
   dirty=true
  }
  function setup(){
-  const {floor,subject,map}=state,inside=floor!=null,close=subject!=null;
-  const angle=inside?.58:.512,pitch=inside?.608:map?.71:.579;
+  const {subject}=state,angle=.512,pitch=.579;
   const top=height<440?53:84,bottom=height<440?80:width<760&&height>width?164:119;
   const usable=max(height-top-bottom,height*.59);
-  const field=inside?min(width/16.1,usable/12.6):close?min(width/(subject===6?21:subject===7?24:14),usable/(subject===6?16:12)):
-    map?min(max(width/57,usable/85),usable/39):min(max(width/37,usable/38),min(width/22.9,usable/15.7));
-  unit=field;centerY=height/2+(top-bottom)*.5;
-  const scale=field*zoom;
-  const p=target||[0,1,1.42];
-  const cx=(p[0]*cos(angle)-p[1]*sin(angle))*scale;
-  const cy=((p[0]*sin(angle)+p[1]*cos(angle))*sin(pitch)-p[2]*cos(pitch))*scale;
-  view={yaw:angle,pitch,mid:0,scale,dx:width*dx-cx,dy:height*dy-cy+(top-bottom)*.5}
+  const scale=min(width/(subject===6?21:subject===7?24:14),usable/(subject===6?16:12));
+  const {x,y,z}=WalkClock.places[subject],focusZ=z-(subject===6?3.9:.31);
+  const cx=(x*cos(angle)-y*sin(angle))*scale;
+  const cy=((x*sin(angle)+y*cos(angle))*sin(pitch)-focusZ*cos(pitch))*scale;
+  view={yaw:angle,pitch,mid:0,scale,dx:-cx,dy:-cy+(top-bottom)*.5}
  }
  function at(x,y,z){
   const {yaw:a,pitch:b,scale:k,dx,dy}=view;
@@ -33,21 +28,6 @@ function walkView(root,{press,quiet}){
  function scaled(c){
   const s=c.width/width;
   return {...view,scale:view.scale*s,dx:view.dx*s,dy:view.dy*c.height/height}
- }
- function position(){
-  const arr=Array.from(pins.children),used=[];
-  for(const p of arr){
-   const [x,y]=at(...p.dataset.x.split(',').map(Number));
-   const top=height<460?49:width<610?96:64,bottom=height<460?79:width<710?168:105;
-   const side=state.map?42:26;
-   const skip=x<side||x>width-side||y<top+50||y>height-bottom+26||
-    !state.map&&x>width-88&&Math.abs(y-25-height*.45)<95||
-    used.some(([a,b])=>state.map?Math.abs(x-a)<93&&Math.abs(y-b)<52:Math.hypot(x-a,y-b)<55);
-   p.hidden=skip;
-   if(skip)continue;
-   p.style.left=x+'px';p.style.top=y+'px';used.push([x,y])
-  }
-  const z=$('[data-w="recenter"]');if(z)z.textContent=round(zoom*100)+'%'
  }
  // A block may reach 60k triangles at the festival. Discard off-screen
  // batches before drawing the static scene or building the motion depth buffer.
@@ -64,24 +44,19 @@ function walkView(root,{press,quiet}){
   return boxes
  }
  function visible(){
-  if(!scene.boxes)return scene.raw;
   const {yaw,pitch,scale,dx,dy}=view,C=cos(yaw),S=sin(yaw),P=cos(pitch),Q=sin(pitch);
   const left=(-width*.5-dx-2)/scale,right=(width*.5-dx+2)/scale;
   const top=(-height*.5-dy-2)/scale,bottom=(height*.5-dy+2)/scale;
   const keep=scene.boxes.filter(b=>b.X*C-b.y*S>=left&&b.x*C-b.Y*S<=right&&
    (b.X*S+b.Y*C)*Q-b.z*P>=top&&(b.x*S+b.y*C)*Q-b.Z*P<=bottom);
   if(keep.length===scene.boxes.length)return scene.raw;
-  if(keep.length===scene.used?.length&&keep.every((b,i)=>b===scene.used[i]))return scene.visible;
-  // Reuse one backing buffer while dragging. A new subarray identity tells
-  // Mini.paint to upload only when the actual list of batches has changed.
-  if(!scene.scratch)scene.scratch=new Float32Array(scene.raw.length);
+  const visibleMesh=new Float32Array(keep.reduce((n,b)=>n+b.end-b.j,0));
   let p=0;
-  for(const b of keep){scene.scratch.set(scene.raw.subarray(b.j,b.end),p);p+=b.end-b.j}
-  scene.used=keep;scene.visible=scene.scratch.subarray(0,p);
-  return scene.visible
+  for(const b of keep){visibleMesh.set(scene.raw.subarray(b.j,b.end),p);p+=b.end-b.j}
+  return visibleMesh
  }
  function signs(){
-  if(state.floor!=null||state.map||view.scale<12)return;
+  if(view.scale<12)return;
   const ctx=land.getContext('2d'),{yaw,pitch,scale}=view;
   // Project shop signs onto the visible front planes, at the same angle as the arcade.
   for(const [i,name] of [[-2,'东江茶楼'],[-1,'花市'],[1,'照相馆'],[2,'饼家']]){
@@ -96,15 +71,11 @@ function walkView(root,{press,quiet}){
    ctx.restore()
   }
  }
- let sunset=null;
- function clearSunset(){sunset?.remove();sunset=null}
  function bake(){
-  clearSunset();
   if(!width||!height||!state)return;
   setup();const mesh=visible();Mini.paint(land,mesh,scaled(land));signs();
-  if(state.floor==null)raster=Mini.dynamicLayer(move.getContext('2d'),mesh,scaled(move),mask);
-  else{raster=null;move.getContext('2d').clearRect(0,0,move.width,move.height)}
-  dirty=false;position()
+  raster=Mini.dynamicLayer(move.getContext('2d'),mesh,scaled(move),mask);
+  dirty=false
  }
  function glow(c,x,y,r,tone){
   if(x<-r||y<-r||x>width+r||y>height+r)return;
@@ -114,7 +85,6 @@ function walkView(root,{press,quiet}){
  function sky(t){
   const c=fx.getContext('2d'),{e}=state,k=view.scale;
   c.setTransform(fx.width/width,0,0,fx.height/height,0,0);c.clearRect(0,0,width,height);
-  if(state.floor!=null)return;
   if(e.phase===3){
    c.globalCompositeOperation='lighter';
    for(const [x,y,z] of scene.lamps)glow(c,...at(x,y,z),y>6?.81*k:1.18*k,y>6?'#ff96335c':'#ffc24788');
@@ -151,107 +121,13 @@ function walkView(root,{press,quiet}){
   if(raster)raster(Quay.moving(state,quiet()?0:t));
   sky(t);last=t
  }
- function sync(next,reset=false){
+ function sync(next){
   if(!width||root.clientWidth!==width||root.clientHeight!==height)layout();
-  const {floor,subject,map,e,marks,homes,total,guest,level}=next;
-  const id=floor!=null?[floor,e.phase,guest,marks.join('')].join('/'):[e.slot,map,total>=9,homes>=1,homes>=3,homes>=5,!!level].join('|');
-  // Crossfade only in the same street view. Never retain a previous camera,
-  // indoor frame or on-screen controls when the player pans or takes a photo.
-  let snapshot=null;
-  if(!quiet()&&!reset&&!dirty&&state&&state.floor==null&&floor==null&&
-     state.e.slot!==e.slot&&state.map===map&&state.subject===subject&&land.animate){
-   snapshot=land.cloneNode(false);
-   snapshot.style.pointerEvents='none';
-   snapshot.getContext('2d').drawImage(land,0,0)
-  }
-  state=next;
-  if(reset){
-   const p=WalkClock.places[subject];
-   target=p?[p.x,p.y,p.z-(subject===6?3.9:.31)]:floor!=null?[0,0,1.59]:map?[0,2,1.2]:null;
-   dx=dy=0;zoom=1;dirty=true;touch.clear();gesture=null;
-   if(!quiet())land.animate?.([{opacity:.83},{opacity:1}],{duration:180})
-  }
-  if(signature!==id){
-   signature=id;
-   if(floor!=null)scene={raw:Quay.room(floor,state)};
-   else if(cache?.id===id)scene=cache;
-   else{scene=Quay.street(state,map);Quay.grade(scene.raw,e);scene.boxes=batches(scene.raw);scene.id=id;cache=scene}
-   dirty=true
-  }
-  if(dirty)draw(performance.now()/1000,true);else position();
-  if(snapshot){
-   sunset=snapshot;land.after(snapshot);
-   const fade=snapshot.animate([{opacity:1},{opacity:0}],{duration:4200,easing:'ease-in-out',fill:'forwards'});
-   fade.onfinish=()=>{if(snapshot===sunset)clearSunset()}
-  }
+  state=next;scene=Quay.street(state);
+  Quay.grade(scene.raw,state.e);scene.boxes=batches(scene.raw);
+  if(!quiet())land.animate?.([{opacity:.83},{opacity:1}],{duration:180});
+  dirty=true;draw(performance.now()/1000,true)
  }
- function adjust(z,x,y){
-  if(!state||state.map||state.subject!=null)return;
-  zoom=clamp(z,state.floor!=null?1:.75,3);
-  if(state.floor!=null){
-   const edge=(zoom-1)*.5;
-   dx=clamp(x,-edge,edge);dy=clamp(y,-edge,edge)
-  }else{
-   // Pan in projected world units. Keep a photographed landmark or the
-   // centre of the street within easy reach, including after a map jump.
-   const a=view.yaw,b=view.pitch,k=unit*zoom,origin=target||[0,1,1.42];
-   let best=Infinity;
-   for(const p of [...WalkClock.places,{x:0,y:1,z:1.42}]){
-    const u=origin[0]-p.x,v=origin[1]-p.y;
-    const sx=(u*cos(a)-v*sin(a))*k,sy=((u*sin(a)+v*cos(a))*sin(b)-(origin[2]-p.z)*cos(b))*k;
-    const ex=x*width-sx,ey=y*height-sy,d=Math.hypot(ex,ey);
-    if(d>=best)continue;
-    best=d;
-    const r=min(1,max(min(width,height)*.29,6*k)/(d||1));
-    dx=(sx+r*ex)/width;dy=(sy+r*ey)/height
-   }
-  }
-  dirty=true
- }
- function step(a){
-  if(!a){target=state.floor!=null?[0,0,1.59]:null;adjust(1,0,0);return}
-  const r=clamp(zoom+a,.75,3)/zoom;adjust(zoom*r,dx*r,dy*r)
- }
- function jump(x,y,z,k){
-  target=[x,y,z];zoom=k;dx=dy=0;dirty=true;draw(performance.now()/1000,true)
- }
- function motion(){
-  const [a,b=a]=touch.values();
-  return {x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,d:max(8,Math.hypot(a.x-b.x,a.y-b.y)),zoom,dx,dy}
- }
- land.addEventListener('pointerdown',ev=>{
-  if(!state||state.subject!=null||ev.button!==0||touch.size>=2)return;
-  block=touch.size>0;touch.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});gesture=motion();
-  try{land.setPointerCapture(ev.pointerId)}catch{}
- });
- land.addEventListener('pointermove',ev=>{
-  if(!touch.has(ev.pointerId)||!gesture||!view)return;
-  touch.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
-  const {x,y,d}=motion(),g=gesture;
-  if(!block&&Math.hypot(x-g.x,y-g.y)<6)return;
-  block=true;const r=clamp(g.zoom*d/g.d,state.floor!=null?1:.75,3)/g.zoom;
-  // Reproject the original contact point at the new scale. view.dx/dy
-  // already contain the last frame's displacement and must not feed back.
-  adjust(g.zoom*r,g.dx*r+(x-g.x+(g.x-width/2)*(1-r))/width,
-   g.dy*r+(y-g.y+(g.y-centerY)*(1-r))/height)
- });
- for(const type of ['pointerup','pointercancel','lostpointercapture'])land.addEventListener(type,ev=>{
-  if(!touch.delete(ev.pointerId))return;gesture=touch.size?motion():null
- });
- land.addEventListener('wheel',ev=>{
-  ev.preventDefault();if(!view||state.map||state.subject!=null)return;
-  const r=clamp(zoom*Math.exp(-clamp(ev.deltaY,-180,180)*.0018),state.floor!=null?1:.75,3)/zoom;
-  adjust(zoom*r,dx*r+(ev.clientX-width/2)*(1-r)/width,dy*r+(ev.clientY-centerY)*(1-r)/height)
- },{passive:false});
- land.addEventListener('click',ev=>{
-  if(block||!view||!state||state.subject!=null||state.floor!=null)return;
-  const within=(x,y,z,r)=>{const [u,v]=at(x,y,z);return Math.hypot(u-ev.clientX,v-ev.clientY)<max(25,r*view.scale)};
-  if(state.map)return press('street');
-  for(const p of WalkClock.places)if(p.when(state.e)&&within(p.x,p.y,p.z,1.48))return press('photo',p.id);
-  if(within(0,-5,3.71,3.76))return press('home');
-  const closest=WalkClock.places.find(p=>within(p.x,p.y,p.z,2.53));
-  if(closest)press('info',closest.id)
- });
  window.addEventListener('resize',()=>{if(!root.hidden)layout()});
  function photo(){
   const card=document.createElement('canvas');card.width=492;card.height=324;
@@ -263,5 +139,5 @@ function walkView(root,{press,quiet}){
   }
   return card.toDataURL('image/webp',.79)
  }
- return {sync,draw,jump,step,photo,release(){clearSunset();state=null;signature='';cache=scene=raster=null;mask={};touch.clear();gesture=null;dirty=true}}
+ return {sync,draw,photo,release(){state=scene=raster=null;mask={};dirty=true}}
 }

@@ -1,0 +1,513 @@
+{
+ "business": {
+  "v": 2,
+  "book": [
+   {
+    "started": true,
+    "wishes": 1,
+    "best": 0,
+    "recommended": false,
+    "summer": false,
+    "relations": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "wins": 0,
+    "net": 0,
+    "builds": 0
+   },
+   {
+    "started": true,
+    "wishes": 0,
+    "best": 3,
+    "recommended": false,
+    "summer": false,
+    "relations": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "wins": 0,
+    "net": 0,
+    "builds": 0
+   },
+   {
+    "started": true,
+    "wishes": 0,
+    "best": 0,
+    "recommended": false,
+    "summer": false,
+    "relations": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "wins": 0,
+    "net": 0,
+    "builds": 0
+   },
+   {
+    "started": true,
+    "wishes": 0,
+    "best": 0,
+    "recommended": false,
+    "summer": false,
+    "relations": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "wins": 0,
+    "net": 0,
+    "builds": 0
+   },
+   {
+    "started": true,
+    "wishes": 0,
+    "best": 0,
+    "recommended": false,
+    "summer": false,
+    "relations": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "wins": 0,
+    "net": 0,
+    "builds": 0
+   }
+  ],
+  "areas": [
+   {
+    "route": -1,
+    "fit": {
+     "0": [
+      2,
+      2,
+      4,
+      2,
+      2,
+      2
+     ]
+    },
+    "leases": [
+     {
+      "t": 0,
+      "i": 0
+     }
+    ],
+    "inns": [],
+    "jobs": [],
+    "signed": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "skipped": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "referral": 0,
+    "negotiated": 0,
+    "discount": 0,
+    "studio": false,
+    "deals": [],
+    "bought": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "profit": 0,
+    "receipt": null,
+    "stock": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "project": null,
+    "built": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "serial": 0,
+    "locals": {
+     "lines": [
+      {
+       "batch": 1,
+       "last": null,
+       "active": {
+        "t": 0,
+        "kind": 1,
+        "months": 6,
+        "end": 9065,
+        "rate": 1.8,
+        "gear": -1,
+        "earned": 0
+       },
+       "ready": 9065,
+       "auto": 2
+      },
+      null,
+      null
+     ],
+     "coupon": 0,
+     "total": 0,
+     "closed": 0
+    }
+   },
+   {
+    "route": -1,
+    "fit": {
+     "0": [
+      1,
+      1,
+      2,
+      1,
+      1,
+      1
+     ]
+    },
+    "leases": [],
+    "inns": [
+     {
+      "id": 1,
+      "t": 0,
+      "theme": 2,
+      "price": 3,
+      "intro": null,
+      "plan": null,
+      "on": true,
+      "decor": false,
+      "fee": 17237,
+      "since": 9005,
+      "nights": 0,
+      "seasons": 0,
+      "history": [],
+      "memory": {}
+     }
+    ],
+    "jobs": [],
+    "signed": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "skipped": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "referral": 0,
+    "negotiated": 0,
+    "discount": 0,
+    "studio": false,
+    "deals": [],
+    "bought": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "profit": 0,
+    "receipt": null,
+    "stock": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "project": null,
+    "built": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "serial": 1,
+    "innStart": 9005,
+    "autoOrder": true
+   },
+   {
+    "route": -1,
+    "fit": {
+     "0": [
+      1,
+      2,
+      3,
+      2,
+      1,
+      2
+     ],
+     "1": [
+      2,
+      2,
+      4,
+      2,
+      2,
+      2
+     ]
+    },
+    "leases": [],
+    "inns": [],
+    "jobs": [
+     {
+      "i": 0,
+      "units": [
+       4,
+       1,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "bonus": 25,
+      "end": 9125
+     }
+    ],
+    "signed": [
+     301,
+     0,
+     0,
+     0,
+     0
+    ],
+    "skipped": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "referral": 0,
+    "negotiated": 0,
+    "discount": 0,
+    "studio": false,
+    "deals": [],
+    "bought": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "profit": 0,
+    "receipt": null,
+    "stock": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "project": null,
+    "built": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "serial": 0
+   },
+   {
+    "route": -1,
+    "fit": {},
+    "leases": [],
+    "inns": [],
+    "jobs": [],
+    "signed": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "skipped": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "referral": 0,
+    "negotiated": 0,
+    "discount": 0,
+    "studio": false,
+    "deals": [
+     {
+      "sh": true,
+      "i": 0,
+      "name": "急售房",
+      "at": 9005,
+      "price": 306432000,
+      "repair": 0,
+      "trait": 0,
+      "who": [
+       0,
+       2,
+       1
+      ],
+      "attitudes": [
+       2,
+       0,
+       1
+      ],
+      "rolls": [
+       19,
+       50,
+       82
+      ],
+      "style": 1,
+      "renovation": 51072000,
+      "rented": false,
+      "agency": false,
+      "route": -1,
+      "id": 1
+     }
+    ],
+    "bought": [
+     151,
+     0,
+     0,
+     0,
+     0
+    ],
+    "profit": 0,
+    "receipt": null,
+    "stock": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "project": null,
+    "built": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "serial": 1,
+    "marketSeed": 1098327211,
+    "starts": [
+     9005
+    ]
+   },
+   {
+    "route": -1,
+    "fit": {},
+    "leases": [],
+    "inns": [],
+    "jobs": [],
+    "signed": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "skipped": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "referral": 0,
+    "negotiated": 0,
+    "discount": 0,
+    "studio": false,
+    "deals": [],
+    "bought": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "profit": 0,
+    "receipt": null,
+    "stock": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "project": {
+     "cost": 36960000000,
+     "seconds": 60,
+     "share": 10,
+     "refund": 39513600000,
+     "unit": 3998400000,
+     "edition": 1,
+     "i": 0,
+     "mode": 1,
+     "route": -1,
+     "at": 9005,
+     "end": 9065,
+     "phase": 0,
+     "lease": 1,
+     "q": 4,
+     "term": 60,
+     "pct": 25,
+     "basis": 44800000,
+     "bonus": 44800000,
+     "tier": 0,
+     "keep": 4
+    },
+    "built": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "serial": 0
+   }
+  ],
+  "gear": -1
+ },
+ "money": 93757044130764
+}

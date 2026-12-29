@@ -22,33 +22,21 @@ function kit(ratio=1){
   '\nreturn {Mini,Avenue,Quay,WalkClock,walkView,Regions}')(doc,win,()=>'',()=>{},ratio)
 }
 const homes=n=>[n,...Array(9).fill(0)];
-test('逛街缩放固定双指中心，三倍视图反复微移不会飞出街区',()=>{
- const {walkView,WalkClock,Mini}=kit(),parts={},buffers=new Set();
- const paint=Mini.paint;
- Mini.paint=(canvas,mesh,view)=>{buffers.add(mesh.buffer);paint(canvas,mesh,view)};
+test('拍照自动对准取景点，关闭后停止绘制',()=>{
+ const {walkView,WalkClock,Mini}=kit(),parts={},views=[];
  const root=Object.assign(node(),{clientWidth:390,clientHeight:844,querySelector:s=>parts[s]??=node()});
- const v=walkView(root,{press(){},quiet:()=>true});
- const cat={dataset:{x:'-4.8,-2.52,1'},style:{}};
- parts['.w-pins'].children.push(cat);
- v.sync({...WalkClock.clean(),homes:5,total:0,level:0,e:WalkClock.sky(0),map:false,subject:null,floor:null},true);
- const events=parts['.w-land'].events,xy=()=>[parseFloat(cat.style.left),parseFloat(cat.style.top)];
- const start=xy();
- function touch(kind,id,x,y=380){
-  events['pointer'+kind]({button:0,clientX:x,clientY:y,pointerId:id});v.draw(1)
+ const v=walkView(root,()=>true),paint=Mini.paint;
+ Mini.paint=(canvas,mesh,view)=>{views.push(view);paint(canvas,mesh,view)};
+ for(const subject of [1,6]){
+  const p=WalkClock.places[subject],e=WalkClock.sky(WalkClock.next(subject,0));
+  v.sync({homes:5,total:0,level:0,e,subject});
+  const {yaw,pitch,scale,dx,dy}=views.at(-1),{sin,cos}=Math;
+  a.ok(Math.abs(dx+(p.x*cos(yaw)-p.y*sin(yaw))*scale)<.01);
+  const z=p.z-(subject===6?3.9:.31);
+  a.ok(Math.abs(dy+((p.x*sin(yaw)+p.y*cos(yaw))*sin(pitch)-z*cos(pitch))*scale+40)<.01);
+  v.release();v.draw(1,true)
  }
- touch('down',1,135);touch('down',2,235);touch('move',1,35);touch('move',2,335);
- const large=xy();
- a.ok(!cat.hidden);
- for(const i of [0,1]){
-  const center=[185,380][i];
-  a.ok(Math.abs(large[i]-center-(start[i]-center)*3)<.01)
- }
- for(let i=0;i<3;i++){
-  touch('move',1,36);touch('move',1,35);
-  a.equal(cat.hidden,false);a.deepEqual(xy(),large)
- }
- touch('up',1,35);touch('up',2,335);v.step(0);v.draw(2);
- a.deepEqual(xy(),start);a.equal(buffers.size,1);v.release()
+ a.equal(views.length,2)
 });
 test('夜景移动镜头复用静态调色、图像及两块深度内存，遮挡重建不含上一帧',()=>{
  const {Mini,Avenue,WalkClock}=kit(2);

@@ -271,79 +271,14 @@ const Quay=(()=>{
    for(let i=-2;i<3;i++)people(m,i*.84,0,.61,.79,i%2?red:jade,0,false,true)
   }
  }
- function item(m,id,x,y,z,k=1){
-  const scales=[1.8,1.05,.29,.57,.87,.75,.13,.133,.26,.91,1.55,.28];
-  m.locate(x,y,z,k*scales[id],id===7?-1.08:0);
-  switch(id){
-   case 0:bao(m);break;case 1:cat(m);break;case 2:boat(m);break;
-   case 3:parasol(m,0,0,0,1,'f03c5c');break;case 4:bicycle(m);break;case 5:easel(m);break;
-   case 6:tower(m,false,4);break;case 7:bridge(m);break;case 8:pavilion(m,false);break;
-   case 9:lion(m);break;case 10:lantern(m,0,0,.86);break;case 11:boat(m,true)
-  }
+ function item(m,id,x,y,z,k){
+  const scale=id===1?1.05:id===4?.87:.75;
+  m.locate(x,y,z,k*scale);
+  if(id===1)cat(m);else if(id===4)bicycle(m);else easel(m);
   m.locate(0,0)
  }
- function room(floor,state){
-  const m=new Mini.Mesh(),b=m.box.bind(m),lounge=floor===1,roof=floor===2;
-  b(0,0,-.52,12.66,9.65,.53,'9f5c46');b(0,0,-.22,12.79,9.81,.21,'ffd491');
-  for(let i=0;i<15;i++){
-   b(0,i*.62-4.34,0,12.28,.611,.12,roof?['d59069','e59e74'][i%2]:['efb47e','facd93','eab37e'][i%3]);
-   for(let j=0;j<3;j++)b(-5+j*4+i%3,i*.62-4.34,.122,.014,.612,0,'be8359')
-  }
-  const w=roof?.76:4.91;
-  b(-6.08,0,0,.32,9.59,w,roof?'487d78':'f1be81');b(0,-4.58,0,12.29,.32,w,roof?'57a899':lounge?'acd1b6':'fce0a4');
-  b(-6.08,0,w,.44,9.62,.17,oak);b(0,-4.58,w,12.46,.44,.17,oak);
-  if(!roof){
-   for(let i=-1;i<=1;i++){
-    const a=i*3.57;b(a,-4.38,1.78,2.89,.21,2.63,ivory);b(a,-4.24,1.91,2.63,.13,2.36,state.e.phase===3?'384d77':'82cdd9');
-    b(a,-4.13,1.93,.094,.08,2.42,ivory);b(a,-4.13,3.56,2.62,.087,.104,ivory);
-    b(a,-4.09,1.69,3.17,.56,.18,oak);
-    for(const s of [-1,1])b(a+s*1.36,-4.06,1.84,.31,.27,2.63,lounge?jade:'ed815e')
-   }
-   for(let i=0;i<2;i++){b(-5.81,1.11-i*3,1.81,.24,2.22,1.72,oak);b(-5.63,1.11-i*3,1.92,.15,1.99,1.48,i?'ffc76b':'4db2a5');b(-5.5,1.3-i*3,2.23,.14,.89,.67,ivory)}
-  }else{
-   parasol(m,3.46,1.21,.14,2.14,'ef6b46');cylinder(m,3.46,1.21,.14,.19,.88,oak);cylinder(m,3.46,1.21,1.02,1.16,.14,ivory);
-   for(let i=0;i<4;i++)cylinder(m,3.46+1.68*cos(PI*i/2),1.21+1.68*sin(PI*i/2),.14,.44,.59,jade)
-  }
-  b(-.31,1.22,.13,6.26,4.38,.04,lounge?'df6b4f':'257e75');
-  for(const a of [-1,1]){
-   b(-.31,1.22+2*a,.174,5.89,.063,.012,ivory);b(-.31+2.91*a,1.22,.174,.063,4.03,.012,ivory)
-  }
-  b(.05,-3.11,.13,10.4,1.62,.84,oak);b(.05,-3.11,.97,10.64,1.81,.16,'f6c084');
-  for(let i=0;i<4;i++){
-   const a=2.58*(i-1.5),id=4*floor+i;
-   b(a,-2.29,.22,2.41,.08,.57,'c87a4b');b(a,-2.22,.51,.35,.073,.09,gold);
-   cylinder(m,a,-3.01,1.13,.98,.095,state.marks[id]?'ffdf87':'b47a55');
-   if(state.marks[id])item(m,id,a,-3.01,1.23,1.03);
-   if(state.marks[id]===2)m.leaf(a,-2.095,1.23,.16,.28,gold)
-  }
-  if(lounge){
-   b(-3.99,.8,.28,1.99,4.6,.73,'387970');b(-4.87,.8,.8,.43,4.58,1.17,jade);
-   for(const a of [-1,1]){b(-3.91,.8+a*.94,.91,1.58,1.83,.29,'79b68b');b(-4,.8+2.12,.7,1.91,.39,.83,'54a089');b(-4.39,.8+a*1.46,1.21,.43,.78,.73,'ffbe48')}
-   b(3.44,.93,.14,3.46,4.83,.56,oak);b(3.44,.93,.7,3.41,4.78,.27,ivory);
-   b(3.44,1.59,.96,3.47,3.49,.35,'e7704e');b(3.44,.22,1.32,3.48,.19,.03,'ffb36b');
-   for(const a of [-1,1])b(3.44+a*.79,-.92,.97,1.34,.85,.31,'ffefc4');
-   if(state.total>=6)item(m,1,3.35,1.88,1.33);
-   cylinder(m,-.7,.49,.18,.33,.58,oak);cylinder(m,-.7,.49,.76,1.1,.13,ivory);
-   if(state.guest!=null){m.locate(.53,2.02,.18,1.34);people(m,0,0,0,1.18,['ed5065','237f66','367ca5'][state.guest-3],0,false,state.guest===4);m.locate(0,0)}
-  }else if(!roof){
-   b(-1.91,.64,.17,5.95,1.44,1.21,'a95532');b(-1.91,.64,1.38,6.14,1.64,.21,'ffdb91');
-   for(let i=0;i<15;i++)b(-4.65+i*.389,1.38,.21,.31,.08,1.12,'d37a45');
-   b(-.33,.43,1.59,1.38,.81,.23,'375264');b(-.33,.41,1.82,1.12,.52,.69,jade);b(-.33,.69,1.93,.84,.05,.37,'cce9b2');
-   if(state.total>=3){
-    b(-3.37,.56,1.59,1.29,1.11,.46,oak);cylinder(m,-3.37,.56,2.05,.46,.09,ink);
-    beam(m,-3.85,.43,2.04,-3.83,.43,2.79,.07,gold);cylinder(m,-3.83,.43,2.63,.08,.96,'ffb43c',9,.74)
-   }
-   cylinder(m,3.71,1.42,.18,.22,.93,oak);cylinder(m,3.71,1.42,1.11,1.34,.17,'ffdf9a');
-   for(const a of [-1,1])cylinder(m,3.71,1.42+a*1.71,.16,.48,.68,'ce6941');
-   item(m,0,3.71,1.42,1.27,.83)
-  }
-  flowers(m,-4.17,3.89,.14,6);flowers(m,4.13,3.89,.14,5);
-  if(!roof)for(const s of [-1,1])lantern(m,s*5.63,-3.21,4.16,1.61);
-  else{tree(m,-4.31,.37,.14,1.08,true,true);for(let i=0;i<10;i++)lantern(m,-5.35+i*1.18,-4.37,2.41+.55*cos(i*.69),.9)}
-  return m.seal()
- }
  // Cache static geometry; avoid recomputing a depth mask for each moving character.
- function street(state,far){
+ function street(state){
   const m=new Mini.Mesh(),b=m.box.bind(m),e=state.e,night=e.phase===3,lamps=[];
   const shadow=e.rain?'cbad89':night?'ab906d':'e8b476';
   const drift=e.phase===2?1.65:.78;
@@ -402,7 +337,7 @@ const Quay=(()=>{
   }
   for(const i of [-4,-3,-2,-1,1,2,3,4]){
    const x=i*5.95+(i<0?-1:1)*2.79;
-   tree(m,x,-2.73,.13,.68,!far,i===-1||i===2)
+   tree(m,x,-2.73,.13,.68,true,i===-1||i===2)
   }
   for(const i of [-2,-1,1,2]){
    b(i*5.95-1.93,-2.79,4.96,.088,1.13,.086,oak);
@@ -432,7 +367,7 @@ const Quay=(()=>{
   }
   for(const x of [-24,-18,-2.45,16,21,25]){
    const k=x===-2.45?1.37:1.18;
-   shade(x,5.6,2.04*k,1.58*k,1.85);cylinder(m,x,5.6,.17,1.5,.26,'c27c50');cylinder(m,x,5.6,.43,1.45,.14,'96bc66');tree(m,x,5.6,.55,k,!far,x===16||x===-18)
+   shade(x,5.6,2.04*k,1.58*k,1.85);cylinder(m,x,5.6,.17,1.5,.26,'c27c50');cylinder(m,x,5.6,.43,1.45,.14,'96bc66');tree(m,x,5.6,.55,k,true,x===16||x===-18)
   }
   for(const x of [-14,-10.7,-1.69,4.1,10.45,14.04,22]){
    b(x+drift*.54,7.03,.159,2.55,.95,.001,shadow);
@@ -629,5 +564,5 @@ const Quay=(()=>{
    m.pose(4.3,5.49,.19,.91,.5+.27*sin(t*1.35));cat(m)
   }
  }
- return {street,room,moving,item,grade,neighbors}
+ return {street,moving,grade,neighbors}
 })();

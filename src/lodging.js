@@ -1,27 +1,18 @@
-// All prices, including the practice room, use this same room-night ledger.
-// Rooms in Rent Street earn a net amount per second. The monthly fixed-cost
-// proxy is included in the quote only, never charged again to the wallet.
-function createLodging({estate,entry,available,spare,specs,rental,pay,integer,index,themes,prices,reuse}){
+// Preserve booked rates, scheduled changes, reviews and automatic reservations
+// for rooms already present in a player's save.
+function createLodging({estate,entry,specs,rental,integer,index,themes}){
  const {floor,min,max,ceil}=Math, EPS=1e-7;
- const seasons=['淡季','平季','旺季'],cycle=[1,2,1,0],demand=[[23,17,10],[25,21,15],[28,24,21]];
- const offers=[
-  ['川西亲友团',0,3],['许禾的驻留计划',1,2],['熊猫亲子游',0,3],
-  ['夜市收摊团',0,3],['私享度假周',2,3],['阿川的录音周',2,3]
- ];
+ const cycle=[1,2,1,0],demand=[[23,17,10],[25,21,15],[28,24,21]];
+ const offers=[[0,3],[1,2],[0,3],[0,3],[2,3],[2,3]];
  const clock=(s,c,time=s.time)=>{
   const start=estate(s,c)?.innStart??time;
   const m=max(0,floor((time-start+EPS)/10)),period=floor(m/2);
   return {m,period,season:cycle[period%4],next:start+(period+1)*20,monthEnd:start+(m+1)*10}
  };
  function requirements(s,c,i){
-  const [,x,y,,u=70,v=70]=themes[i],cut=c===1&&estate(s,c)?.route===1?5:0;
+  const [x,y,u=70,v=70]=themes[i],cut=c===1&&estate(s,c)?.route===1?5:0;
   return [[x,u-cut],[y,v-cut]]
  }
- // A paid fit during a stay changes the next month, never the sold nights.
- function hold(s,c,t){
-  for(const a of estate(s,c).inns)if(a.on&&a.t===t)a.held??=rating(s,c,a)
- }
- const count=a=>floor(a.nights+(a.partial||0)+EPS);
  function rating(s,c,a){
   if(a.held)return a.held;
   const attrs=specs(s,c,a.t);
@@ -37,7 +28,7 @@ function createLodging({estate,entry,available,spare,specs,rental,pay,integer,in
   let cached=tariffs.get(id);if(cached)return cached;
   const offer=offers[order];
   const rows=demand[season].map((n,i)=>{
-   const nights=min(30,n+stars-3+Number(market&&season===2)+(offer?.[1]===i?offer[2]:0));
+   const nights=min(30,n+stars-3+Number(market&&season===2)+(offer?.[0]===i?offer[1]:0));
    // At 20 standard-price nights the owner keeps exactly the long-term rent.
    const sold=nights*[.8,1,1.25][i];
    return {nights,gross:sold/6,factor:max(0,(sold-12.5)/7.5),loss:sold<12.5}
@@ -45,75 +36,16 @@ function createLodging({estate,entry,available,spare,specs,rental,pay,integer,in
   const best=rows.reduce((b,x,i)=>x.factor>rows[b].factor?i:b,0);
   cached={rows,best};tariffs.set(id,cached);return cached
  }
- function quote(base,stars,season,market=false,order=-1){
-  const {rows,best}=table(stars,season,market,order),fixed=base*5/3;
-  const options=rows.map(({nights,factor,loss},i)=>{
-   const nightly=(base+fixed)/16*[.8,1,1.25][i],gross=nightly*nights;
-   return {nightly,nights,gross,fee:gross*.2,fixed,net:factor*base,loss}
-  });
-  return {options,best}
- }
  const market=(d,c)=>c===1&&d.route===0;
  const orderFor=(d,a,period)=>d.offer?.period===period&&d.offer.id===a.id&&a.id!=null?d.offer.theme:-1;
  const pick=(a,season,t,order)=>{
-  if(order>=0)return offers[order][1];
+  if(order>=0)return offers[order][0];
   const k=a.intro??a.plan?.[season]??a.price;
   return k===3||t.rows[k].loss?t.best:k
  };
- function info(s,c,a,phase,order){
-  const d=estate(s,c),now=clock(s,c);
-  order??=phase==null?orderFor(d,a,now.period):-1;
-  phase??=now.season;
-  const stars=rating(s,c,a),rate=rental(s,c,a.t),bonus=market(d,c);
-  const sheet=table(stars,phase,bonus,order),i=pick(a,phase,sheet,order);
-  const {options,best}=quote(rate*10,stars,phase,bonus,order),o=options[i];
-  return {...o,stars,season:phase,options,best,pick:i,rate,profit:o.net/10,name:themes[a.theme][0],order}
- }
- function forecast(s,c,a,start,base,fee){
-  const now=clock(s,c),rate=rental(s,c,a.t),stars=rating(s,c,a),d=estate(s,c);
-  const future={...a,intro:null};
-  const amounts=seasons.map((_,i)=>{
-   const t=table(stars,i,market(d,c));
-   return t.rows[pick(future,i,t,-1)].factor*rate*10
-  });
-  const avg=cycle.reduce((n,i)=>n+amounts[i],0)/4-base;
-  const gap=period=>amounts[cycle[period%4]]-base;
-  const first=start===now.period?(now.next-s.time)/10:2;
-  const opening=a.intro==null?gap(start):info(s,c,a,cycle[start%4]).net-base;
-  const delta=opening*first+gap(start+1)*2;
-  let months=0;
-  if(avg>EPS&&fee){
-   // Every complete cycle has the same four segments. For each positive
-   // segment solve for its first break-even cycle, then take the earliest.
-   let total=opening*first;
-   months=total>=fee-EPS?fee/opening:Infinity;
-   for(let i=1;i<=4;i++){
-    const gain=gap(start+i);
-    if(gain>EPS){
-     const cycles=max(0,ceil((fee-total-2*gain-EPS)/(avg*8)));
-     const part=max(0,(fee-total-cycles*avg*8)/gain);
-     months=min(months,first+2*(i-1)+8*cycles+part)
-    }
-    total+=2*gain
-   }
-  }
-  const six=delta+2*gap(start+2)+(2-first)*gap(start+3)-fee;
-  return {avg,delta,six,months:ceil(months-EPS)}
- }
  const cost=(s,c,t)=>ceil(20*rental(s,c,t));
- const validPlan=p=>Array.isArray(p)&&p.length===3&&p.every(i=>index(i,prices));
- const seat=(s,c,t)=>available(s,c,1)&&integer(t,14)&&spare(s,c,t)>0;
+ const validPlan=p=>Array.isArray(p)&&p.length===3&&p.every(i=>integer(i,3));
  const clean=()=>({nights:0,seasons:0});
- function open(s,c,t,theme,price=3,plan=null,intro=null){
-  if(!seat(s,c,t)||!index(theme,themes)||!index(price,prices)||plan!==null&&!validPlan(plan)||
-    intro!=null&&(!plan||!index(intro,prices))||theme===4&&c===1&&!entry(s,1).best)return false;
-  const fee=cost(s,c,t),d=estate(s,c);
-  if(!pay(s,fee))return false;
-  reuse(s,c,t);d.innStart??=s.time;
-  d.inns.push({id:++d.serial,t,theme,price,intro,plan:plan?.slice()||null,on:true,decor:false,fee,
-   since:s.time,...clean(),history:[],memory:{}});
-  milestones(s,c);return true
- }
  function milestones(s,c){
   if(c!==1||!entry(s,c).started)return;
   const r=entry(s,c);
@@ -123,48 +55,15 @@ function createLodging({estate,entry,available,spare,specs,rental,pay,integer,in
   if(r.best===5)r.summer=true
  }
  const nextPlan=a=>(a.pending||a).plan||Array(3).fill((a.pending||a).price);
- function manage(s,c,id,op,value){
-  const d=estate(s,c),a=d?.inns.find(x=>x.id===id);
-  if(!a||!available(s,c,1))return false;
-  const now=clock(s,c),locked=d.offer?.id===id&&d.offer.period>now.period;
-  if(op==='toggle'){
-   if(a.on){
-    if(locked)d.offer=null;
-    a.closing=!a.closing
-   }else{
-    if(!seat(s,c,a.t))return false;
-    reuse(s,c,a.t);a.on=true;a.since=s.time;milestones(s,c)
-   }
-  }else if(!a.on||a.closing)return false;
-  else if(op==='decor'){
-   if(a.decor||a.paid||rating(s,c,a)!==3||count(a)<40||!pay(s,a.fee))return false;
-   a.paid=true
-  }else if(op==='theme'&&index(value,themes)&&!locked){
-   a.change=value===a.theme?null:value
-  }else if(locked)return false;
-  else if(op==='price'&&index(value,prices))a.pending={price:value,plan:null};
-  else if(op==='plan'&&validPlan(value))a.pending={price:3,plan:value.slice()};
-  else return false;
-  return true
+ function net(s,a,season,order=-1){
+  const rates=table(rating(s,1,a),season,market(estate(s,1),1),order);
+  return rates.rows[pick(a,season,rates,order)].factor*(rental(s,1,a.t)*10)
  }
- function bulk(s,c,plan,apply=false){
-  const d=estate(s,c);
-  if(!d||!validPlan(plan))return 0;
-  let n=0;
-  for(const a of d.inns)if(a.on&&!a.closing&&a.id!==d.offer?.id){
-   n++;if(apply)a.pending={price:3,plan:plan.slice()}
-  }
-  return n
- }
- function bid(s,c,id,apply=false,room){
-  const d=estate(s,c),offer=d?.offer,a=room||d?.inns.find(x=>x.id===id);
-  if(c!==1||!offer||offer.id||!a?.on||a.closing||a.change!=null||offer.theme!==a.theme||
-    offer.period!==clock(s,c).period+1||rating(s,c,a)<3)return null;
-  const phase=cycle[offer.period%4],k=offers[a.theme][1],plan=nextPlan(a);
-  const orig=info(s,c,{...a,plan,intro:null},phase),booked=info(s,c,a,phase,a.theme);
-  const gain=2*(booked.net-orig.net);
-  if(apply)offer.id=id;
-  return {gain,k,orig,booked}
+ function bid(s,a){
+  const offer=estate(s,1).offer;
+  if(!a.on||a.closing||a.change!=null||offer.theme!==a.theme||rating(s,1,a)<3)return 0;
+  const phase=cycle[offer.period%4],plan=nextPlan(a);
+  return net(s,a,phase,a.theme)-net(s,{...a,plan,intro:null},phase)
  }
  function orders(s,d,p){
   if(d.offer?.period<p)d.offer=null;
@@ -178,7 +77,7 @@ function createLodging({estate,entry,available,spare,specs,rental,pay,integer,in
    if(d.autoOrder){
     let best=0,id=0;
     for(const a of d.inns)if(a.theme===theme){
-     const q=bid(s,1,a.id,false,a);if(q&&q.gain>best){id=a.id;best=q.gain}
+     const gain=bid(s,a);if(gain>best){id=a.id;best=gain}
     }
     d.offer.id=id
    }
@@ -276,16 +175,16 @@ function createLodging({estate,entry,available,spare,specs,rental,pay,integer,in
      !integer(o.id)||o.id&&!d.inns.some(a=>a.on&&a.id===o.id&&a.theme===o.theme))return false
   }
   return d.inns.every(a=>{
-   if(!unique(a)||!integer(a.t,14)||!index(a.theme,themes)||!index(a.price,prices)||typeof a.on!=='boolean'||
+   if(!unique(a)||!integer(a.t,14)||!index(a.theme,themes)||!integer(a.price,3)||typeof a.on!=='boolean'||
     typeof a.decor!=='boolean'||!finite(a.since)||a.since>s.time||!s.offices[c])return false;
    if(s.business.v===1)return integer(a.reviews,8)&&integer(a.guests)&&integer(a.peak,6);
    return d.innStart!==undefined&&reputation(a)&&(a.partial===undefined||finite(a.partial))&&finite(a.fee)&&a.fee>0&&a.memory&&typeof a.memory==='object'&&!Array.isArray(a.memory)&&
     Object.entries(a.memory).every(([k,x])=>index(+k,themes)&&reputation(x))&&
     (!a.log||a.on&&ledger(a.log)&&a.log.period===clock(s,c).period)&&Array.isArray(a.history)&&a.history.length<=4&&a.history.every(ledger)&&
     (a.held==null||a.held>0&&integer(a.held,5))&&(a.change==null||index(a.change,themes))&&[a.closing,a.paid].every(x=>x===undefined||typeof x==='boolean')&&
-    (a.intro==null||a.plan&&index(a.intro,prices))&&(a.plan==null||validPlan(a.plan))&&(!a.pending||index(a.pending.price,prices)&&(a.pending.plan==null||validPlan(a.pending.plan)))
+    (a.intro==null||a.plan&&integer(a.intro,3))&&(a.plan==null||validPlan(a.plan))&&(!a.pending||integer(a.pending.price,3)&&(a.pending.plan==null||validPlan(a.pending.plan)))
   })
  }
- return {count,hold,forecast,clock,cycle,seasons,offers,requirements,rating,info,quote,open,cost,manage,milestones,terms,advance,valid,migrate,bid,bulk,nextPlan}
+ return {clock,rating,milestones,terms,advance,valid,migrate}
 }
 if(typeof module!=='undefined')module.exports=createLodging;

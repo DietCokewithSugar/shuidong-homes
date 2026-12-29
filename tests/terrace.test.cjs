@@ -1,5 +1,5 @@
 const test=require("node:test"),assert=require("node:assert/strict");
-const E=require('../src/empire.js'),G=require('../src/rental-goals.js'),B=E.business,V=require('../src/vault.js');
+const E=require('../src/empire.js'),G=require('../src/rental-goals.js'),V=require('../src/vault.js');
 function fresh(){
  const s=E.start(51,0);
  E.buy(s,0,0,4);E.advance(s,18);E.buy(s,0,0);E.advance(s,14);E.improve(s,0,0);
@@ -52,8 +52,7 @@ test('自动化升级不能侵占攒钱金额，手动买其它房不能误取�
  assert.equal(s.offices[0].h[0].lv,1);assert.equal(E.floorCash(s),425)
 });
 test('每次翻新只允许一次精装，报价与实际增租相符，可继承到后续同类新购',()=>{
- for(const side of [false,true]){
-  const s=fresh(),h=s.offices[0].h[0];if(side){B.start(s,0);B.lease(s,0,0,0)}
+ const s=fresh(),h=s.offices[0].h[0];
   const old=JSON.stringify(s),q=E.finishOffer(s,0,0);assert.equal(q.cost,40);assert.equal(JSON.stringify(s),old);
   s.money=39;assert.ok(!E.finish(s,0,0));s.money=40;
   const r=E.rate(s);assert.ok(E.finish(s,0,0));assert.ok(Math.abs(E.rate(s)-r-q.gain)<1e-8);assert.equal(s.money,0);
@@ -61,15 +60,10 @@ test('每次翻新只允许一次精装，报价与实际增租相符，可继�
   h.finish=9;assert.ok(!E.valid(s));h.finish=1;
   s.money=1e5;E.buy(s,0,0,7);assert.ok(E.improve(s,0,0));assert.ok(E.finish(s,0,0));assert.equal(h.finish,2);
   const clone=JSON.parse(JSON.stringify(s));assert.ok(E.valid(clone));assert.equal(E.rate(clone),E.rate(s))
- }
 });
-test('资产展示包括生效珍藏与交付库存，保留普通购房门槛',()=>{
+test('传承房契计入资产但不计入普通购房门槛',()=>{
  const s=E.start(51,0);E.buy(s,0,0,3);for(let i=0;i<5;i++){E.advance(s,300);E.buy(s,0,0)}E.advance(s,1e8);
  const a=E.rebirth(s,[0,0,0,0,1]);assert.equal(E.owned(a),0);assert.equal(E.portfolio(a).kept,1);assert.equal(E.portfolio(a).total,1);
- s.money=s.earned=1e14;for(let i=1;i<=4;i++){s.time+=1801;s.offices[i-1].earned=1e14;assert.ok(E.open(s,i))}
- B.start(s,4);assert.ok(B.develop(s,4,0,0));E.advance(s,60);assert.ok(B.deliver(s,4,0));
- assert.equal(E.portfolio(s,4).total,21);assert.equal(E.portfolio(s).developed,20);assert.equal(E.count(s,4),1);
- assert.ok(B.sellStock(s,4,0,2));assert.equal(E.portfolio(s,4).total,19)
 });
 
 test('旧浏览器存储已满仍能读取原有三套，未取得写入权时不改档',()=>{

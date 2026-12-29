@@ -6,7 +6,7 @@ const routes={
  rare:[1,1,1,1,4,4,4,4,0,0,0,0,2,2,2,2,3,3,3,3],
  mix:[0,3,1,0,0,0,1,3,3,3,1,1,2,2,2,2,4,4,4,4]
 };
-function play(s,delay=4,optional,complete=E.award){
+function play(s,delay=4,complete=E.award){
  const events=[],mark={},types=[],branches=[],target=E.goal(s);
  let last=0,longest=0;
  while(!complete(s)){
@@ -23,8 +23,7 @@ function play(s,delay=4,optional,complete=E.award){
   const offer=(cost,gain,doIt,tag)=>{
    if(cost<=cash&&(!best||gain/cost>best.score))best={score:gain/cost,doIt,tag}
   };
-  if(optional?.(s))done="local";
-  else if(E.opening(s)?.ready&&s.money<E.fees[city+1]&&E.rate(s)>0){
+  if(E.opening(s)?.ready&&s.money<E.fees[city+1]&&E.rate(s)>0){
    done=''
   }else if(E.open(s,city+1)){
    s.city=city+1;branches[s.city]=[s.time];done='city';
@@ -60,11 +59,11 @@ function play(s,delay=4,optional,complete=E.award){
  assert.ok(E.valid(s));
  return {t:s.time,mark,types,branches,actions:events.length,longest,n:E.owned(s),auto:s.automatic,cities:s.offices.length,rate:Math.floor(E.rate(s))}
 }
-function sequence(seed,route,rounds,delay,optional){
+function sequence(seed,route,rounds,delay){
  let s=E.start(seed,0);const runs=[];
  for(let i=0;i<rounds&&s.points<20;i++){
   s.auto=s.auto.map((_,n)=>s.skills[3]>n);
-  runs.push(play(s,delay,optional));
+  runs.push(play(s,delay));
   const skills=[0,0,0,0,0];
   for(const j of routes[route].slice(0,s.points+E.award(s)))skills[j]++;
   s=E.rebirth(s,skills);assert.ok(E.valid(s))
@@ -108,7 +107,7 @@ if(require.main===module){
  if(!process.argv[5]){
   const through=Array.from({length:n},(_,i)=>{
    const s=E.start((95133+i*240601)>>>0,0);
-   play(s,d,undefined,s=>s.offices.length===E.cities.length);
+   play(s,d,s=>s.offices.length===E.cities.length);
    return s.offices.map(o=>o.opened)
   });
   console.log('through six cities',E.cities.map((_,c)=>pct(through.map(row=>row[c]))));

@@ -1,15 +1,11 @@
-/* The promenade is a playable map in the same game. Keep original menus underneath. */
+/* Fixed viewfinder over the property screen. */
 #walkIn{position:absolute;z-index:4;bottom:86px;left:var(--side);padding:0 11px;background:#fff9e8;border:var(--line);box-shadow:var(--shade);border-radius:18px}
 @media(min-width:830px),(min-width:600px) and (orientation:landscape){#walkIn{bottom:var(--base);left:calc(var(--side) + 155px)}}
 @media(max-width:619px) and (orientation:landscape){#play:has(.folded) #walkIn{bottom:88px}}
-#riverwalk{--w-green:#155a50;--w-paper:#fff9e8;--w-shadow:0 3px 0 #433327,0 7px 14px #51331b34;--w-pad:clamp(12px,2.5vw,32px);position:fixed;inset:0;z-index:7;overflow:hidden;background:#acd69c;isolation:isolate;user-select:none;color:#382c22;-webkit-user-select:none}
+#riverwalk{--w-pad:clamp(12px,2.5vw,32px);position:fixed;inset:0;z-index:7;overflow:hidden;background:#acd69c;isolation:isolate;user-select:none;color:#382c22;-webkit-user-select:none}
 .walking #wallet{visibility:hidden}.walking #play:has(~#veil:not([hidden]))+#wallet{visibility:visible}
-#riverwalk.in-room{background:radial-gradient(ellipse at 50% 53%,#ffedb2 1%,#f0d499 32%,#acd6b8 74%,#89c7b6)}
-#riverwalk.in-room:before{position:absolute;inset:0;content:'';background:radial-gradient(#fff9dd75 1.2px,transparent 1.6px) 0 0/19px 19px}
-.w-land,.w-sky,.w-motion,.w-pins,.w-flash{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
-.w-land{touch-action:none;pointer-events:auto;cursor:grab}.w-land:active{cursor:grabbing}
+.w-land,.w-sky,.w-motion{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
 .w-sky{background:linear-gradient(180deg,#29494920,transparent 17%,transparent 79%,#26322e25)}
-#riverwalk .w-land{pointer-events:none}
 .snapHead,.snapDock{position:absolute;left:var(--w-pad);right:var(--w-pad);display:flex;align-items:center;justify-content:space-between;gap:9px}
 .snapHead{top:calc(env(safe-area-inset-top) + 14px)}
 .snapHead b,.snapDock{background:#fffae8f5;border:1px solid #80572d;border-radius:19px;padding:10px 16px;box-shadow:var(--shade)}

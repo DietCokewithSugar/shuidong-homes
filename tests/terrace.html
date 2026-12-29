@@ -68,10 +68,10 @@ async function suite(){
   act('house:1').click();add('查看老破小');act('pin:1').click();add('攒钱');
   w().terraceTime(60);find('mission').click();act('buy:1:1').click();add('购买成功');
   if(find('mission').dataset.kind==='saving')issues.push('pin not cleared');
-  w().terraceSetup('contract');act('ledger').click();w().terraceTime(30.1);
+  w().terraceSetup('ledger');act('ledger').click();w().terraceTime(30.1);
   const line=find('dialog').querySelector('[data-line] b').textContent;
-  if(find('liveRate').textContent!==line||!line.includes('4.01'))issues.push('ledger '+line);
-  add('合同');w().terraceSetup('legacy');add('传承');
+  if(find('liveRate').textContent!==line||!line.includes(w().walkSnapshot().rate.toFixed(2)))issues.push('ledger '+line);
+  add('账本');w().terraceSetup('legacy');add('传承');
   if(!find('head').textContent.includes('1 套'))issues.push('retained');
   w().scenario('skyline');add('后期');log('已验 '+x+' / '+n);
  }
@@ -87,8 +87,8 @@ async function run(){
   const test=params.get('case')||'new';w().terraceSetup(test);
   button('检查界面',inspect);button('运行验收',suite);button('检查旧金印',checkOldAlbum);
   for(const t of [15,30.1,60])button('推进 '+t+' 秒',()=>{w().terraceTime(t);inspect()});
-  for(const k of ['new','active','contract','legacy','plan','interior'])button(k,()=>{w().terraceSetup(k);inspect()});
-  for(const key of ['skyline','tour','shanghai'])button(key,()=>{w().scenario(key);inspect()});
+  for(const k of ['new','active','ledger','legacy','plan','interior'])button(k,()=>{w().terraceSetup(k);inspect()});
+  for(const key of ['skyline','tour'])button(key,()=>{w().scenario(key);inspect()});
   inspect()
  }
  log('准备好')

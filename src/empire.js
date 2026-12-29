@@ -74,7 +74,7 @@ const Empire=(()=>{
   if(!album[id]||album[id].power<k.power)album[id]=k
  }
  function migrate(s){
-  if(s.business?.v===1)B.lodge.migrate(s);
+  if(s.business?.v===1)B.migrate(s);
   if(s.version===17)return s;
   const pages=[];
   for(const card of s.album)remember(pages,card);
@@ -215,10 +215,9 @@ const Empire=(()=>{
   const high=x>=12||s.runs>0,mid=x>=4||s.runs>0;
   const a=[0,1800,mid?(l?1300:760):0,high?(l?350:190):0,high?(l?70:35):0];a[0]=10000-sum(a);return a
  }
- function draw(s,t,minimum){
+ function draw(s,t){
   let u=random(s)*10000,prob=odds(s);
   let q=prob.findIndex(a=>(u-=a)<0);if(q<0)q=0;
-  q=Math.max(q,minimum);
   if(s.dry+1>=(s.skills[1]>=3?18:30))q=Math.max(q,2);
   if(s.myth+1>=220)q=4;
   s.dry=q>=2?0:s.dry+1;s.myth=q===4?0:s.myth+1;
@@ -229,8 +228,8 @@ const Empire=(()=>{
   }
   return {q,t,power:Math.round(power*mult[q])/100,traits}
  }
- function give(s,c,t,minimum=0){
-  const o=s.offices[c],a=draw(s,t,minimum),h=o.h[t]??={n:0,units:0,lv:0,top:null,grades:zeros(5)};
+ function give(s,c,t){
+  const o=s.offices[c],a=draw(s,t),h=o.h[t]??={n:0,units:0,lv:0,top:null,grades:zeros(5)};
   const value=a.power*bonus(s,a.q);
   if(!c&&!count(s,0)){o.opened=s.time;delete o.absent}
   h.n++;h.units+=value;h.grades[a.q]++;
@@ -387,7 +386,7 @@ const Empire=(()=>{
   const before=s.money,auto=s.automatic;
   const report=away>=60&&s.business?s.gift?.inns||{}:null;
   const oldExtra=report&&B.estate(s,4)?.blocks?.extra;
-  const oldLocal=report&&B.local.data(s)?.total;
+  const oldLocal=report&&B.localData(s)?.total;
   // Loading, resuming, losing focus or a suspended timer are rent-only.
   s.stamp=now;advance(s,seconds,report,foreground&&away<=5);
   const change=s.money-before,gross=Math.max(0,change);
@@ -395,7 +394,7 @@ const Empire=(()=>{
    const e=s.gift??={away:0,seconds:0,amount:0,gross:0,cost:0,orders:0};
    if(report&&Object.keys(report).length)e.inns=report;
    if(report&&oldExtra!=null)e.towerGain=(e.towerGain||0)+B.estate(s,4).blocks.extra-oldExtra;
-   if(oldLocal!=null)e.localGain=(e.localGain||0)+(B.local.data(s).total-oldLocal);
+   if(oldLocal!=null)e.localGain=(e.localGain||0)+(B.localData(s).total-oldLocal);
    const held=Math.max(0,change);s.money-=held;
    e.away+=away;e.seconds+=seconds;e.amount+=held;e.gross+=gross;e.cost+=change<0?-change:0;e.orders+=s.automatic-auto;
    return e
@@ -409,7 +408,7 @@ const Empire=(()=>{
   for(const [c,d] of s.business.areas.entries()){
    for(const a of d.deals)refund+=a.renovation+(a.agency?0:a.price+a.repair);
    d.deals=[];
-   if(d.project&&d.project.end<=s.time)B.deliver(s,c,0)
+   if(d.project&&d.project.end<=s.time)B.deliver(s,c)
   }
   s.money+=refund;s.business.retired=true;
   return refund
@@ -458,7 +457,7 @@ const Empire=(()=>{
   }catch{return false}
  }
  const make=typeof createBusiness==='function'?createBusiness:require('./business.js');
- const B=make({sum,count,price,basePrice,boost,baseFactor,maxType,label,roll:random,referred:(s,c,t)=>give(s,c,t,1)});
+ const B=make({basePrice,boost,baseFactor});
  return {timeLeft,interval,retire,carriedRent,sealCount,sealQuote,redeemSeals,finishOffer,finish,pin,saving,floorCash,portfolio,business:B,catalog,label,amenities,albumId,agentNeed,period,opening,promotionCost,names,rent,unlock,prices,cities,streets,fees,starts,ranks,pay,qual,mult,tags,trees,autoLabels,sum,owned,count,maxType,progress,migrate,capacity,baseFactor,boost,rate,local,income,price,quote,step,upgrade,improve,odds,buy,hireCost,officeCost,hire,expand,promote,agentOpen,unitSpeed,workSpeed,open,assign,candidate,advance,settle,collect,goal,award,start,initial,retain,rebirth,valid}
 })();
 if(typeof module!=='undefined')module.exports=Empire;

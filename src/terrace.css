@@ -22,14 +22,12 @@ body[data-city="5"]{--pine:#136869}
 #rentIcon svg{width:24px;height:24px}
 #wallet.compact button+button i{display:none}
 #corner{top:calc(var(--top) + 70px);gap:6px}
-#location,#localBiz,#lens,#walkIn,#mapTools button,.round{
+#location,#lens,#walkIn,#mapTools button,.round{
  border:1.8px solid #60472c;box-shadow:inset 0 2px #fffffe,0 2px 0 #745234,0 4px 9px #583e2c2e;
  background:linear-gradient(#fffdf0,#fff4d5);border-radius:19px
 }
 #location{font-size:15px;padding-inline:12px;background:var(--pine);color:#fff9dc;border-color:#493c28;box-shadow:inset 0 2px #ffffff40,0 2px 0 #553c27,0 5px 10px #46332232}
 #location small{color:#fff7bc}
-#localBiz{color:#6c5034;font-size:13px}
-#localBiz small{color:#73603d}
 #walkIn{color:#6a4c30;font-size:14px}
 #mapTools button{border-radius:50%}
 #mapTools button+button{background:#ffdd79}
@@ -191,7 +189,6 @@ body[data-city="5"]{--pine:#136869}
  #mapTools button{width:44px;height:44px}
  #corner{gap:4px}
  #location{font-size:13px;padding-inline:7px}
- #localBiz{padding-inline:6px;font-size:12px}
  #goalTitle{font-size:14px}#goalValue{font-size:12px}
  #mission,#mission[data-kind]{gap:3px 5px;padding-right:7px}
  #head h2{font-size:16px;gap:4px}#head h2 small{font-size:13px;padding:2px 5px}
@@ -245,8 +242,8 @@ body[data-city="5"]{--pine:#136869}
  #wallet strong,#wallet.compact strong{font-size:17px}
  #wallet #rate,#wallet.compact #rate{font-size:16px}
  #corner{top:calc(var(--top) + 55px);gap:4px}
- #location small,#localBiz small{display:none}
- #location,#localBiz{padding-inline:8px;font-size:13px}
+ #location small{display:none}
+ #location{padding-inline:8px;font-size:13px}
  #lens,#walkIn{bottom:var(--base);right:auto;left:var(--side)}
  #walkIn{left:auto;right:8px;padding:0 8px}
  #message,#world #message,#world #walkIn:not([hidden])~#message{bottom:calc(var(--base) + 60px);left:50%;font-size:13px;padding:6px 10px}
@@ -274,8 +271,8 @@ body[data-city="5"]{--pine:#136869}
  #play{--rail:300px}#deck{padding-right:6px}
  #wallet button,#wallet button+button{padding:0 5px}
  #wallet strong,#wallet.compact strong,#wallet #rate,#wallet.compact #rate{font-size:15px}
- #location svg,#localBiz small,#corner:has(#localBiz:not([hidden])) #location svg{display:none}
- #location,#localBiz{font-size:12px}
+ #location svg{display:none}
+ #location{font-size:12px}
  #lens,#walkIn{font-size:12px}
  #lens #zoomHome{min-width:44px;font-size:12px}
  #walkIn{padding-inline:7px}

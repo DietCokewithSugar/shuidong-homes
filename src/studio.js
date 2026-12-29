@@ -551,7 +551,7 @@ window.addEventListener('pagehide',()=>$('score').pause());
 function settings(){
  panel('settings','设置',stat('背景音乐',act('music',musicOn()?'已开启':'已关闭',musicOn()?'green':'plain'))+stat('动态特效',act('quiet',s.quiet?'已关闭':'已开启',s.quiet?'plain':'green'))+stat('音效',act('sound',s.sound?'已开启':'已关闭',s.sound?'green':'plain'))+
 
-  '<small>收租街 · v0.29　·　'+(saveOK?'本机自动存档':'存档不可用')+'</small>',
+  '<small>收租街 · v0.29.1　·　'+(saveOK?'本机自动存档':'存档不可用')+'</small>',
   act('close','继续经营','green'))
 }
 function settleOnLoad(){

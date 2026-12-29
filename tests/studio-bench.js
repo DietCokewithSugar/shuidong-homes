@@ -14,18 +14,6 @@ function scenarioState(scenario){
   run.money=8000;E.buy(run,0,0,10);E.advance(run,16);
   E.buy(run,0,1,1);run.money=260;return run
  }
- if(scenario==='manhattan'){
-  E.buy(a,0,0,3);a.money=a.earned=1e13;
-  for(let c=1;c<=4;c++){a.time=c*E.interval;a.offices[c-1].earned=1e13;E.open(a,c)}
-  a.city=4;a.money=6e10;return a
- }
- if(scenario==='shanghai'){
-  E.buy(a,0,0,3);a.money=a.earned=1e10;
-  for(let c=1;c<=3;c++){
-   a.time=c*2900;a.offices[c-1].earned=1e10;E.open(a,c)
-  }
-  a.city=3;a.money=5e8;return a
- }
  a.earned=scenario==='agents'?21000:scenario==='away'?250000:scenario==='villa'?1.2e8:1.1e9;
  a.money=a.earned*.61;
  for(let t=0;t<=E.maxType(a);t++)E.buy(a,0,t,t<2?13:t<4?6:1);
@@ -53,30 +41,18 @@ function scenarioState(scenario){
    for(let c=1;c<6;c++){a.offices[c].earned=0;E.buy(a,c,0,4)}
   }
  }
- if(scenario==='five'){
-  a.earned=1e15;a.money=1e14;
-  for(let c=1;c<5;c++){
-   a.time+=E.interval;a.offices[c-1].earned=1e15;E.open(a,c);
-   a.offices[c].earned=1e13;
-   for(let t=0;t<3;t++)E.buy(a,c,t,t===0?5:2)
-  }
-  a.city=1;a.offices[0].on=false
- }
  if(scenario==='away'){a.stamp-=360000;E.settle(a,a.stamp+360000)}
  return a
 }
 
 window.scenario=k=>{
- // The scripted negotiation advances time explicitly via advanceBusiness.
- // Slow rendering must not expire an offer between two consecutive assertions.
- const start=realNow();Date.now=['five','manhattan'].includes(k)?()=>start:realNow;
+ Date.now=realNow;
  close();if(folded)setFolded(false);s=k==='start'?E.start(41):scenarioState(k);
  s.quiet=k!=='villa';tab=k==='agents'||k==='talents'?k:'houses';mode=1;effects();redraw(true);
  if(s.gift)away();else if(k==='villa'){s.money=2e8;s.myth=219;s.totalGrades[4]=0;purchase(6,1,false)}
  return s
 }
 
-window.advanceBusiness=seconds=>{E.advance(s,seconds);redraw()};
 
 // These hooks exist only in the generated local harness. Ordinary HUD and
 // controls stay visible to exercise their real geometry at narrow breakpoints.
@@ -85,9 +61,7 @@ window.terraceSetup=k=>{
  if(walk?.active())walk.leave();
  close();if(folded)setFolded(false);tab='houses';mode=1;unlockFlash=null;
  const now=realNow();Date.now=()=>now;s=E.start(51,now);s.quiet=true;
- if(k==='contract'){
-  E.buy(s,0,0,3);B.start(s,0);B.lease(s,0,0,0);B.local.sign(s,0,0,2)
- }
+ if(k==='ledger')E.buy(s,0,0,3);
  if(k==='legacy'){
   E.buy(s,0,0,3);for(let i=0;i<5;i++){E.advance(s,300);E.buy(s,0,0)}E.advance(s,1e8);
   s=E.rebirth(s,[0,0,0,0,1])

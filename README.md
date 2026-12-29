@@ -1,6 +1,6 @@
 # 房产大亨 · 收租街
 
-[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.29.0
+[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.29.1
 
 ## 慢慢经营
 
@@ -36,18 +36,12 @@ python3 -m http.server 8080 --directory dist
 ## 验证与发布
 
 ```sh
-npm test
-npm run pace
-npm run pace:city
-npm run pace:huizhou
-npm run pace:terrace
-npm run pace:shanghai
-npm run pace:manhattan
+npm run check
 python3 tools/layout.py
 python3 -m http.server 8081 --directory work/qa
 ```
 
-在本地验收目录打开以下页面。模拟资金、场景和时间控制只在测试目录中使用。
+`npm run check` 依次运行单元测试、六城模拟、开局模拟并构建发布包。旧档测试使用合成样本。界面验收在本地目录打开以下页面。模拟资金、场景和时间控制只在测试目录中使用。
 
 | 页面 | 验证内容 |
 | --- | --- |
@@ -55,6 +49,6 @@ python3 -m http.server 8081 --directory work/qa
 | `walk.html`、`walk.html?wide` | 惠州取景、拍照、金印和相册 |
 | `terrace.html`、`terrace.html?two=1` | 买房、精装、旧金印、存档和双页切换 |
 
-主站从同一版源码构建，只发布 `dist/index.html` 和托管配置。GitHub 保留源文件和测试，不提交构建目录、私有设计资料或存档。需要离线分发包时运行 `python3 build.py`，生成的 `game.zip` 只含 `game/index.html`。
+主站从同一版源码构建，只发布 `dist/index.html` 和托管配置。GitHub 保留源文件和测试，不提交构建目录、私有设计资料或存档。构建时生成的 `game.zip` 只含 `game/index.html`。
 
-[项目概述与数值模拟](docs/项目概述.md)　·　[开发约束](docs/开发约束.md)　·　[旧存档经营规则](docs/五城经营.md)
+[项目概述与数值模拟](docs/项目概述.md)　·　[开发约束](docs/开发约束.md)

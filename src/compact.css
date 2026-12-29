@@ -15,7 +15,7 @@
 #corner{top:calc(var(--top) + 50px);gap:5px}
 #mapTools{gap:4px}
 #mapTools button,.title .round{width:44px;height:44px}
-#location,#localBiz,#mapTools button,#walkIn,#lens,.title .round,#fold,#head .segments,#head .segments .selected{
+#location,#mapTools button,#walkIn,#lens,.title .round,#fold,#head .segments,#head .segments .selected{
  isolation:isolate;border:0;background:none;box-shadow:none
 }
 #corner button,#mapTools button,.title .round,#head .segments,#head .segments button,#fold{position:relative}
@@ -27,8 +27,8 @@
 #mapTools button:after,.title .round:after{inset:4px;border-radius:50%}
 #mapTools button+button:after,.folded #fold:after{background:var(--sun)}
 #mapTools button svg,.title .round svg,#fold svg{width:21px;height:21px}
-#corner #location,#corner #localBiz,#walkIn{padding-inline:9px;gap:3px;font-size:13px}
-#walkIn svg,#location svg,#localBiz svg{width:17px;height:17px}
+#corner #location,#walkIn{padding-inline:9px;gap:3px;font-size:13px}
+#walkIn svg,#location svg{width:17px;height:17px}
 #lens{padding:0}
 #lens button{font-size:20px}
 #lens #zoomHome{min-width:45px;font-size:13px}
@@ -93,11 +93,6 @@
 #dialog .rentPair b{font-size:18px}
 #dialog .levelLine{margin:7px 0}
 #dialog .fitLine{padding:5px;margin-bottom:6px}
-#dialog.biz .content{gap:7px}
-#dialog.biz .brief,#dialog.biz .coach{padding:8px}
-#dialog.biz .poster{min-height:80px;padding-block:5px}
-#dialog.biz .poster .art{max-width:110px}
-#dialog.biz .choices button{min-height:46px}
 @media (orientation:portrait) and (max-width:829px){
  #deck:not(.folded){max-height:min(50dvh,485px);margin-top:-56px}
  #deck.folded{margin-top:calc(-48px - var(--base))}
@@ -117,7 +112,7 @@
  #list .row .art{max-width:50px;max-height:50px}
 }
 @media (max-width:360px), (orientation:landscape) and (max-height:670px){
- #corner #location,#corner #localBiz,#walkIn{padding-inline:6px;font-size:12px}
+ #corner #location,#walkIn{padding-inline:6px;font-size:12px}
  #head h2{font-size:16px;gap:3px}
  #head h2 small{padding-inline:4px;font-size:12px}
  #goalTitle{font-size:13px}#goalValue{font-size:12px}
@@ -155,24 +150,6 @@
  #list .details small,#list .details small span{font-size:13px}
  #menu[data-empty=true] #list .homeRow{min-height:86px}
 }
-/* The walking view retains the camera controls and positions of its pins. */
-#riverwalk .w-nav{padding:3px 6px;border-radius:18px}
-#riverwalk .w-nav button{min-height:48px;font-size:13px;gap:0}
-#riverwalk .w-nav svg{width:23px;height:23px}
-#riverwalk .w-zoom button{width:44px;height:44px}
-#riverwalk .w-circle{width:44px;height:44px}
-#riverwalk .w-action{min-height:44px;padding-block:6px 7px;font-size:15px}
-@media (orientation:portrait),(min-width:900px) and (min-height:671px){
- #riverwalk .w-quest{min-height:58px;padding-block:6px;gap:6px;border-radius:17px}
- #riverwalk .w-quest .w-label b{font-size:15px}
- #riverwalk .w-quest .w-label small{font-size:13px}
- #riverwalk .w-quest>svg{width:24px;height:24px}
- #riverwalk .w-sign,#riverwalk .w-funds,#riverwalk .w-weather{min-height:45px;padding-block:3px}
- #riverwalk .w-money{font-size:18px}
-}
-@media (orientation:landscape) and (max-width:800px){
- #riverwalk .w-nav button{min-height:44px;font-size:12px}
-}
 
 /* Reserve the first two positions while the first locked home becomes live. */
 #menu:is([data-tab=houses],[data-tab=agents],[data-tab=cities]){--plate:54px;--row:66px;--column:clamp(110px,30vw,122px)}
@@ -208,7 +185,6 @@
 #list .silhouette .art{filter:brightness(.36) grayscale(1);opacity:.56}
 #list .cityRow .cityIcon{padding:0;min-width:44px}
 #list .cityRow .seal{color:#755525}
-#dialog.biz [data-until].urgent{color:#9e2f15;background:#fff0c4;border-radius:6px;padding:1px 4px}
 @media(max-width:360px){
  #menu:is([data-tab=houses],[data-tab=agents],[data-tab=cities]){--column:105px}
  #list .homeRow .renovate{flex:0 0 44px}
@@ -223,14 +199,6 @@
 @media(orientation:portrait) and (max-height:700px){
  #menu:is([data-tab=houses],[data-tab=agents],[data-tab=cities]){--row:62px;--plate:52px}
  #menu:is([data-tab=houses],[data-tab=agents],[data-tab=cities]) #head{height:44px}
- #dialog.biz .floorSummary .nyLot{padding:4px 7px;min-height:0}
- #dialog.biz .floorSummary .nyLot .art,#dialog.biz .floorSummary .nyLot .pill{display:none}
- #dialog.biz .floorSummary .nyStrip{padding:3px}
- #dialog.biz .floorSummary strong{font-size:14px;margin:1px 0}
- #dialog.biz[data-scene=nyRooms] .content{gap:4px}
- #dialog.biz .bund{min-height:78px}
- #dialog.biz .bund .art{max-width:80px}
- #dialog.biz .bund>div{padding-block:3px 7px}
 }
 @media(min-width:900px) and (min-height:671px){
  #menu:is([data-tab=houses],[data-tab=agents],[data-tab=cities]){--row:78px;--plate:61px}
@@ -238,22 +206,10 @@
 }
 @media(prefers-reduced-motion:reduce){#list .purchase.short:before{transition:none}}
 #menu.starter[data-tab=houses] #list .row:last-child{margin-bottom:0}
-#dialog.biz .compareRates .ticket{grid-template-columns:minmax(0,1fr) auto minmax(93px,1.5fr) 18px;gap:4px;text-align:left}
-#dialog.biz .compareRates b:last-of-type{text-align:right;color:var(--deep)}
-#dialog.biz .compareRates b{font-size:14px}
-#dialog.biz .compareRates small{font-size:12px}
-#dialog.biz details.propertyExtra{margin:0}
-#dialog.biz details.propertyExtra summary{padding:11px 6px;min-height:44px}
 #dialog .stat span{flex-shrink:0}
 #dialog .stat b{overflow-wrap:anywhere}
 #dialog .purchase.short{position:relative;isolation:isolate;overflow:hidden}
 #dialog .purchase.short:before{content:'';position:absolute;inset:0 auto 0 0;width:min(var(--cash,0%),calc(100% - 2px));z-index:-1;background:linear-gradient(#ffda63ae,#f4ae3978);pointer-events:none}
-@media(max-height:700px) and (orientation:portrait){
- #dialog.biz[data-scene=nyRooms] .selectCard{padding-block:4px;min-height:48px}
- #dialog.biz[data-scene=nyRooms] .lineup{min-height:0;gap:4px;font-size:13px}
- #dialog.biz[data-scene=nyRooms] .lineup small{margin:0;line-height:1.25}
- #dialog.biz .floorSummary .nyLot:before{display:none}
-}
 /* One paper surface, a steady text column and stronger contrast for actions. */
 :root{
  --ink:#3d3328;--leaf:#12674e;--earth:#725d48;--paper:#fffaf0;
@@ -345,10 +301,6 @@
 #dialog .stem.chosen .cap{box-shadow:inset 0 0 0 1px var(--deep)}
 #dialog .node.locked{border-color:transparent;background:#f1ecdf}
 #dialog .stem:before{width:2px;left:calc(50% - 1px);background:#c1b79f}
-#dialog.biz :is(.brief,.coach,.poster,.selectCard,.ticket){border-radius:var(--card-radius);box-shadow:none}
-#dialog.biz .choices button:not(.green,.gold){box-shadow:none}
-#riverwalk{--w-shadow:0 2px #6f5335,0 4px 9px #49382325}
-#riverwalk .w-quest,#riverwalk .w-nav{border-width:1px;box-shadow:var(--w-shadow)}
 @media(max-width:380px),(max-height:670px){
  #list .homeRow .parcelArt{width:44px}
  #list .homeRow .details{gap:4px}
