@@ -528,6 +528,17 @@ const Avenue=(()=>{
   function expose(target,sky,cacheKey){
    Mini.paint(target,staticMesh(sky,cacheKey),camera);
    shade(ctx,v.scale,target,sky);
+   if(!sky?.rain&&(sky?.phase===0||sky?.phase===2)){
+    const c=target.getContext('2d'),w=target.width,h=target.height,dusk=sky.phase===2;
+    if(c.createLinearGradient){
+     const wash=c.createLinearGradient(dusk?0:w,0,dusk?w:0,h*.84);
+     wash.addColorStop(0,dusk?'#ffda7385':'#fffae278');
+     wash.addColorStop(.48,dusk?'#ffbd5b24':'#e3fafa20');
+     wash.addColorStop(1,dusk?'#413c7759':'#85cadc20');
+     c.save();c.fillStyle=wash;c.fillRect(0,0,w,h);c.restore()
+    }
+    if(dusk)lanterns(target,.52)
+   }
    if(sky?.phase===3)lanterns(target)
   }
   if(dissolve){
@@ -537,11 +548,11 @@ const Avenue=(()=>{
   expose(still,light,'graded');
   dirty=false
  }
- function lanterns(target){
+ function lanterns(target,alpha=1){
   const ctx=target.getContext('2d');
   if(!ctx.createRadialGradient)return;
   const {scale,mid,dx,dy}=view(still.width,still.height,n);
-  ctx.save();ctx.globalCompositeOperation='lighter';
+  ctx.save();ctx.globalAlpha=alpha;ctx.globalCompositeOperation='lighter';
   for(const [a,b,z,r] of Regions.lamps){
    const [u,v]=project(a,b,z-mid);
    const x=still.width/2+dx+u*scale,y=still.height/2+dy+v*scale,k=r*scale;
@@ -562,17 +573,18 @@ const Avenue=(()=>{
   const {base:z,depth:h,rgba,frame}=mask,{width:w,height:t}=motion;
   rgba.fill(0);
   const hour=sky?.phase,overcast=sky?.rain;
-  const fall=(overcast?3.55:hour===2?1.72:hour===0?2.4:3.6)/k;
-  const feather=min(1.28,k*.19),strength=hour===3?29:overcast?32:hour===2?55:hour===0?38:55;
+  const fall=(overcast?3.55:hour===2?1.22:hour===0?1.84:hour===1?4.9:3.6)/k;
+  const feather=min(1.28,k*.19),strength=hour===3?29:overcast?32:hour===2?78:hour===0?46:55;
   for(let y=0;y<t;y++){
    for(let x=0,i=y*w;x<w;x++,i++){
-    const ray=y&&x>1?h[i-w-2]-fall:-Infinity;
+    const rise=hour===0&&!overcast;
+    const ray=y&&(rise?x+2<w:x>1)?h[i-w+(rise?2:-2)]-fall:-Infinity;
     const d=z[i];
     h[i]=max(d,ray);
     if(d===-Infinity)continue;
     const amount=min(1,max(0,(ray-d)*feather));
     const rim=x&&z[i-1]-d>fall*1.6?9:0;
-    if(amount||rim)rgba[i]=0x00654a29|((amount*strength+rim)<<24)
+    if(amount||rim)rgba[i]=(hour===2&&!overcast?0x00734b3d:0x00654a29)|((amount*strength+rim)<<24)
    }
   }
   ctx.putImageData(frame,0,0);

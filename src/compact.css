@@ -175,11 +175,11 @@
 }
 
 /* Reserve the first two positions while the first locked home becomes live. */
-#menu[data-tab=houses]{--plate:54px;--row:66px;--column:clamp(110px,30vw,122px)}
-#menu[data-tab=houses] #head{height:46px}
+#menu:is([data-tab=houses],[data-tab=agents],[data-tab=cities]){--plate:54px;--row:66px;--column:clamp(110px,30vw,122px)}
+#menu:is([data-tab=houses],[data-tab=agents],[data-tab=cities]) #head{height:46px}
 #menu.starter[data-tab=houses] #list{padding-bottom:0;height:calc(2 * var(--row) + 10px)}
 #menu[data-tab=houses] #list :is(.row.homeRow,.row.nextHouse){height:var(--row);min-height:var(--row);position:relative}
-#menu[data-tab=houses] #list .homeRow .purchase{
+#menu:is([data-tab=houses],[data-tab=agents],[data-tab=cities]) #list .row .purchase{
  position:relative;isolation:isolate;overflow:hidden;flex:0 0 var(--column);min-width:var(--column);
  height:var(--plate);min-height:var(--plate);padding-inline:2px;letter-spacing:-.03em
 }
@@ -190,7 +190,7 @@
  width:min(var(--cash,0%),calc(100% - 2px));background:linear-gradient(#ffda63ae,#f4ae3978);
  box-shadow:inset -1px 0 #b7842338;transition:width .24s linear
 }
-#menu[data-tab=houses] #list .purchase.long b{font-size:12px}
+#menu #list .purchase.long b{font-size:12px}
 #list .single{position:absolute;inset-inline-start:4px;top:calc(50% - 22px);width:44px;height:44px;
  padding:0;z-index:1;background:#e2f1d1;border:1px solid #6c9562;color:#20553f;border-radius:11px;line-height:1.2;font-size:13px}
 #list .single:not([hidden])+.details .parcelArt{visibility:hidden;min-width:44px}
@@ -210,7 +210,7 @@
 #list .cityRow .seal{color:#755525}
 #dialog.biz [data-until].urgent{color:#9e2f15;background:#fff0c4;border-radius:6px;padding:1px 4px}
 @media(max-width:360px){
- #menu[data-tab=houses]{--column:105px}
+ #menu:is([data-tab=houses],[data-tab=agents],[data-tab=cities]){--column:105px}
  #list .homeRow .renovate{flex:0 0 44px}
  #list .homeRow .details b{font-size:14px}
  #list .homeRow .details small{gap:0 3px}
@@ -221,8 +221,8 @@
  #list .staffSummary .plain,#list .staffSummary .green{padding-inline:6px;font-size:13px}
 }
 @media(orientation:portrait) and (max-height:700px){
- #menu[data-tab=houses]{--row:62px;--plate:52px}
- #menu[data-tab=houses] #head{height:44px}
+ #menu:is([data-tab=houses],[data-tab=agents],[data-tab=cities]){--row:62px;--plate:52px}
+ #menu:is([data-tab=houses],[data-tab=agents],[data-tab=cities]) #head{height:44px}
  #dialog.biz .floorSummary .nyLot{padding:4px 7px;min-height:0}
  #dialog.biz .floorSummary .nyLot .art,#dialog.biz .floorSummary .nyLot .pill{display:none}
  #dialog.biz .floorSummary .nyStrip{padding:3px}
@@ -233,7 +233,7 @@
  #dialog.biz .bund>div{padding-block:3px 7px}
 }
 @media(min-width:900px) and (min-height:671px){
- #menu[data-tab=houses]{--row:78px;--plate:61px}
+ #menu:is([data-tab=houses],[data-tab=agents],[data-tab=cities]){--row:78px;--plate:61px}
  #menu[data-empty=true] #list .homeRow .pay b{font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){#list .purchase.short:before{transition:none}}
@@ -246,8 +246,8 @@
 #dialog.biz details.propertyExtra summary{padding:11px 6px;min-height:44px}
 #dialog .stat span{flex-shrink:0}
 #dialog .stat b{overflow-wrap:anywhere}
-#dialog .foot .purchase.short{position:relative;isolation:isolate;overflow:hidden}
-#dialog .foot .purchase.short:before{content:'';position:absolute;inset:0 auto 0 0;width:min(var(--cash,0%),calc(100% - 2px));z-index:-1;background:linear-gradient(#ffda63ae,#f4ae3978);pointer-events:none}
+#dialog .purchase.short{position:relative;isolation:isolate;overflow:hidden}
+#dialog .purchase.short:before{content:'';position:absolute;inset:0 auto 0 0;width:min(var(--cash,0%),calc(100% - 2px));z-index:-1;background:linear-gradient(#ffda63ae,#f4ae3978);pointer-events:none}
 @media(max-height:700px) and (orientation:portrait){
  #dialog.biz[data-scene=nyRooms] .selectCard{padding-block:4px;min-height:48px}
  #dialog.biz[data-scene=nyRooms] .lineup{min-height:0;gap:4px;font-size:13px}
@@ -306,7 +306,7 @@
 .gold:not(.short){background:linear-gradient(#ffe994,#ffce4f);border:1px solid #a86b21;box-shadow:inset 0 1px #fff5c1,inset 0 -2px #efa934,0 2px #865021;color:#512e0c}
 .green:not(.short){background:linear-gradient(#32785d,#205f48);border:1px solid #224b39;box-shadow:inset 0 1px #ffffff38,0 2px #284d40}
 .pay.short,#list .purchase.short{background:#f0ebe1;border:1px solid #b9a789;box-shadow:0 2px #c4b391;color:#584834}
-#list .purchase.short:before,#dialog .foot .purchase.short:before{
+#list .purchase.short:before,#dialog .purchase.short:before{
  background:linear-gradient(#ffdc77ac,#ecad3973);box-shadow:inset -1px 0 #cf91234a
 }
 #list .purchase small,#dialog .foot .purchase small{font-weight:400;color:#67441d}
@@ -364,4 +364,54 @@
 @media(min-width:900px) and (min-height:671px){
  #mapTools{right:var(--side)}
  #list .homeRow .parcelArt{width:60px}
+}
+
+/* Shared dimensions and funding across housing, staff and branches. */
+#menu:is([data-tab=agents],[data-tab=cities]) #list .row{height:var(--row);min-height:var(--row)}
+#menu .row .grow{flex:1;min-width:0}
+#menu .row .grow small{display:block;color:#176247;font-size:13px}
+#menu .grow b small{display:inline;color:#715e42;font-weight:500}
+#menu #work{margin-left:auto;color:#21684f;font-size:13px}
+#menu .allocation{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.allocation .segments button{min-width:48px}
+#menu .shelves{display:flex;flex-wrap:wrap;gap:2px;justify-content:space-between}
+#menu .shelves button{flex:1;white-space:nowrap;padding:0 2px;min-width:44px;font-size:13px;border-radius:12px;color:#675237}
+#menu .shelves button.selected{color:white;background:#216249}
+#menu .restartNote{font-size:13px;line-height:1.4;color:#754522;padding:3px 6px}
+#menu #restart{position:relative;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-touch-callout:none}
+#restart.holding:after{content:'';position:absolute;inset:auto 0 0;height:6px;background:#155d48;transform-origin:left;animation:confirmHold 1s linear forwards}
+@keyframes confirmHold{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#menu #list .perk{min-height:58px;padding:5px 9px}
+#menu .perk .grow small{white-space:normal;line-height:1.3}
+#menu .perk button{font-size:14px}
+@media(max-width:360px){
+ #menu .row.cityRow .grow small{font-size:12px;white-space:normal;line-height:1.16}
+ #menu .row.cityRow .art{width:32px;height:36px}
+ #menu #work{font-size:12px}
+ #menu .shelves button{font-size:12px}
+}
+
+#menu .perk .grow b small{display:inline;font-size:12px;color:#766143}
+#menu .perk .grow>small{font-weight:500;line-height:1.35}
+#menu .perk .grow{gap:2px}
+#menu .perk button{width:59px;padding-inline:4px}
+#menu .legacy .grow{padding-left:8px}
+#menu .legacy #restart{margin-right:5px}
+#menu .shelves{gap:3px;margin-bottom:6px}
+#menu .shelves button{background:#f4efdf;flex:1 0 44px}
+#menu .shelves button:nth-child(5){flex-grow:1.45}
+#menu .shelves button:nth-child(6){flex-grow:2}
+#menu #head .oddsHint{font-size:13px;padding:3px;gap:3px;color:#765426}
+#menu #work{margin-right:5px;font-weight:400;color:#73614c}
+#menu[data-tab=agents] #head button{border:1px solid #cab78f;background:#fffaf0;border-radius:13px;padding-inline:10px}
+#menu[data-tab=agents] #head button.green{background:#1f634b}
+#menu .cityRow button:not(.pay){min-width:72px}
+@media(max-width:360px){
+ #menu .shelves button{font-size:12px}
+ #menu .shelves button:last-child{padding:0}
+ #menu #head .oddsHint{font-size:12px}
+ #menu #work{margin-right:1px;font-size:11px}
+ #menu #list .slot .art{width:45px}
+ #menu .shelves{margin-bottom:3px;gap:2px}
+ #menu .row.legacy .grow small{font-size:12px}
 }

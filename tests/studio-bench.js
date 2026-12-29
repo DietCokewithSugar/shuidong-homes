@@ -71,11 +71,11 @@ window.scenario=k=>{
  const start=realNow();Date.now=['five','manhattan'].includes(k)?()=>start:realNow;
  close();if(folded)setFolded(false);s=k==='start'?E.start(41):scenarioState(k);
  s.quiet=k!=='villa';tab=k==='agents'||k==='talents'?k:'houses';mode=1;effects();redraw(true);
- if(s.gift)away();else if(k==='talents')openTree();else if(k==='villa'){s.money=2e8;s.myth=219;s.totalGrades[4]=0;purchase(6,1,false)}
+ if(s.gift)away();else if(k==='villa'){s.money=2e8;s.myth=219;s.totalGrades[4]=0;purchase(6,1,false)}
  return s
 }
 
-window.advanceBusiness=seconds=>{E.advance(s,seconds);redraw();desk.refresh()};
+window.advanceBusiness=seconds=>{E.advance(s,seconds);redraw()};
 
 // These hooks exist only in the generated local harness. Ordinary HUD and
 // controls stay visible to exercise their real geometry at narrow breakpoints.

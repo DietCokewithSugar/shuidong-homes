@@ -505,13 +505,15 @@ const Quay=(()=>{
    }else if(e.rain){
     data[i]=r*.86+9;data[i+1]=g*.9+11;data[i+2]=min(255,b*.93+16)
    }else if(dusk){
-    const sun=min(1,max(0,(z-.42)*.49))*min(1,max(0,(r+g-218)/154));
-    data[i]=min(255,r*.88+12+39*sun);
-    data[i+1]=min(255,g*.866+10+21*sun);
-    data[i+2]=max(0,b*.845+15-25*sun)
+    // Last direct light on upper storeys. Windows turn on in patches.
+    const sun=min(1,max(0,(z-.26)*.53))*min(1,max(0,(r+g-210)/140));
+    const window=street&&z>.6&&r===78&&g===123&&b===142;
+    data[i]=window?249:min(255,r*.81+22+54*sun);
+    data[i+1]=window?205:min(255,g*.83+16+28*sun);
+    data[i+2]=window?132:max(0,b*.78+22-34*sun)
    }else{
-    // Soft morning skylight, with a little reflected light in the shadows.
-    data[i]=r*.907+14;data[i+1]=g*.927+16;data[i+2]=min(255,b*.904+30)
+    // Cool diffuse morning light, stronger in the distance.
+    data[i]=r*.865+20;data[i+1]=g*.92+19;data[i+2]=min(255,b*.88+40)
    }
   }
   return data

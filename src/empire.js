@@ -387,6 +387,19 @@ const Empire=(()=>{
    return e
   }
  }
+ // Run only after settling the previous version's elapsed time. Retained
+ // leases and orders still accrue under the terms already paid for.
+ function retire(s){
+  if(!s.business||s.business.retired)return 0;
+  let refund=0;
+  for(const [c,d] of s.business.areas.entries()){
+   for(const a of d.deals)refund+=a.renovation+(a.agency?0:a.price+a.repair);
+   d.deals=[];
+   if(d.project&&d.project.end<=s.time)B.deliver(s,c,0)
+  }
+  s.money+=refund;s.business.retired=true;
+  return refund
+ }
  function collect(s){const gift=s.gift;if(!gift)return null;s.money+=gift.amount;s.gift=null;return gift}
  const goal=s=>Math.round(1e9*Math.pow(2.9,Math.max(0,s.runs-1)));
  const award=s=>s.earned<goal(s)?0:Math.min(20-s.points,(s.runs?2:3)+Math.min(3,Math.floor(Math.log10(s.earned/goal(s)+1e-10))));
@@ -431,6 +444,6 @@ const Empire=(()=>{
  }
  const make=typeof createBusiness==='function'?createBusiness:require('./business.js');
  const B=make({sum,count,price,basePrice,boost,baseFactor,maxType,label,roll:random,referred:(s,c,t)=>give(s,c,t,1)});
- return {carriedRent,sealCount,sealQuote,redeemSeals,finishOffer,finish,pin,saving,floorCash,portfolio,business:B,catalog,label,amenities,albumId,agentNeed,period,opening,promotionCost,names,rent,unlock,prices,cities,streets,fees,starts,ranks,pay,qual,mult,tags,trees,autoLabels,sum,owned,count,maxType,progress,migrate,capacity,baseFactor,boost,rate,local,income,price,quote,step,upgrade,improve,odds,buy,hireCost,officeCost,hire,expand,promote,agentOpen,unitSpeed,workSpeed,open,assign,candidate,advance,settle,collect,goal,award,start,initial,retain,rebirth,valid}
+ return {retire,carriedRent,sealCount,sealQuote,redeemSeals,finishOffer,finish,pin,saving,floorCash,portfolio,business:B,catalog,label,amenities,albumId,agentNeed,period,opening,promotionCost,names,rent,unlock,prices,cities,streets,fees,starts,ranks,pay,qual,mult,tags,trees,autoLabels,sum,owned,count,maxType,progress,migrate,capacity,baseFactor,boost,rate,local,income,price,quote,step,upgrade,improve,odds,buy,hireCost,officeCost,hire,expand,promote,agentOpen,unitSpeed,workSpeed,open,assign,candidate,advance,settle,collect,goal,award,start,initial,retain,rebirth,valid}
 })();
 if(typeof module!=='undefined')module.exports=Empire;

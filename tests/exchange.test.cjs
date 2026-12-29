@@ -101,3 +101,17 @@ test('两套错峰短租逐秒计入普通现金，过期后无重复到账或�
  assert.equal(X.live(s).length,2);assert.ok(X.live(s).every(a=>!a.rented));
  E.advance(s,57600);E.advance(control,57600);near(s.money-control.money,8*U);assert.ok(E.valid(s))
 });
+test('精简版先结算旧收益，再退回自购成本或代售装修，重复读档不重复入账',()=>{
+ for(const agency of [true,false]){
+  const s=setup(),initial=s.money;
+  assert.ok(B.acquire(s,3,0,agency));const a=X.live(s)[0];
+  assert.ok(B.remodel(s,3,a.id,1));const principal=initial-s.money;
+  const old=clone(s);E.settle(old,90000);E.settle(s,90000);
+  assert.ok(E.valid(s));assert.equal(E.retire(s),principal);
+  assert.equal(s.money,initial);assert.deepEqual(s.gift,old.gift);
+  assert.equal(s.earned,old.earned);assert.deepEqual(s.offices,old.offices);
+  assert.deepEqual(clone(s.album),old.album);assert.equal(X.live(s).length,0);
+  const restored=clone(s);assert.ok(E.valid(restored));assert.equal(E.retire(restored),0);
+  E.collect(restored);near(restored.money,initial+old.gift.amount);assert.ok(E.valid(restored))
+ }
+});

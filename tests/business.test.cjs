@@ -142,3 +142,16 @@ test('资金不足、损坏存档与非法索引均不产生负余额和越界�
  a.ok(!B.develop(s,4,0,0));a.ok(!B.inn(s,1,0,1));a.ok(!B.acquire(s,3,1));a.ok(!B.fit(s,0,0,-1));
  a.equal(JSON.stringify(s),snapshot);B.estate(s,0).stock[0]=-1;a.ok(!E.valid(s))
 });
+test('精简版保留旧惠州租约、成都民宿与北京履约，离线、再读档都与原账相符',()=>{
+ const s=setup();huizhou(s);chengdu(s);fill(s,2,0);fill(s,2,1);
+ const i=B.orders(s,2)[0],u=Array(15).fill(0),o=B.offer(s,2,i);
+ u[1]=1;u[0]=o.size-1;a.ok(B.sign(s,2,i,u));
+ const old=reload(s),now=reload(s);
+ E.settle(old,2000);E.settle(now,2000);a.equal(E.retire(now),0);
+ a.equal(now.money,old.money);a.equal(E.rate(now),E.rate(old));
+ const migrated=reload(now);E.settle(old,302000);E.settle(migrated,302000);
+ a.deepEqual(migrated.gift,old.gift);a.deepEqual(migrated.offices,old.offices);
+ a.deepEqual(B.estate(migrated,1).inns,B.estate(old,1).inns);
+ a.equal(B.estate(migrated,2).jobs.length,0);a.equal(E.retire(migrated),0);
+ a.equal(E.rate(migrated),E.rate(old));a.ok(E.valid(migrated))
+});

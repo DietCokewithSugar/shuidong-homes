@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8">
 <title>水东街漫游布局检查</title>
 <style>body{margin:0;background:#c6dccf}main{display:flex;align-items:start;gap:3px;flex-wrap:wrap}iframe{border:none}button{padding:8px;margin:2px}header{position:sticky;top:0;background:#fff;z-index:4}</style>
-<header><button id="run">检查漫游</button><button id="album">图鉴</button><button id="night">灯会</button><button id="map">全景</button><button id="sun">早市</button><span id="out">准备中</span></header>
+<header><button id="run">检查漫游</button><span id="out">准备中</span></header>
 <main></main>
 <script>
 // Discard only disposable snapshots produced by previous runs of this suite.
@@ -18,83 +18,24 @@ const list=fun=>frames.forEach(el=>fun(el.contentDocument,el)),press=(doc,key)=>
  const b=doc.querySelector('[data-w="'+key+'"]');if(!b)throw Error('missing '+key);b.click()
 };
 onload=()=>{const begin=()=>{if(frames.some(f=>!f.contentDocument.getElementById('goalTitle').textContent))return requestAnimationFrame(begin);out.textContent='准备好'};begin()};
-album.onclick=()=>list(d=>press(d,'album'));map.onclick=()=>list(d=>press(d,'map'));
-night.onclick=()=>list(d=>{press(d,'clock');press(d,'time:11')});
-sun.onclick=()=>list(d=>{press(d,'clock');press(d,'time:0')});
-run.onclick=async()=>{
- const errors=new Set();let count=0;
- for(const f of frames){
-  const doc=f.contentDocument,w=+f.width,h=+f.height;
-  function check(scene){
-   count++;const r=doc.getElementById('riverwalk'),dialog=r.querySelector('.w-overlay:not([hidden])');
-   if(r.hidden)throw Error('unexpected exit');
-   for(const el of (dialog||r).querySelectorAll('button,.w-quest,.w-nav,.w-title,.w-scroll,.w-head')){
-    const b=el.getBoundingClientRect();
-    if(!b.width||!b.height)continue;
-    if(Math.min(b.left,b.top)<-1||b.right>w+1||b.bottom>h+1){
-     if(!el.closest('.w-scroll')||b.left<0||b.right>w+1)errors.add(w+' '+scene+' overflow '+(el.dataset.w||el.className))
-    }
-    if(el.tagName==='BUTTON'&&(b.width<43.8||b.height<43.8||el.scrollWidth>el.clientWidth+2))
-     errors.add(w+' '+scene+' target '+el.dataset.w+' '+[b.width,b.height].join('/'))
+run.onclick=()=>{
+ try{
+  list((d,f)=>{
+   const w=f.contentWindow;w.terraceSetup('plan');
+   const begin=w.walkSnapshot();d.getElementById('walkIn').click();
+   for(const b of d.querySelectorAll('[data-w]')){
+    const r=b.getBoundingClientRect();
+    if(r.left<0||r.top<0||r.right>+f.width||r.bottom>+f.height||r.width<44||r.height<44)throw Error('bounds '+f.width+' '+b.dataset.w)
    }
-   if(dialog&&dialog.querySelector('.w-scroll').offsetHeight<43)errors.add(w+' too short '+scene)
-  }
-  try{
-   const p=k=>press(doc,k),w=f.contentWindow;
-   w.terraceSetup('new');
-   const el=id=>doc.getElementById(id),goal=()=>el('goalTitle').textContent;
-   if(!el('riverwalk').hidden||!el('walkIn').hidden||goal()!=='买下第一套房')throw Error('first action');
-   el('mission').click();
-   if(el('walkIn').hidden||goal()!=='买下第二套房'||!el('riverwalk').hidden)throw Error('second action');
-   for(let i=0;i<3;i++)el('list').querySelector('[data-act="buy:0:1"]').click();
-   if(!goal().includes('翻新'))throw Error('lost rental objective');
-   f.contentWindow.advanceBusiness(18);
-   el('list').querySelector('[data-act="buy:0:1"]').click();
-   f.contentWindow.advanceBusiness(14);
-   if(goal()!=='翻新毛坯房')throw Error('renovate target');
-   el('mission').click();el('dialog').querySelector('[data-act="renovate:0"]').click();
-   if(goal()!=='买下老破小')throw Error('new tier');
-   el('walkIn').click();check('start');
-   if(!doc.querySelector('.w-quest').textContent.includes('继续买房'))throw Error('rental shortcut');
-   p('clock');check('forecast');p('time:0');check('sunrise');
-   const before=w.walkSnapshot();
-   w.walkQuiet(false);p('photo:0');check('shoot');p('shoot');check('ordinary');
-   if(w.walkSnapshot().money!==before.money||!doc.querySelector('.w-benefit'))throw Error('ordinary');
-   w.walkQuiet(true);p('go:0');const preview=doc.querySelector('.w-preview').textContent;
-   p('shoot');check('receipt');
-   const win=w.walkSnapshot();
-   if(win.count!==1||win.money-before.money!==win.paid||win.paid<64||Math.abs(win.rate-before.rate*1.01)>.0001||
-      !preview.includes('¥'+win.paid)||!doc.querySelector('.w-paid').textContent.includes('¥'+win.paid)||
-      !doc.querySelector('.w-aim').textContent.includes('老破小'))throw Error('cash or rent');
-   if(doc.querySelector('.w-scroll').scrollWidth>doc.querySelector('.w-scroll').clientWidth+1)throw Error('wide receipt');
-   if(!doc.querySelector('.w-photo'))throw Error('snapshot failed');
-   p('floor:0');check('shop');p('floor:1');check('suite');p('floor:2');check('roof');p('floors');check('floors');
-   p('tab:1');check('tenants');p('info:3');check('invite');p('go:3');p('shoot');p('invite:3');check('roommate');p('street');check('rain');
-   p('album');check('album');p('prizes');check('reward list');p('album');p('tab:0');p('info:0');check('picture');p('close');p('map');check('map');
-   p('clock');p('time:11');check('lanterns');p('photo:11');p('shoot');check('dragon');p('close');
-   p('manage');if(doc.getElementById('walkIn').hidden)throw Error('no return button');
-   doc.getElementById('walkIn').click();check('restored');
-   if(!doc.querySelector('[data-w=album]').textContent.includes('3/12'))throw Error('save');
-   p('clock');p('time:0');p('photo:0');p('shoot');check('duplicate');
-   if(w.walkSnapshot().count!==3||doc.querySelector('.w-paid')||!doc.querySelector('.w-benefit').textContent.includes('已领'))throw Error('repeat');
-   p('close');w.walkQuiet(false);p('photo:1');
-   const end=performance.now()+6500;
-   const inGold=()=>Math.abs(parseFloat(doc.querySelector('.w-meter i').style.left)-50)<16;
-   while(!inGold()&&performance.now()<end)await new Promise(resolve=>requestAnimationFrame(resolve));
-   p('shoot');check('moving needle');const cash=w.walkSnapshot().money;
-   if(!doc.querySelector('.w-paid')||!el('rewards'))throw Error('timed stamp');
-   p('invest');
-   if(!el('riverwalk').hidden||!el('title').textContent.includes('老破小')||cash!==w.walkSnapshot().money)throw Error('property jump');
-   el('dialog').querySelector('[data-act="close"]').click();
-   el('wallet').querySelector('button').click();
-   if(!el('dialog').textContent.includes('金印 4 枚'))throw Error('ledger');
-   el('dialog').querySelector('[data-act="close"]').click();
-   el('walkIn').click();check('resumed');
-   if(doc.querySelector('.w-dock').inert)throw Error('frozen');
-  }catch(e){errors.add(w+' '+String(e))}
-  out.textContent='已检查 '+count;
-  await new Promise(resolve=>requestAnimationFrame(resolve))
- }
- out.textContent=(errors.size?'失败 '+[...errors].join(' • '):'通过')+' 共 '+count+' 个界面'
-}
+   press(d,'shoot');
+   const end=w.walkSnapshot();
+   if(end.count!==begin.count+1||end.money<=begin.money||end.rate<=begin.rate||!d.getElementById('riverwalk').hidden)throw Error('reward '+f.width);
+   d.querySelector('[data-act="tab:album"]').click();
+   if(!d.querySelector('.photos img'))throw Error('snapshot');
+   d.getElementById('walkIn').click();press(d,'leave');
+   if(w.walkSnapshot().count!==end.count)throw Error('cancel')
+  });
+  out.textContent='通过 · 3 种尺寸拍照、金印、照片、取消'
+ }catch(e){out.textContent='失败 '+e}
+};
 </script>

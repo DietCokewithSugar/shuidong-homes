@@ -108,3 +108,17 @@ test('第五大道旧档保留预租、精装、购房计划与金印，各项�
  a.ok(E.collect(back));a.equal(E.collect(back),null);
  a.equal(E.sealCount(back),1);a.ok(E.valid(back))
 });
+test('精简版在建与竣工未交付项目到期自动保留产权，重复读档不多交付',()=>{
+ for(const mode of [0,1,2])for(const completed of [false,true]){
+  const s=setup();s.money=2000*Y;
+  a.ok(B.develop(s,4,0,mode,mode===2?{}:{lease:1}));
+  const p=B.estate(s,4).project,end=p.end-s.time;
+  if(completed)E.advance(s,end+1);
+  a.ok(E.valid(s));E.retire(s);
+  if(!completed){E.advance(s,end-.25);a.ok(B.estate(s,4).project);E.advance(s,.25)}
+  const d=B.estate(s,4);
+  a.equal(d.project,null);a.equal(d.stock[0],p.share);a.ok(E.valid(s));
+  const reload=copy(s);E.retire(reload);E.advance(reload,600);
+  a.equal(B.estate(reload,4).stock[0],p.share);a.equal(B.estate(reload,4).built[0],1);a.ok(E.valid(reload))
+ }
+});

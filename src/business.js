@@ -97,6 +97,7 @@ function createBusiness(E){
  function inherit(s,a){
   if(!s.business)return;
   a.business={v:2,book:JSON.parse(JSON.stringify(s.business.book)),areas:Array.from({length:5},blank),gear:s.business.gear}
+  if(s.business.retired)a.business.retired=true;
  }
  function pay(s,v){
   if(!Number.isFinite(v)||v<0||v>s.money)return false;
@@ -335,11 +336,12 @@ function createBusiness(E){
   return sum
  }
  const running=d=>!!d.offer||d.inns.some(a=>a.on);
- const active=s=>s.business&&s.business.areas.some(d=>d.jobs.length||d.blocks?.rentals.length||running(d)||d.deals.some(a=>a.sh&&a.rented)||d.locals?.lines.some(l=>l?.active));
+ const active=s=>s.business&&s.business.areas.some(d=>s.business.retired&&d.project||d.jobs.length||d.blocks?.rentals.length||running(d)||d.deals.some(a=>a.sh&&a.rented)||d.locals?.lines.some(l=>l?.active));
  function next(s){
   let dt=Infinity;
   for(let c=0;c<data(s).areas.length;c++){
    const d=estate(s,c);
+   if(s.business.retired&&d.project)dt=min(dt,d.project.end-s.time);
    if(c===4&&d.blocks)for(const x of d.blocks.rentals)dt=min(dt,x.end-s.time);
    if(c===3)for(const a of d.deals)if(a.sh&&a.rented)dt=min(dt,a.until-s.time);
    if(d.locals)for(const l of d.locals.lines)if(l?.active)dt=min(dt,l.active.end-s.time);
@@ -352,6 +354,7 @@ function createBusiness(E){
   let changed=!!estate(s,0).locals&&local.advance(s,from);
   for(let c=0;c<min(s.offices.length,5);c++){
    const d=estate(s,c);
+   if(s.business.retired&&d.project&&deliver(s,c,0))changed=true;
    if(c===4&&tower.advance(s,d,from))changed=true;
    if(c===3&&exchange.advance(s,d))changed=true;
    if(running(d)&&lodge.advance(s,c,d,from,report))changed=true;

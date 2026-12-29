@@ -11,7 +11,7 @@ if(location.search==='?wide'){
  frames.forEach((f,i)=>{f.width=[844,740,667][i];f.height=[390,360,320][i]});document.body.style.flexWrap='wrap'
 }
 window.onload=()=>{const begin=()=>{if(frames.some(f=>!f.contentDocument.getElementById('goalTitle').textContent))return requestAnimationFrame(begin);set('start');out.textContent='准备好'};begin()};
-function run(){
+async function run(){
  let num=0;const err=new Set();
  for(const frame of frames){
   const w=frame.contentWindow,doc=frame.contentDocument,el=id=>doc.getElementById(id);
@@ -110,10 +110,12 @@ function run(){
    click('cities');
    test(el('dialog').querySelector('[data-clock]').textContent.includes('还需')&&el('dialog').querySelector('[data-wait]').textContent.includes('惠州收租')&&!el('dialog').querySelector('[data-act="open:1"]'),'gate');
    click('close');s.earned=6e6;s.time=1250;
-   click('tab:agents');click('hire');click('budget');
-   el('budget').value=45;el('target').value=1;el('reserve').value=120;click('apply');
-   test(s.reserve===120&&s.offices[0].budget===45&&s.offices[0].target===1,'budget');
-   click('staff:0');s.offices[0].team[0]=1;const before=s.money;click('promote:0');test(s.money>=before&&s.offices[0].team[0]===1,'stale quote');click('promote:0');click('positions');click('expand');click('working');
+   click('tab:agents');click('hire');click('share:30');
+   test(s.offices[0].budget===30,'budget');
+   s.offices[0].team[0]=1;const before=s.money;click('promote:0');test(s.money>=before&&s.offices[0].team[0]===1,'stale quote');click('promote:0');click('expand');click('working');
+   const saved=s.money;s.money=5;click('share:60');
+   test(plate().disabled&&!plate().querySelector('em')&&plate().style.getPropertyValue('--cash')&&Math.abs(plate().getBoundingClientRect().height-origin.height)<1&&!el('list').textContent.includes('差'),'shared funding');
+   s.money=saved;
    click('tab:houses');click('buy:0:1');click('buy:0:1');click('qty:5');
    const cash=s.money;
    s.money=+el('list').querySelector('.single').dataset.unit;
@@ -126,7 +128,7 @@ function run(){
    test(el('goalTitle').textContent==='成都分公司','city goal');
    fold();el('mission').click();check('cities shortcut');click('open:1');
    test(el('veil').hidden&&el('mission').dataset.kind!=='venture'&&el('list').querySelector('[data-act="buy:0:1"]'),'new branch opens on rentals');
-   click('biz:main');test(el('dialog').textContent.includes('邱姨'),'optional first Chengdu visit');click('close');test(s.city===1&&el('list').offsetHeight,'city');test(s.offices[1].h[0].n===1&&el('list').querySelectorAll('.homeRow').length===1,'city starter');
+   test(!el('localBiz')&&!doc.querySelector('[data-act^="biz:"]'),'no business entry');test(s.city===1&&el('list').offsetHeight,'city');test(s.offices[1].h[0].n===1&&el('list').querySelectorAll('.homeRow').length===1,'city starter');
    test(el('tabs').children.length===5&&el('tabs').querySelector('[data-act="tab:agents"].gated'),'local hire lock');
    s.offices[1].earned=8e4;s.stamp=Date.now();
    click('house:0');click('close');test(el('list').querySelectorAll('.homeRow').length>=2,'local tier');
@@ -158,100 +160,18 @@ function run(){
     click('tab:album');test(el('list').textContent.includes(local),'local album '+i);
     click('card:'+(10*i+4));test(el('dialog').textContent.includes(['荔枝大平层','炭火烧烤','相声茶楼','驴牌包店','熬夜投行','滑梯别墅'][i]),'local card '+i);click('close');
    }
-   w.scenario('talents');check('tree');
-   const nodes=Array.from(el('dialog').querySelectorAll('.node'));
-   test(nodes.length===20&&nodes.every(b=>b.querySelector('span')?.textContent&&b.querySelector('i').getBoundingClientRect().bottom<=b.querySelector('span').getBoundingClientRect().top),'benefits under icons');
-   test(nodes[0].textContent.includes('35%')&&nodes[12].textContent.includes('翻新'),'branch copy');
-   click('node:0:0');test(el('dialog').querySelector('[data-act="node:0:0"]').classList.contains('lit'),'lit talent');click('node:0:1');click('node:3:0');
-   click('prepare');click('tree:3');click('prepare');click('planAuto:0');click('rebirth');
-   test(el('cash').textContent.includes('1320'),'rebirth funds');
-   click('buy:0:1');click('tab:talents');click('tech');test(doc.querySelector('[data-act="auto:0"]').textContent==='已开启','tech toggle');click('auto:0');click('close');
+   w.scenario('talents');check('talents');
+   test(el('list').querySelectorAll('.perk').length===5&&el('veil').hidden,'inline talents');
+   click('priority:3');test(el('list').textContent.includes('自动翻新'),'perk preview');
+   const hold=type=>el('restart').dispatchEvent(new w.PointerEvent('pointer'+type,{bubbles:true,pointerId:71,isPrimary:true,button:0}));
+   hold('down');hold('up');test(el('restart'),'accidental tap');
+   hold('down');await new Promise(resolve=>setTimeout(resolve,1100));hold('up');
+   test(!el('restart')&&el('cash').textContent.includes('165'),'rebirth funds');
+   click('buy:0:1');click('tab:talents');click('auto:0');test(doc.querySelector('[data-act="auto:0"]').textContent==='已开启','tech toggle');
    const a=w.scenario('away');check('away');click('close');click('away');click('take');test(!a.gift,'collect');
    w.scenario('villa');check('villa');
    test(el('dialog').querySelectorAll('.tags span').length===3&&el('dialog').querySelector('.rentPrize'),'reveal');
    click('close');test(!el('rewards'),'skip');
-   const pilot=w.scenario('five');check('test district');
-   const biz=key=>click('biz:'+key);
-   const dialog=el('dialog'),has=k=>dialog.querySelector('[data-act="biz:'+k+'"]');
-   const scene=name=>test(dialog.dataset.scene===name,'expected '+name+', got '+dialog.dataset.scene);
-   const step=(name,n)=>{
-    scene(name);const active=dialog.querySelectorAll('[aria-current=step]');
-    test(active.length===1&&active[0].textContent.startsWith(n),'step '+name);
-   };
-   const receipt=text=>{
-    scene('result');test(dialog.textContent.includes(text)&&dialog.querySelector('.bill')&&dialog.querySelector('.coach'),'receipt '+text)
-   };
-   const openBusiness=()=>{
-    test(el('veil').hidden&&!el('localBiz').hidden,'business entrance');
-    test(el('mission').dataset.kind!=='venture','main goal stays on rentals');
-    el('localBiz').click();scene('main');check('local business')
-   };
-   const move=c=>{click('close');click('cities');click('visit:'+c);openBusiness();biz('start')};
-   openBusiness();test(has('start'),'business start');
-   biz('practice');biz('sampleFit:1');test(!has('practice:1'),'need quiet');biz('sampleFit:5');biz('practice:1');
-   biz('samplePrice:2');biz('practice:2');biz('samplePrice:0');test(!pilot.business,'practice without purchases');
-   biz('start');step('setup',1);test(!has('inn'),'no early payment');
-   biz('pick:1');biz('pick:0');biz('theme');step('theme',2);biz('style:0');biz('fit:0');
-   test(has('improve:5')&&!has('improve:0'),'guided fit');biz('improve:5');biz('back');
-   biz('style:2');biz('pricing');step('pricing',3);biz('price:1');biz('back');step('theme',2);
-   test(has('style:2').getAttribute('aria-pressed')==='true','remembered theme');
-   biz('pricing');test(has('price:1').getAttribute('aria-pressed')==='true','remembered rate');
-   test(!pilot.business.areas[1].inns.length,'no premature shop');
-   biz('inn');receipt('开业成功');
-   test(pilot.business.areas[1].inns.length===1,'open hotel');
-   click('close');openBusiness();biz('continue');check('resume');scene('room');
-   test(!has('decor'),'too early');w.advanceBusiness(20);check('summer');biz('decor');scene('room');w.advanceBusiness(10);
-   biz('history');biz('back');biz('adjust');biz('price:4');biz('price:3');
-   test(pilot.business.areas[1].inns[0].price===1,'unconfirmed price');
-   biz('reprice');biz('changeMode');biz('toggle');w.advanceBusiness(10);biz('toggle');biz('back');biz('back');biz('how');biz('back');biz('community');biz('route:0');
-   move(0);step('neighbors',1);biz('match:0');step('match',2);biz('pick:0');biz('leaseReview');step('leaseReview',3);
-   test(!pilot.business.areas[0].leases.length,'no premature lease');
-   biz('lease');receipt('已入住');biz('service:0');biz('haggle');biz('refer');biz('back');biz('gear:0');
-   biz('locals');scene('locals');biz('selectHome:0');biz('pick:0');biz('offers');scene('offers');
-   biz('kind:2');biz('kind:1');biz('rentTo');receipt('已签约');
-   biz('locals');biz('tenant:0');biz('renew:1');biz('renew:0');biz('back');
-   w.advanceBusiness(60);check('freed');biz('selectHome:0');biz('pick:0');biz('offers');biz('kind:0');biz('rentTo');
-   click('visit:1:return');test(pilot.city===1,'back to Chengdu');
-   click('cities');biz('letter');scene('letter');click('visit:0:locals');scene('locals');
-   w.advanceBusiness(145);check('coupon');biz('service:0');biz('coupon');biz('refer');
-   test(!pilot.business.areas[0].locals.coupon,'voucher consumed once');
-   move(2);step('contracts',1);biz('bid:1');step('allocate',2);biz('fit:0');biz('improve:3');biz('improve:5');test(!has('improve:5'),'gift meets final requirement');biz('back');
-   biz('fill');biz('unit:0:-1');biz('unit:0:1');biz('contract');step('contract',3);
-   test(!pilot.business.areas[2].jobs.length,'selection does not sign');biz('back');biz('contract');biz('sign');receipt('企业签约成功');
-   test(pilot.business.areas[2].jobs.length===1,'sign contract');
-   biz('service:2');biz('relationships');biz('back');
-   move(3);step('market',1);biz('shTry');biz('shSample:0');biz('shSample:1');biz('shRate:2');biz('back');
-   biz('shView:1');test(!pilot.business.areas[3].deals.length,'view without charge');
-   biz('shMode:1');biz('shMode:0');biz('shChoose:0');biz('shTake');step('deal',2);
-   biz('shBuild');biz('shRent');biz('back');biz('shVisitors');step('shVisitors',3);
-   biz('shBuyer:0');biz('shRate:1');biz('shSend');scene('deal');w.advanceBusiness(10);check('bid answer');
-   biz('shSell:0');test(pilot.business.areas[3].deals.length===1,'still owns until confirmation');
-   biz('shClose');scene('shDone');biz('shAlbum');biz('back');biz('shBoard');
-   test(pilot.business.areas[3].deals.length===0,'trade');
-   biz('shView:0');biz('shTake');biz('shRent');biz('shLet');w.advanceBusiness(60);check('rental');
-   biz('shBuild');biz('shVisitors');biz('shBuyer:2');biz('shSell:2');biz('shClose');scene('shDone');
-   move(4);step('build',1);biz('plan:1');biz('funding');step('funding',2);biz('mode:2');biz('mode:1');biz('nyRooms');biz('nyLease:1');biz('nyLease:0');biz('nyPricing');biz('nyKeep:8');biz('nyKeep:7');biz('nyBudget');step('nyBudget',3);
-   test(!pilot.business.areas[4].project,'preview without construction');biz('nyStart');
-   click('close');w.inspectLot(0,0);check('worksite');
-   test(el('dialog').querySelector('[data-build-progress]'),'inspect development');
-   pilot.stamp-=102000;click('close');click('take');biz('main');biz('native');
-   biz('nyCheck');biz('nyDeliver');scene('nyDone');biz('stock');biz('nyExit:1:0');biz('nySell');
-   test(pilot.business.areas[4].stock[1]===6,'allocate after delivery');
-   click('close');check('final map');
-   const ny=w.scenario('manhattan');openBusiness();check('fifth avenue');
-   for(const k of ['nyTry','nyLearn:1','nyTime:60','start','funding','mode:1','nyRooms','nyLease:1','nyPricing','nyBudget','nyStart']){
-    biz(k);check(k)
-    if(k==='nyRooms'&&+frame.width<+frame.height){
-     const last=has('nyLease:3').getBoundingClientRect(),viewport=dialog.querySelector('.content').getBoundingClientRect();
-     test(last.bottom<=viewport.bottom+1,'four floor choices clipped '+Math.ceil(last.bottom-viewport.bottom))
-    }
-   }
-   const nyArea=ny.business.areas[4];
-   w.advanceBusiness(nyArea.project.end-ny.time);check('construction complete');
-   biz('nyCheck');biz('nyDeliver');biz('stock');
-   w.advanceBusiness(nyArea.blocks.rentals[0].end-ny.time);check('lease complete');
-   test(!nyArea.blocks.rentals.length,'prelease expires');
-   test(ny.business.areas[4].stock[0]===4,'first lease returns four titles');
   }catch(e){err.add(frame.width+' '+String(e))}
  }
  out.textContent=(err.size?'失败 '+err.size+' '+[...err].slice(0,16).join(' • '):'通过')+' 共 '+num+' 个界面';

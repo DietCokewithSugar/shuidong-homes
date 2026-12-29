@@ -20,3 +20,9 @@ test('正式源码只保留经营入口，测试桩、预设资金和施工快�
  assert.match(src('studio.js'),/const key='rent_street_14';/);
  assert.match(src('studio.html'),/id="walkIn"/)
 });
+test('正式入口不包含五城委托、天赋向导或中介子菜单，拍照直接结算',()=>{
+ const game=src('studio.html')+src('studio.js');
+ assert.doesNotMatch(game,/localBiz|createDesk|biz:|租约簿|街坊安家|openTree|planAuto|<em hidden>|差 ¥/);
+ assert.match(game,/pay purchase/);assert.match(game,/E\.retire\(s\)/);
+ assert.match(src('walk.js'),/E\.redeemSeals\(s\(\),book.marks\)/)
+});
