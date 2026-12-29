@@ -406,9 +406,7 @@ const Avenue=(()=>{
  }
  function format(v){
   if(v<1000)return String(+v.toFixed(2));
-  const p=min(5,floor(Math.log10(v)/3)),x=v/1000**p;
-  const d=x<10?100:x<100?10:1;
-  return floor(x*d+1e-8)/d+['','K','M','B','T','Q'][p]
+  return RentalGoals.compact(v)
  }
  function rise(pin,value,bought,point){
   if(!(value>0)||!labels.animate)return;

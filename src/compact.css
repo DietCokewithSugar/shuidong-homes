@@ -173,3 +173,103 @@
 @media (orientation:landscape) and (max-width:800px){
  #riverwalk .w-nav button{min-height:44px;font-size:12px}
 }
+
+/* Reserve the first two positions while the first locked home becomes live. */
+#menu[data-tab=houses]{--plate:54px;--row:66px;--column:clamp(110px,30vw,122px)}
+#menu[data-tab=houses] #head{height:46px}
+#menu.starter[data-tab=houses] #list{padding-bottom:0;height:calc(2 * var(--row) + 10px)}
+#menu[data-tab=houses] #list :is(.row.homeRow,.row.nextHouse){height:var(--row);min-height:var(--row);position:relative}
+#menu[data-tab=houses] #list .homeRow .purchase{
+ position:relative;isolation:isolate;overflow:hidden;flex:0 0 var(--column);min-width:var(--column);
+ height:var(--plate);min-height:var(--plate);padding-inline:2px;letter-spacing:-.03em
+}
+#list .purchase.short{background:#eee8da;color:#59442c;border-color:#9b896f}
+#list .purchase.short small{color:#604c36}
+#list .purchase.short:before{
+ content:'';position:absolute;inset:0 auto 0 0;z-index:-1;pointer-events:none;
+ width:min(var(--cash,0%),calc(100% - 2px));background:linear-gradient(#ffda63ae,#f4ae3978);
+ box-shadow:inset -1px 0 #b7842338;transition:width .24s linear
+}
+#menu[data-tab=houses] #list .purchase.long b{font-size:12px}
+#list .single{position:absolute;inset-inline-start:4px;top:calc(50% - 22px);width:44px;height:44px;
+ padding:0;z-index:1;background:#e2f1d1;border:1px solid #6c9562;color:#20553f;border-radius:11px;line-height:1.2;font-size:13px}
+#list .single:not([hidden])+.details .parcelArt{visibility:hidden;min-width:44px}
+#tabs button{flex:1 1 0;min-width:0;border:1px solid transparent}
+#tabs .gated{color:#887c67}
+#tabs .gated>svg{filter:grayscale(1);opacity:.56}
+#tabs .gated i{position:absolute;top:0;left:calc(50% + 4px);line-height:1}
+#tabs .gated i svg{height:13px;width:13px}
+#head .positionCount.enough{background:var(--sun)}
+#list .staffSummary{padding:2px 5px;gap:4px}
+#list .staffHint{flex:1;display:grid;justify-content:start;text-align:left;min-width:0;font-size:12px;line-height:1.35;color:#524936}
+#list .staffHint b{font-size:13px;color:#215740}
+#list .pity{width:100%;gap:5px;background:#ffe9b0;border-radius:12px;color:#754619;margin-bottom:6px;font-size:14px}
+#list .silhouette{display:flex;align-items:center;justify-content:center;text-align:center;background:#ede7d6;color:#635741}
+#list .silhouette .art{filter:brightness(.36) grayscale(1);opacity:.56}
+#list .cityRow .cityIcon{padding:0;min-width:44px}
+#list .cityRow .seal{color:#755525}
+#dialog.biz [data-until].urgent{color:#9e2f15;background:#fff0c4;border-radius:6px;padding:1px 4px}
+body.siteHost #mapTools{top:calc(var(--top) + 50px)}
+@media(max-width:440px){
+ body.siteHost #cashIcon{display:none}
+ body.siteHost #wallet button{padding-inline:5px}
+ body.siteHost #wallet strong,body.siteHost #wallet #rate{font-size:clamp(14px,4.1vw,17px)}
+}
+@media(max-width:380px){
+ body.siteHost #wallet{top:calc(var(--top) + 46px)}
+ body.siteHost #corner,body.siteHost #mapTools{top:calc(var(--top) + 95px)}
+}
+@media(max-width:360px){
+ #menu[data-tab=houses]{--column:105px}
+ #list .homeRow .renovate{flex:0 0 44px}
+ #list .homeRow .details b{font-size:14px}
+ #list .homeRow .details small{gap:0 3px}
+ #list .homeRow .details small span{font-size:12px;line-height:1.2}
+ #list .homeRow .details:has(+.renovate) .art{width:38px;height:38px}
+ #list .row .purchase b{font-size:13px}
+ #list .row .purchase small{letter-spacing:-.05em}
+ #list .staffSummary .plain,#list .staffSummary .green{padding-inline:6px;font-size:13px}
+}
+@media(orientation:portrait) and (max-height:700px){
+ #menu[data-tab=houses]{--row:62px;--plate:52px}
+ #menu[data-tab=houses] #head{height:44px}
+ #dialog.biz .floorSummary .nyLot{padding:4px 7px;min-height:0}
+ #dialog.biz .floorSummary .nyLot .art,#dialog.biz .floorSummary .nyLot .pill{display:none}
+ #dialog.biz .floorSummary .nyStrip{padding:3px}
+ #dialog.biz .floorSummary strong{font-size:14px;margin:1px 0}
+ #dialog.biz[data-scene=nyRooms] .content{gap:4px}
+ #dialog.biz .bund{min-height:78px}
+ #dialog.biz .bund .art{max-width:80px}
+ #dialog.biz .bund>div{padding-block:3px 7px}
+}
+@media(min-width:900px) and (min-height:671px){
+ #menu[data-tab=houses]{--row:78px;--plate:61px}
+ #menu[data-empty=true] #list .homeRow .pay b{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){#list .purchase.short:before{transition:none}}
+#menu.starter[data-tab=houses] #list .row:last-child{margin-bottom:0}
+#dialog.biz .compareRates .ticket{grid-template-columns:minmax(0,1fr) auto minmax(93px,1.5fr) 18px;gap:4px;text-align:left}
+#dialog.biz .compareRates b:last-of-type{text-align:right;color:var(--deep)}
+#dialog.biz .compareRates b{font-size:14px}
+#dialog.biz .compareRates small{font-size:12px}
+#dialog.biz details.propertyExtra{margin:0}
+#dialog.biz details.propertyExtra summary{padding:11px 6px;min-height:44px}
+#dialog .stat span{flex-shrink:0}
+#dialog .stat b{overflow-wrap:anywhere}
+#dialog .foot .purchase.short{position:relative;isolation:isolate;overflow:hidden}
+#dialog .foot .purchase.short:before{content:'';position:absolute;inset:0 auto 0 0;width:min(var(--cash,0%),calc(100% - 2px));z-index:-1;background:linear-gradient(#ffda63ae,#f4ae3978);pointer-events:none}
+@media(max-height:700px) and (orientation:portrait){
+ #dialog.biz[data-scene=nyRooms] .selectCard{padding-block:4px;min-height:48px}
+ #dialog.biz[data-scene=nyRooms] .lineup{min-height:0;gap:4px;font-size:13px}
+ #dialog.biz[data-scene=nyRooms] .lineup small{margin:0;line-height:1.25}
+ #dialog.biz .floorSummary .nyLot:before{display:none}
+}
+@media (orientation:portrait) and (max-width:440px){
+ body.siteHost #wallet.compact strong,body.siteHost #wallet.compact #rate{font-size:14px}
+ body.siteHost #wallet button+button i{display:none}
+ body.siteHost #riverwalk .w-head{top:calc(48px + env(safe-area-inset-top))}
+}
+@media (max-width:380px) and (orientation:portrait){
+ body.siteHost #mapTools{flex-direction:row-reverse;align-items:start}
+ body.siteHost #mapTools:has(button:not([hidden])+button:not([hidden])){flex-direction:column}
+}

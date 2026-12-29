@@ -2,7 +2,7 @@
 function createRiverside({E,read,show,jump,root,render,save,redraw,tone,toast,act,btn,brief,box,label,tiny,stat,link,choice,feature,
  current,mainBtn,until,untilNext,ico,pill,track,art,tip}){
  const B=E.business,X=B.exchange,U=X.U;
- const fmt=v=>Math.abs(v)>=1e8?+(Math.abs(v)/1e8).toFixed(4)+'亿':+(Math.abs(v)/10000).toFixed(2)+'万';
+ const fmt=v=>Math.abs(v)>=1e12?+(Math.abs(v)/1e12).toFixed(3)+'万亿':Math.abs(v)>=1e8?+(Math.abs(v)/1e8).toFixed(4)+'亿':+(Math.abs(v)/10000).toFixed(2)+'万';
  const sign=v=>(v<0?'−':'+')+fmt(v),phase=i=>B.markets[i][0];
  const scene=(i,style=-1,status=0)=>'<canvas aria-hidden="true" class="art" data-art="s:'+[0,3,2,1,5][i]+':3:'+style+':'+status+'"></canvas>';
  const portrait=k=>art([4,1,3][k],0,'a');
@@ -103,10 +103,10 @@ function createRiverside({E,read,show,jump,root,render,save,redraw,tone,toast,ac
   const stamp=[X.period(s.time),X.phase(s.time+30)].join('/');
   f.stamp??=stamp;
   let body=poster(a,k,a.name+' · '+X.traits[a.trait],X.homes[a.i],quotes[k])+
-   label('按买家偏好预览 · 还可以改选')+[0,1].map(i=>cardChoice(a,i,s.time,'shChoose:'+i,i===j)).join('')+
    (a.i<2?'<div class="duet shModes">'+['自购','替房东代售'].map((n,i)=>btn('shMode:'+i,n,!!i===a.agency?'green':'plain')).join('')+'</div>':'')+
+   label('比较买家 · 按当前净利')+[0,1].map(i=>cardChoice(a,i,s.time,'shChoose:'+i,i===j)).join('')+
    feature('现在付',fmt(price),'含选中装修',fmt(spent))+
-   ledger([['挂牌价',fmt(a.price)],...(a.repair?[['必付整修',fmt(a.repair)]]:[]),[B.styles[k],fmt(X.cost(k))],['交易净利',sign(selected.profit)]])+
+   ledger([['挂牌价',fmt(a.price)],...(a.repair?[['必付整修',fmt(a.repair)]]:[]),[B.styles[k],fmt(X.cost(k))],['预计净利',sign(selected.profit)],['每 30 秒持有费',fmt(U)+' · 最多 12 次']])+
    tiny('预计回款 '+fmt(selected.cash)+' · '+(j?'接手 30 秒后能签':'装修后可签')+'。'+(left>=0?'按当前现金，完工还剩 '+fmt(left)+'。':''));
   if(a.agency)body+=tip('只垫装修费，盈利分 40%，亏损最多扣光装修费。不可出租，同时只接一份代售。');
   if(a.i===3)body+=brief('步道开放日',quoteAt(a,1,s.time).planning?'第二位买家到场时刚好开放，多出 2,918.4 万。':'两次预约都赶不上这次利好。');
@@ -114,12 +114,13 @@ function createRiverside({E,read,show,jump,root,render,save,redraw,tone,toast,ac
   const flower=E.price(s,3,0),wait=n=>Math.ceil(Math.max(0,n)/Math.max(1,E.rate(s)));
   if(s.money>=flower&&left<flower)body+=brief('会推迟新开花店','按当前总租金约等 '+wait(flower-left)+' 秒。花店基础每秒 '+fmt(B.rental(s,3,0))+'，还可先去开店。');
   if(!s.offices[3].team.length&&spent>0&&left<E.hireCost(s,3))body+=tiny('预留首聘中介 '+fmt(E.hireCost(s,3))+'，预计比现在多等 '+(wait(E.hireCost(s,3)-left)-wait(E.hireCost(s,3)-s.money))+' 秒攒钱。');
-  body+=tiny('挂牌还有 '+untilNext(s,60)+' 换期。接单后占一个名额 60 秒。买家意向会保留，每满 30 秒加收 364.8 万持有费，最多 12 次。');
+  body+=tiny('挂牌还有 '+untilNext(s,60)+' 换期。接单后占一个名额 60 秒。买家意向会保留。');
   let foot;
   if(!X.allowed(s,a,a.agency))foot=btn('shBoard',a.agency&&d.deals.some(a=>a.agency)?'已有代售 · 返回市场':'暂无名额 · 回市场','green');
   else if(f.stamp!==stamp)foot=mainBtn('shRefresh','行情有变，重新核价');
-  else if(a.agency)foot=mainBtn('shTake','接代售 · 暂不扣款');
-  else foot=pay('shTake',left<0?'先持有，暂不装修':'买下产权',price);
+  else if(a.agency)foot=mainBtn('shTake','接代售 · 现在付 0','含装修共 '+fmt(spent)+' · 只垫装修费');
+  else foot=act('biz:shTake','<b>自购 · 现在付 '+fmt(price)+'</b>'+tiny('含装修共 '+fmt(spent)+(left<0?' · 先持有':''))+'<em hidden></em>',
+   'gold pay',s.money<price,'data-cost="'+price+'"');
   show('这套房值得买吗？',current(3,0,body),foot,stay)
  }
  function file(a,stay){

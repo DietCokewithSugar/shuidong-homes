@@ -62,7 +62,11 @@ function createDesk({state,page,panel,redraw,save,toast,tone,act,priceBtn,ico,fm
  const river=createRiverside(shared),fifth=createFifth({...shared,hero,duo,row});
  const back=()=>btn('back',ico('back',16)+'返回');
  function clock(){
-  for(const el of $('dialog').querySelectorAll('[data-until]'))Numbers.text(el,fmtLeft(Math.max(0,Math.ceil(+el.dataset.until-s.time))));
+  for(const el of $('dialog').querySelectorAll('[data-until]')){
+   const seconds=Math.max(0,Math.ceil(+el.dataset.until-s.time));
+   Numbers.text(el,fmtLeft(seconds));
+   el.classList.toggle('urgent',seconds<=8)
+  }
   const bar=$('dialog').querySelector('[data-build-progress] i');
   if(bar&&d.project)bar.style.width=Math.max(0,Math.min(100,100*(1-(d.project.end-s.time)/d.project.seconds)))+'%'
  }
@@ -72,9 +76,12 @@ function createDesk({state,page,panel,redraw,save,toast,tone,act,priceBtn,ico,fm
  }
  function show(title,body,foot='',stay=false){
   const el=$('dialog').querySelector('.content'),top=stay&&el?el.scrollTop:0;
+  const expanded=stay&&el&&$('dialog').dataset.scene===route?[...el.querySelectorAll('details[open] summary')].map(el=>el.textContent):[];
   rev=revision();
   panel('biz',title,body,(path.length&&!(foot||'').includes('data-act="biz:back"')?back():'')+foot,'biz city'+c);
-  const area=$('dialog').querySelector('.content');area.scrollTop=top;
+  const area=$('dialog').querySelector('.content');
+  for(const node of area.querySelectorAll('details summary'))if(expanded.includes(node.textContent))node.parentElement.open=true;
+  area.scrollTop=top;
   for(const pick of area.querySelectorAll('select[data-pick]')){
    pick.onchange=()=>{draft[pick.dataset.pick]=+pick.value;render(true)}
   }
@@ -98,7 +105,14 @@ function createDesk({state,page,panel,redraw,save,toast,tone,act,priceBtn,ico,fm
   if(key==='shAlbum'&&c===3){jump('shAlbum');return}
   if(key==='letter'&&c===1){jump('letter');return}
   if(key==='locals'&&!c&&r.started){jump(B.rep(s)?'locals':'neighbors');return}
-  if(key==='continue'&&r.started){follow();return}
+  if(key==='continue'&&r.started){
+   if(c===2&&B.orders(s,c).length){root('contracts',{},['main']);return}
+   if(c===1){
+    const room=d.inns.find(a=>a.on&&!a.decor&&!a.paid&&L.count(a)>=40&&L.rating(s,c,a)>=3);
+    if(room){root('room',{id:room.id},['main','hotel']);return}
+   }
+   follow();return
+  }
   if(key==='fit')jump('fit',{t});
   else if(key==='hotel'&&B.available(s,c,1))jump('hotel');
   else if(key==='build'&&B.available(s,c,4))jump('build');
@@ -335,24 +349,26 @@ function createDesk({state,page,panel,redraw,save,toast,tone,act,priceBtn,ico,fm
   const last=H.line(s,i)?.last;
   if(!q.rows[draft.kind]?.ok)draft.kind=q.rows[last?.kind]?.ok?last.kind:q.best;
   const row=q.rows[draft.kind];
-  let body=hero(prop(c,t),getUnit(t)+' · '+g[0],'普通长租每月 '+cash(q.base)+'，6 个月 '+cash(6*q.base),pill(H.names[i]+'介绍'))+
-   label('比普通长租多收多少？')+
+  let body=hero(prop(c,t),getUnit(t)+' · '+g[0],'普通长租半年 '+cash(6*q.base),pill(H.names[i]+'介绍'))+
+   label('半年多收多少？ · 半年为 60 秒')+
    '<div class="tenders">'+q.rows.map((o,k)=>{
     const sub=k===0?o.ok?'到期发券 · 现价可抵 '+cash(credit):'抵扣券名额已占用':
      k===1?'可选续签'+(q.best===1?' · 半年租金最高':''):
-     (o.months<6?'提前 '+(6-o.months)+' 个月腾房':'住满半年')+(q.best===2?' · 租金最高':'');
-    return act('biz:kind:'+k,'<span><b>'+H.tenants[i][k]+' · '+H.labels[k]+'</b>'+tiny(cash(o.monthly)+'/月 × '+o.months+' 个月')+tiny(sub)+'</span><span>'+tiny('半年多收')+'<strong>'+signed(o.money)+'</strong></span>'+ico(draft.kind===k?'check':'next',18),'ticket'+(draft.kind===k?' chosen':''),!o.ok,'aria-pressed="'+(draft.kind===k)+'"')
+     (o.months<6?'提前 '+(6-o.months)*10+' 秒腾房':'住满半年')+(q.best===2?' · 租金最高':'');
+    return act('biz:kind:'+k,'<span><b>'+H.tenants[i][k]+' · '+H.labels[k]+'</b>'+tiny('占用 '+o.months*10+' 秒')+tiny(sub)+'</span><span>'+tiny('半年多收')+'<strong>'+signed(o.money)+'</strong></span>'+ico(draft.kind===k?'check':'next',18),'ticket'+(draft.kind===k?' chosen':''),!o.ok,'aria-pressed="'+(draft.kind===k)+'"')
    }).join('')+'</div>'+
-   tiny('按 6 个月算，1 个月 10 秒。短约到期后自动恢复普通长租。'+(d.route===0?'已扣除放弃的夜市加成。':'')+(q.plus?'加分达标，品质价多签两个月。':''));
+   '<details class="propertyExtra"><summary>每秒增收与租期换算</summary>'+
+   stat('原长租 · 每月',cash(q.base))+q.rows.map((o,k)=>stat(H.tenants[i][k]+' · '+o.months+' 个月',delta(o.gain))).join('')+
+   tiny('每月 10 秒。短租到期后恢复长租，其余时间按长租计。'+(d.route===0?'已扣除放弃的夜市加成。':'')+(q.plus?'加分达标，品质价多签两个月。':''))+'</details>';
   if(row.kind===0)body+=tip('抵扣券只用于惠州熟人带看。'+(rec.wait?'下次带看还有 '+rec.wait+' 秒。':'')+'抵扣上限 '+cash(q.cap)+'，最多抵应付价的 8%，不折现。'+(row.money+credit>q.rows[q.best].money?'按当前推荐价，用券后预计比只收租多省 '+cash(row.money+credit-q.rows[q.best].money)+'。':'只看本期总收益，建议选'+H.labels[q.best]+'。'));
   if(row.gift>=0)body+=tiny('本期借用'+B.gear[row.gift][0]+'，到期前不能再给其他介绍租约用。');
-  if(!q.plus)body+=box(label(B.axes[q.axis]+q.attrs[q.axis]+' → '+q.need+' · 多签 2 个月')+
+  if(!q.plus)body+='<details class="propertyExtra"><summary>改造费用与回本</summary>'+box(label(B.axes[q.axis]+q.attrs[q.axis]+' → '+q.need+' · 多签 2 个月')+
    stat('改造费 '+price(q.full),'扣费后 '+signed(q.improved))+
    tiny('和直接签'+H.labels[q.best]+'相比，首期'+(q.improved>q.net?'多赚 ':'少留 ')+cash(q.improved-q.net)+'。'+
     (q.improved<q.net&&q.improved+q.full>q.net?'同样条件需 '+Math.ceil(q.full/(q.improved+q.full-q.net))+' 次才回本，下批需求会变。':''))+
-   btn('localFit:1','查看'+B.upgrades[q.axis]+'改造','tool'));
+   btn('localFit:1','查看'+B.upgrades[q.axis]+'改造','tool'))+'</details>';
   body+=compareInn(t,q)+btn('map','暂不签约，继续普通长租','plain');
-  show('给谁留这套房？',body,mainBtn('rentTo','签给'+H.tenants[i][row.kind]+' · 占用 '+row.months*10+' 秒',delta(row.gain)+' · 到期前不能换用途'),stay)
+  show('给谁留这套房？',body,mainBtn('rentTo','签给'+H.tenants[i][row.kind]+' · 半年 '+signed(row.money),'占用 '+row.months*10+' 秒 · 到期前不能换用途'),stay)
  }
  function neighbors(stay){
   const rows=B.wishes.map(([k,story,x,a,y,b],i)=>{
@@ -379,10 +395,10 @@ function createDesk({state,page,panel,redraw,save,toast,tone,act,priceBtn,ico,fm
  }
  function leaseReview(stay){
   const {i,t}=draft,w=B.wishes[i],base=B.rental(s,c,t),after=base*(i?1.35:1.55);
-  const body=hero(prop(c,t),getUnit(t),w[0],pill('长期租约 · 1 套'))+
-   feature('原长租',per(rent(t)),'签约后净租差',per(after))+
+  const body=hero(prop(c,t),getUnit(t),w[0],pill('本轮留给'+w[0].split(' · ')[1]+' · 1 套'))+
+   feature('原长租',per(rent(t)),'签约后租金',per(after))+
    stat('街坊回礼',B.gear[i].join(' · '))+tip('签约后这套房会一直留给这位街坊，本轮不能再改成民宿或给企业。','key');
-  show('确认租给谁',current(0,2,body),mainBtn('lease','签给'+w[0].split(' · ')[1],delta(after-rent(t))),stay)
+  show('确认租给谁',current(0,2,body),mainBtn('lease','签给'+w[0].split(' · ')[1],'每秒多 '+cash(after-rent(t))),stay)
  }
  function recommend(stay){
   const a=B.referral(s,c);
@@ -403,7 +419,10 @@ function createDesk({state,page,panel,redraw,save,toast,tone,act,priceBtn,ico,fm
   return '<div class="ribbon '+(n.season===2?'hot':'')+'">'+ico(n.season===2?'spark':'clock',20)+L.seasons[n.season]+' · 第 '+(n.m%2+1)+' 月<b>'+until(n.next)+' 后到'+L.seasons[L.cycle[(n.period+1)%4]]+'</b></div>'
  }
  const sampleLink=()=>link('practice',ico('key',30),'邱姨 · 茶铺楼上的第一单','帮乐队挑隔音、定房价 · 免费试营业');
- function rates(q,picked,action){
+ function rates(q,picked,action,base){
+  if(base!=null)return '<div class="tariffs compareRates">'+q.options.map((o,i)=>act('biz:'+action+':'+i,
+   '<b>'+B.prices[i]+'</b>'+tiny('比长租')+'<b>'+(o.loss?'预计亏损':delta(o.net/10-base))+'</b>'+ico(o.loss?'lock':i===picked?'check':'next',17),
+   'ticket'+(i===picked?' chosen':''),o.loss,'aria-pressed="'+(i===picked)+'"')).join('')+'</div>';
   return '<div class="tariffs">'+q.options.map((o,i)=>act('biz:'+action+':'+i,
    '<span><b>'+B.prices[i]+'</b>'+tiny('¥'+tick(o.nightly)+'/晚')+'</span><span>'+o.nights+' 晚'+tiny('每月入住')+'</span><span><b>'+(o.loss?'亏损':cash(o.net))+'</b>'+tiny('月净租')+'</span>',
    'ticket'+(i===picked?' chosen':''),o.loss,'aria-pressed="'+(i===picked)+'"')).join('')+'</div>'
@@ -502,22 +521,25 @@ function createDesk({state,page,panel,redraw,save,toast,tone,act,priceBtn,ico,fm
   const plan=readPlan(),opt={...origin,price:plan?3:draft.price,plan,intro:introPrice()};
   const v=L.info(s,c,opt,phase),base=rent(opt.t),gain=v.profit-base,fee=B.innCost(s,c,opt.t);
   const estimate=L.forecast(s,c,opt,p,base*10,a?0:fee);
-  let body=season()+feature('原长租 / 月',cash(base*10),L.seasons[phase]+'净租 / 月',cash(v.net),gain<0)+
-   rates(v,plan?-1:draft.price,'price')+duo(btn('price:3','自动择优',draft.price===3?'green':'plain'),btn('price:4','按季排价',plan?'green':'plain'));
+  const recovery=estimate.avg>0&&Number.isFinite(estimate.months)?'约 '+estimate.months*10+' 秒回本':'暂不能回本';
+  let body=season()+feature('原长租',per(base),L.seasons[phase]+'净租',per(v.profit),gain<0)+
+   rates(v,plan?-1:draft.price,'price',base)+duo(btn('price:3','自动择优',draft.price===3?'green':'plain'),btn('price:4','按季排价',plan?'green':'plain'));
   if(plan)body+='<div class="seasonPlan">'+L.seasons.map((k,i)=>select(k,'p'+i,B.prices.map((x,j)=>[j,x]),plan[i])).join('')+'</div>';
   if(!a&&plan&&d.innStart!=null)body+=select('本期余下时间','intro',[[-1,'跟随排价'],...B.prices.map((x,j)=>[j,x])],draft.intro??-1);
   const desired=opt.intro??plan?.[phase]??draft.price;
   body+=tiny((desired!==3&&desired!==v.pick?'原档会亏损，已改用盈利价。':'')+(a?'下季':'本季')+'用'+B.prices[v.pick]+'价。'+(plan?'依次设置淡、平、旺季。':desired===3?'换季自动选净租最高档。':'固定报价，预计亏损时自动换档。'))+
+   '<details class="propertyExtra"><summary>每晚价格、入住与经营成本</summary>'+
+   v.options.map((o,i)=>stat(B.prices[i]+' · '+cash(o.nightly)+'/晚',o.nights+' 晚/月 · '+(o.loss?'预计亏损':cash(o.net)))).join('')+
    stat('流水 '+cash(v.gross),'经营费 −'+cash(v.fee))+stat('固定成本 −'+cash(v.fixed),'净赚 '+per(v.profit))+
    stat((a?'下':'本')+'期起两季对比长租',signed(estimate.delta))+stat('整轮月均增收',signed(estimate.avg))+
-   tiny('每月 10 秒，房费已扣 20% 经营费和固定成本。按现有星级估算，保留房屋品质加成，忽略未来包场。');
+   tiny('每月 10 秒，房费已扣 20% 经营费和固定成本。按现有星级估算，保留房屋品质加成，忽略未来包场。开业费按整轮平均增收估算回本时间。')+'</details>';
   if(estimate.avg<=0)body+=tip('按当前方案不如长租。可先补配套，或换成自动定价。');
-  else if(!a)body+=tip('只算开业费，预计 '+estimate.months+' 个月回本。转营后这套房停收长租。');
+
   if(a&&plan){
    const count=L.bulk(s,c,plan);
    if(count>1)body+=btn('bulk','下季应用到本城 '+count+' 家店'+tiny('跳过已接单或准备转长租的店'),'tool')
   }
-  const sub=v.stars+' 星 · 比长租 '+delta(gain);
+  const sub=(a?'下季':'本季')+' '+delta(gain)+(a?'':' · '+recovery);
   show(a?'下季调价 · '+L.seasons[phase]:'定好价，再开门',a?body:current(1,2,body),
    a?mainBtn('reprice','确认调价',sub):pay('inn','开业',fee,sub),stay)
  }
@@ -598,6 +620,9 @@ function createDesk({state,page,panel,redraw,save,toast,tone,act,priceBtn,ico,fm
  }
  function contracts(stay){
   const ids=B.orders(s,c);
+  const canBid=i=>{const a=B.offer(s,c,i);return E.sum(a.slots)>=a.size};
+  ids.sort((a,b)=>Number(canBid(b))-Number(canBid(a)));
+  const readyOrder=ids.find(canBid);
   let body=brief('本批订单还剩 '+untilNext(s,30),'先看符合条件的套数，再选一笔订单配房。','clock');
   body+=ids.map(i=>{
    const a=B.offer(s,c,i),n=Math.min(a.size,E.sum(a.slots));
@@ -606,7 +631,9 @@ function createDesk({state,page,panel,redraw,save,toast,tone,act,priceBtn,ico,fm
   if(!ids.length)body+=tip('这一批已处理完。新订单会自动出现。');
   if(d.jobs.length)body+=label('履约中 · 到期自动还房')+d.jobs.map(j=>stat(B.clients[j.i][0]+' · '+E.sum(j.units)+' 套',until(j.end))).join('');
   body+=btn('relationships',ico('agents',24)+'查看合作关系','ticket');
-  show('选一家企业',current(2,0,body),btn('more','去找更多房','plain'),stay)
+  const action=readyOrder!=null?mainBtn('bid:'+readyOrder,'给'+B.clients[readyOrder][0]+'配房','房源已齐 · 可改选其他订单'):
+    ids.length?btn('more','去找更多房','plain'):btn('map','回到街区','green');
+  show('选一家企业',current(2,0,body),action,stay)
  }
  function relationships(stay){
   const body=brief('同一家企业多合作几次','完成 2 单成为长期客户，4 单成为战略客户。关系越好，补贴越高。','agents')+
@@ -621,30 +648,31 @@ function createDesk({state,page,panel,redraw,save,toast,tone,act,priceBtn,ico,fm
  }
  function allocate(stay){
   const i=draft.i;
-  if(!B.orders(s,c).includes(i)){expired(stay);return}
+  if((draft.batch!=null&&draft.batch!==Math.floor(B.month(s)/3))||!B.orders(s,c).includes(i)){expired(stay);return}
   const a=B.offer(s,c,i),u=draft.units;
   for(let t=0;t<u.length;t++)u[t]=Math.min(u[t],a.slots[t]);
   const n=E.sum(u),possible=E.sum(a.slots);
   let body=brief(a.name+' · 已选 '+n+' / '+a.size+' 套',needs(i)+' · '+untilNext(s,30)+' 后换单','agents')+track(n,a.size);
   if(possible>=a.size)body+=btn('fill','帮我选满 '+a.size+' 套'+tiny('选好后可以调整'),'ticket gear');
   else body+=tip('合格房源还差 '+(a.size-possible)+' 套。可以给现有房子补配套，或先找房。','hammer');
-  for(const t of B.types(s,c)){
+  const sorted=B.types(s,c).sort((a1,a2)=>Number(!!a.slots[a2])-Number(!!a.slots[a1]));
+  for(const t of sorted){
    const ok=a.slots[t],free=B.spare(s,c,t);
    body+=box(row(prop(c,t),getUnit(t),ok?'符合 · 可用 '+free+' 套':free?shortfall(t,targets(B.clients[i])):'已占用',ok?amount('unit:'+t,u[t],Math.min(ok,a.size-n+u[t])):
     free?btn('fit:'+t,'补配套'):pill('已占用',false)))
   }
   body+=duo(btn('skip','跳过订单'),btn('more','去找房'));
-  show('凑齐一批房',current(2,1,body),btn('contract',n===a.size?'核对合同':'还差 '+(a.size-n)+' 套','gold',n!==a.size),stay)
+  show('凑齐一批房',current(2,1,body),btn('contract',(n===a.size?'核对合同':'还差 '+(a.size-n)+' 套')+tiny(untilNext(s,30)+' 后换单'),'gold doIt',n!==a.size),stay)
  }
  function contract(stay){
   const {i,units}=draft;
-  if(!B.orders(s,c).includes(i)){expired(stay);return}
+  if((draft.batch!=null&&draft.batch!==Math.floor(B.month(s)/3))||!B.orders(s,c).includes(i)){expired(stay);return}
   const a=B.offer(s,c,i),increase=E.sum(units.map((v,t)=>v*B.rental(s,c,t)))*(a.bonus-(c===0&&d.route===0?6:0))/100;
   const body=brief(a.name+' · '+a.size+' 套','企业补贴 +'+a.bonus+'% · '+untilNext(s,30)+' 后换单','agents')+
    units.map((n,t)=>n?stat(getUnit(t),n+' 套'):'').join('')+
    feature('合同期 '+a.months+' 个月',span(a.months*10),'每秒增收',signed(increase))+
    tip('签约后这批房暂时不能开民宿或再接单。到期自动恢复长租，合作次数加一。','key');
-  show('核对企业合同',current(2,2,body),mainBtn('sign','确认签约',delta(increase)),stay)
+  show('核对企业合同',current(2,2,body),mainBtn('sign','确认签约 · '+delta(increase),untilNext(s,30)+' 后换单'),stay)
  }
  function tape(){
   const p=B.market(s),[name,news]=B.markets[p];
@@ -790,7 +818,8 @@ function createDesk({state,page,panel,redraw,save,toast,tone,act,priceBtn,ico,fm
   if(key==='main'||page()!=='biz'){open(key,i);return}
   if(key==='continue'){follow();return}
   if(key==='back'){previous();return}
-  if((oldRevision&&rev!==oldRevision)||rev!==revision()){
+  const opening=key==='start'&&route==='main'&&!r.started;
+  if(!opening&&((oldRevision&&rev!==oldRevision)||rev!==revision())){
    render(true);toast('进度已更新，请重新确认');return
   }
   if(shown!=null){
@@ -843,7 +872,7 @@ function createDesk({state,page,panel,redraw,save,toast,tone,act,priceBtn,ico,fm
    if(key==='adjust'){jump(view,{id:draft.id});return}
    jump(view,draft);return
   }
-  if(key==='bid'){jump('allocate',{i,units:Array(15).fill(0)});return}
+  if(key==='bid'){jump('allocate',{i,batch:Math.floor(B.month(s)/3),units:Array(15).fill(0)});return}
   if(key==='pick'){
    if(draft.t!==i){delete draft.theme;draft.t=i}
    render(true);return
@@ -892,7 +921,7 @@ function createDesk({state,page,panel,redraw,save,toast,tone,act,priceBtn,ico,fm
    case 'toggle':case 'decor':
     ok=B.manage(s,c,draft.id,key);msg=key==='decor'?'布置中，次月生效':roomBefore.closing?'季末改回长租':'继续营业';go='room';break;
    case 'skip':ok=B.skip(s,c,draft.i);msg='已放弃';go='contracts';break;
-   case 'sign':ok=B.sign(s,c,draft.i,draft.units);break;
+   case 'sign':if(route!=='contract'||draft.batch!==Math.floor(B.month(s)/3)){expired(true);return}ok=B.sign(s,c,draft.i,draft.units);break;
    case 'acquire':ok=B.acquire(s,c,i);break;
    case 'rent':ok=B.trade(s,c,draft.id,2);msg='出租状态已更新';break;
    case 'remodel':ok=B.remodel(s,c,draft.id,i);msg='翻新完成';break;

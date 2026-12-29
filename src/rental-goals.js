@@ -38,6 +38,20 @@ const RentalGoals=(()=>{
   return {direct,first,cost,gain,goal,via:after(cost,gain),
    fitted:fit?.gain>0&&fit.cost<goal?after(fit.cost,fit.gain):null}
  }
- return {next,wait,compare}
+ // Currency shown on the HUD and every purchase quote uses the same scale.
+ function compact(value,up=false){
+  const n=Math.max(0,value),units=['','万','亿','万亿','亿亿','万亿亿','亿亿亿'];
+  let k=0;
+  while(k<units.length-1&&n>=1e4**(k+1))k++;
+  const scaled=n/1e4**k,precision=!k?1:scaled<10?100:scaled<100?10:1;
+  const unitsOfPrice=n/(1e4**k/precision);
+  const a=(up?Math.ceil(unitsOfPrice):Math.floor(unitsOfPrice))/precision;
+  return a===10000&&k<units.length-1?'1'+units[k+1]:a+units[k]
+ }
+ function funding(cash,cost){
+  if(cash>=cost)return 100;
+  return Math.min(99.9,Math.max(0,Math.floor(cash/cost*1000)/10))
+ }
+ return {next,wait,compare,compact,funding}
 })();
 if(typeof module!=='undefined')module.exports=RentalGoals;

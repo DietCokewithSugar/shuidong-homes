@@ -103,7 +103,7 @@ function createFifth({E,read,show,jump,root,render,save,redraw,tone,toast,act,bt
  }
  function rooms(stay){
   const {s,draft:f}=read(),p=preview(s,f),v=T.sale(s,p,f.tier,f.keep);
-  let body=heroLot(p,v)+tiny(detail[p.i]+'。团队入住后，剩余房源才能参加开盘。');
+  let body='<div class="floorSummary">'+heroLot(p,v)+'</div>';
   const origin=[1,3,2][p.i];
   if(origin&&s.seen.includes('nyStory'+origin)){
    body+=tiny(['还记得成都那四间连在一起的房吗？','顾桐还记得你在上海看过的楼顶。','星河科技想像在北京一样整组租下来。'][p.i]+
@@ -115,6 +115,7 @@ function createFifth({E,read,show,jump,root,render,save,redraw,tone,toast,act,bt
     j?a.q+' 套 × '+a.term+' 秒 · 加收 '+fmt(a.bonus*a.term):'全部可售，剩余自动长租',
     '<div class="nyEnd">'+tiny('可售 '+(p.share-a.q))+'<b>'+fmt(m.cash)+'</b></div>')
   }).join('');
+  body+=tiny(detail[p.i]+'。团队入住后，剩余房源才能参加开盘。');
   body+=tip(p.q?T.names[p.i]+' · 每秒额外 '+fmt(p.bonus)+'。交楼开始计租，期满转普通长租。':'公开带看没有团队加价。下一步选择售价和保留套数。','key');
   show('先把哪一层留出来？',body,mainBtn('nyPricing','预选开盘价',T.prices[f.tier]+'预计卖 '+v.n+' 套'),stay)
  }
@@ -137,7 +138,7 @@ function createFifth({E,read,show,jump,root,render,save,redraw,tone,toast,act,bt
   let body=demand(s,p,f)+forecast(s,p,v,d.plan,paid)+
    tiny('收回用时假设不改用途、不回售。开盘后，普通空闲房只可按每套 '+fmt(Math.round(T.unit(p.i)*.92))+' 回售。');
   if(!v.kept)body+=tip('全卖没有后续租金。开下一城还需要本地收租。');
-  show(paid?'开盘 · 分配产权':'预选售价',body,mainBtn(paid?'nyCheck':'nyBudget',paid?'核对交楼':'查看开工预算','卖 '+v.n+' 套 · 留 '+v.kept+' 套'),stay)
+  show(paid?'开盘 · 分配产权':'预选售价',body,mainBtn(paid?'nyCheck':'nyBudget',paid?'核对交楼':'查看开工预算','卖 '+v.n+' · 留 '+v.kept+' · '+(Number.isFinite(v.recover)?'交楼后约 '+time(v.recover)+' 回本':'未回本')),stay)
  }
  function budget(stay){
   const {s,d,draft:f}=read(),p=preview(s,f),v=T.sale(s,p,f.tier,f.keep);

@@ -126,7 +126,7 @@ function makeWalk({root,s,E,canWrite=()=>true,sync,save,focusHome,quiet,tone,toa
   $('.w-pins').innerHTML=html
  }
  function nav(r){
-  const n=r.total,buttons=[['map','map','全城'],['home','home','小楼'],['album','album','风物册'],['manage','city','收租']];
+  const n=r.total,buttons=[['map','map','全城'],['home','home','小楼'],['album','album','风物册'],['manage','city','回经营']];
   return '<div class="w-nav">'+buttons.map(([a,i,name])=>btn(a===('map')&&map?'street':a,icon(i,33)+'<span>'+(a==='map'&&map?'回老街':name)+'</span>'+(a==='album'?'<em>'+n+'/12</em>':''),((a==='map'&&map)||(a==='home'&&floor!=null))?'w-here':'')).join('')+'</div>'
  }
  function mission(r){

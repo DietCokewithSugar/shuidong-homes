@@ -35,3 +35,26 @@ test('已有公司或更高级房型时不再展示开局目标',()=>{
  s.time=1500;assert.ok(E.open(s,1));s.city=0;
  assert.equal(G.next(E,s),null)
 });
+
+test('按整批实际报价计算攒钱进度，仅在现金足额时填满',()=>{
+ assert.equal(G.funding(0,425),0);
+ assert.equal(G.funding(100,400),25);
+ assert.equal(G.funding(99999,100000),99.9);
+ assert.equal(G.funding(400,400),100);
+ assert.equal(G.funding(600,400),100);
+ const s=E.start(1);
+ for(const n of [5,10]){
+  const total=E.quote(s,0,0,n);
+  assert.ok(total>n*E.price(s,0,0));
+  assert.equal(G.funding(total/2,total),50)
+ }
+});
+test('中文金额不提前报满，成本不向下取整',()=>{
+ assert.equal(G.compact(9999), '9999');
+ assert.equal(G.compact(11000,true), '1.1万');
+ assert.equal(G.compact(11001,true), '1.11万');
+ assert.equal(G.compact(99999999), '9999万');
+ assert.equal(G.compact(99999999,true), '1亿');
+ assert.equal(G.compact(263000000), '2.63亿');
+ assert.equal(G.compact(1230000000000), '1.23万亿')
+});
