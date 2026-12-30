@@ -1,5 +1,5 @@
 // Shares the main game's dialog and action dispatcher. The card renders existing 3D assets.
-function makeProfile({E,get,host,panel,act,art,models,money,tick,fmt,save,toast,tone,$,page,refreshUI,owned}){
+function makeProfile({E,get,host,panel,act,art,models,money,tick,fmt,save,toast,tone,$,page,refreshUI,owned,rights,manage}){
  const H=E.honors,service=HonorTap.connect(host,H.tap);
  let user=null,request=null,view='home',tab='growth',pos=0,badge='',fresh=false,lastCount=0;
  const portrait=n=>'<i class="honorFace">'+art(n,0,'a')+'</i>';
@@ -7,7 +7,7 @@ function makeProfile({E,get,host,panel,act,art,models,money,tick,fmt,save,toast,
  const paintPhoto=el=>{
   if(!el||!user?.url)return;
   const image=new Image();image.alt='';image.referrerPolicy='no-referrer';
-  image.onload=()=>{if(el.isConnected)el.replaceChildren(image)};
+  image.onload=()=>{if(el.isConnected&&rights.can('avatar'))el.replaceChildren(image)};
   image.src=user.url
  };
  function drawAvatar(){
@@ -22,7 +22,7 @@ function makeProfile({E,get,host,panel,act,art,models,money,tick,fmt,save,toast,
  }
  function changed(items,initial=false){
   const h=get().honors;
-  if(initial){user=request=null;badge='';lastCount=h.got.length;fresh=false}
+  if(initial){badge='';lastCount=h.got.length;fresh=false}
   if(items.length&&!initial){
    fresh=true;
    const best=items.reduce((a,b)=>a.rank>=b.rank?a:b);
@@ -111,19 +111,28 @@ function makeProfile({E,get,host,panel,act,art,models,money,tick,fmt,save,toast,
   show('更换头像','<div class="faceGrid">'+Array.from({length:8},(_,i)=>action('pick:'+i,portrait(i),
    !user&&get().honors.face===i?'chosenFace':'','aria-label="房东头像 '+(i+1)+'"')).join('')+'</div>'+
    (typeof host?.getUserInfo==='function'?'<p>授权后，本次游戏可显示你的 TapTap 昵称和头像。切换游戏头像即可恢复默认昵称。</p>'+
-    action('tap',request?'正在读取…':'使用 TapTap 昵称和头像','green useTap'):''),
+    action('tap',request?'正在读取…':user?'管理平台头像':'使用 TapTap 昵称和头像','green useTap'):''),
    back())
  }
- async function identity(){
-  if(request||!host||view!=='faces')return;
-  const job=request={};faces();
-  const active=()=>request===job&&owned()&&page()==='profile'&&view==='faces';
+ async function identity(interactive=false){
+  if(!rights.can('avatar')||!host||user||request||(!interactive&&!owned()))return;
+  const job=request={};
+  const active=()=>request===job&&(interactive||owned())&&rights.can('avatar');
   try{
-   const data=await HonorTap.profile(host);
+   const data=await HonorTap.profile(host,{interactive,verified:true});
    if(!data||!active())return;
-   user=data;delete $('landlord').dataset.state;home()
-  }catch{if(active())toast('未获取资料，可继续使用游戏头像')}
-  finally{if(request===job){request=null;if(page()==='profile'&&view==='faces')faces()}}
+   user=data;delete $('landlord').dataset.state;drawAvatar();
+   if(page()==='profile'&&['home','faces'].includes(view))home()
+  }catch{
+   if(active()){
+    await rights.save({...rights.values,avatar:false});
+    if(interactive)return '未获取资料，继续使用游戏头像'
+   }
+  }finally{if(request===job){request=null;if(page()==='profile'&&view==='faces')faces()}}
+ }
+ function clearIdentity(){
+  user=request=null;
+  if(get())drawAvatar()
  }
  function route(k,x){
   if(k==='home'){home();return}
@@ -133,10 +142,14 @@ function makeProfile({E,get,host,panel,act,art,models,money,tick,fmt,save,toast,
    const h=get().honors,old=h.face;
    h.face=+x;
    if(!save()){h.face=old;return}
-   request=user=null;home()
+   if(rights.values.avatar)rights.save({...rights.values,avatar:false});
+   clearIdentity();home()
   }
-  if(k==='tap')identity();
-  if(k==='native'&&!service?.open())toast('成就服务暂不可用');
+  if(k==='tap')manage('avatar');
+  if(k==='native'){
+   if(!rights.can('honors'))manage('honors');
+   else if(!service?.open())toast('成就服务暂不可用')
+  }
   if(k==='all')book('growth');
   if(k==='tab')book(x);
   if(k==='item')detail(x);
@@ -152,5 +165,5 @@ function makeProfile({E,get,host,panel,act,art,models,money,tick,fmt,save,toast,
   if(page()!=='profile')return;
   if(view==='detail'&&badge&&get().honors.got.includes(badge)&&!$('dialog').querySelector('[data-act="honor:wear"]'))detail(badge)
  }
- return {changed,route,tickProfile,send:()=>service?.sync(get().honors.got),cancel:()=>{request=null}}
+ return {changed,route,tickProfile,identity,clearIdentity,send:()=>rights.can('honors')&&service?.sync(get().honors.got)}
 }

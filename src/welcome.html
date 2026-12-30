@@ -1,0 +1,59 @@
+<dialog id="welcome" aria-labelledby="gateTitle">
+ <div class="arrival">
+  <div class="arrivalBrand">
+   <img class="streetLogo" alt="收租街" width="780" height="520" src="data:image/webp;base64,<!--LOGO-->">
+   <div id="maker">小猴爱玩工作室</div>
+  </div>
+  <section class="permit">
+   <div id="preferences">
+    <div class="gateServices">
+    <header><h1 tabindex="-1" autofocus id="gateTitle"></h1><button id="gateClose" aria-label="关闭" hidden></button></header>
+    <p id="gateIntro"></p>
+    <div id="gateList"></div>
+    </div>
+    <div class="gateActions">
+    <div class="legalLine">
+     <label><input type="checkbox" id="agree" aria-label="我已阅读并同意用户协议和隐私政策"><span>我已阅读并</span>同意</label><button id="userTerms">《用户协议》</button>和<button id="dataTerms">《隐私政策》</button>
+    </div>
+    <p id="gateNote" role="status" hidden></p>
+    <button class="green enterStreet" id="gateSave"></button>
+    <button id="gateLocal">不同意，仅在本机玩</button>
+    </div>
+   </div>
+   <section id="gateDoc" hidden>
+    <h2 tabindex="-1" id="docTitle"></h2>
+    <div class="docBody" tabindex="0">
+     <article id="termsBody">
+      <p>小猴爱玩工作室 · 2026 年 12 月 30 日</p>
+      <h3>在收租街经营</h3>
+      <p>《收租街》是休闲模拟经营游戏。你可以在本机买房、收租、翻新和解锁城市。游戏内的房产、租金与奖励仅用于游玩，不可兑换现金或交易。请遵守平台规则，合理安排游戏时间。</p>
+      <h3>进度与公平</h3>
+      <p>本机存档保存在当前浏览器或应用内，清除数据或更换设备可能丢失进度。换机前请先核对备份时间。请勿篡改成绩、刷榜、利用漏洞或冒用他人账号。</p>
+      <h3>可选服务</h3>
+      <p>TapTap 版可按需开启联网服务。广告奖励仅在主动选择并完整观看后发放，你也可以直接领取普通收益。不开启联网服务也能经营。不满十四周岁请由监护人陪同阅读，取得监护人同意后再开启联网服务。</p>
+      <h3>反馈与帮助</h3>
+      <p>可通过小猴爱玩工作室 QQ 群 1132416471 联系管理员。请勿在群里公开账号凭据或个人资料。</p>
+     </article>
+     <article id="privacyBody">
+      <p>小猴爱玩工作室 · 2026 年 12 月 30 日</p>
+      <h3>保存在本机的内容</h3>
+      <p>为继续游戏，本机保存经营进度、设置、图鉴及本页选择。清除应用或网站数据会移除这些本地记录。授权选择不随云存档迁移。网页独立版仅在本机保存。</p>
+      <h3>TapTap 小游戏服务</h3>
+      <p>在 TapTap 版中，你可以逐项选择。TapTap 通过当前平台账号提供以下服务。</p>
+      <p><b>云存档</b>　备份经营进度、称号、广告完成次数、设置和风物册标记，供同账号恢复。游戏照片不上传。自动备份可在云存档中暂停。</p>
+      <p><b>全服排名</b>　查看时读取榜单。参与后向 TapTap 提交累计租金收益、历史最高每秒租金和完整观看广告次数，全服玩家可看到平台昵称、成绩和名次。</p>
+      <p><b>成就</b>　开启后向 TapTap 提交已达成的成就编号，补发历史成就，用于记录解锁情况。</p>
+      <p><b>头像</b>　经平台授权后读取 TapTap 昵称和头像用于房东主页与头像栏，资料只在本次运行中显示，不写入存档。再次进入时仅在已有平台授权时读取。</p>
+      <p><b>激励视频</b>　主动选择观看时，TapTap 激励视频接口用于播放和确认观看结果，游戏据此发放奖励并累计完成次数。不同意这些可选服务仍可获得基础收益。</p>
+      <h3>管理和撤回</h3>
+      <p>在「设置 → 隐私与授权」中可随时关闭功能，停止后续同步。关闭不会自动删除历史云档、榜单成绩和成就。平台记录的保存与删除按 TapTap 对应服务规则办理。可通过平台或工作室 QQ 群 1132416471 私信管理员申请查阅、更正或删除，请勿在群内发送个人资料。</p>
+      <p>不满十四周岁请在监护人陪同下阅读并取得监护人同意后再使用联网服务。</p>
+      <button id="tapContract" hidden>查看平台隐私保护指引</button>
+      <p id="tapNote" role="status" hidden>暂时无法打开，请在 TapTap 内查看。</p>
+     </article>
+    </div>
+    <button class="green enterStreet" id="gateBack">返回</button>
+   </section>
+  </section>
+ </div>
+</dialog>

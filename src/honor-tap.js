@@ -45,7 +45,7 @@ const HonorTap=(()=>{
   return {sync,open}
  }
  // Only the player's explicit request can start an authorization prompt.
- function profile(host){
+ function profile(host,{interactive=true,verified=false}={}){
   if(typeof host?.getUserInfo!=='function')return null;
   return new Promise((resolve,reject)=>{
    let done=false;
@@ -70,6 +70,7 @@ const HonorTap=(()=>{
    const allow=()=>{
     if(done)return;
     try{
+     if(!interactive){fail();return}
      if(typeof host.authorize==='function')host.authorize({scope:'scope.userInfo',success:get,fail});
      else get()
     }catch{fail()}
@@ -81,7 +82,7 @@ const HonorTap=(()=>{
      else allow()
     }catch{fail()}
    };
-   if(typeof host.requirePrivacyAuthorize==='function')host.requirePrivacyAuthorize({success:settings,fail});
+   if(!verified&&typeof host.requirePrivacyAuthorize==='function')host.requirePrivacyAuthorize({success:settings,fail});
    else settings()
   })
  }

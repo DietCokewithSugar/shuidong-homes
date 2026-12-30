@@ -7,6 +7,7 @@ function measure(){
  const find=q=>document.querySelector(q), box=q=>find(q).getBoundingClientRect();
  const fail=[];
  const check=(ok,msg)=>{if(!ok)fail.push(msg)};
+ find('#welcome[open] #gateLocal')?.click();
  const landed=()=>{if(!find('#landlord .honorFace')||!find('#cash').textContent)return setTimeout(landed,80);
   try{
    const a=box('#landlord'),b=box('#wallet'),c=box('#mapTools'),d=box('#location'),m=box('#world');

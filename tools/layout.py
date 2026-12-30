@@ -9,7 +9,7 @@ out = root / 'work/qa'
 run([sys.executable, 'build.py', '--web', str(out)], cwd=root, check=True)
 street = (out / 'index.html').read_text('utf8')
 save = "const key='rent_street_live_30';"
-start = 'boot()\n})();'
+start = 'startWithConsent()\n})();'
 if street.count(save) != 1 or street.count(start) != 1:
     raise RuntimeError('Check the save key and startup hooks before building the test harness.')
 street = street.replace(save, f"const key='qa_street_{time_ns()}_'+location.search;")
