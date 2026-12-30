@@ -513,3 +513,12 @@
 @media(min-width:900px) and (min-height:671px){
  #play:not(:has(.folded)) #world #message.workReceipt{left:calc((100% - var(--panel)) / 2)}
 }
+/* Inline recommendations stay on the listing. No overlay on the purchase target. */
+#list .homeRow.isPick{background:linear-gradient(104deg,#fff0c5,#fff9de 90%);box-shadow:inset 0 0 0 1px #dfa64c;border-radius:12px}
+#list .homeRow .dealTip{position:absolute;left:5px;top:-1px;padding:1px 5px 2px;background:#176849;color:#fff9d8;font-size:10px;line-height:1.25;font-weight:700;border-radius:6px 6px 6px 1px;pointer-events:none;font-style:normal;white-space:nowrap;z-index:2}
+#list .homeRow .dealTip:empty{display:none}
+#list .homeRow .dealTip:not([data-next=""]){background:#994222}
+#list .homeRow:has(.dealTip:not([data-next=""])){padding-top:12px}
+#dialog .bulkLine{font-size:14px;color:#97501a;text-align:center;margin:6px 0;font-weight:700}
+#list .homeRow .pay :is(b,small){overflow-wrap:normal}
+#list .homeRow .pay.long b{font-size:13px}

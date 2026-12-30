@@ -16,7 +16,7 @@ page = replace_one(page, 'return fresh()\n}\nlet mapEvent=', '''const a=fresh();
  a.city=a.frontier=a.runs=1;
  a.mapSeed=271828;
  a.offices.push(E.start(731).offices[0]);
- a.money=2640;
+ a.money=Math.ceil(E.price(a,a.city,0)*5.16);
  return a
 }
 let mapEvent=''')

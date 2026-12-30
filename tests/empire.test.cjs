@@ -23,7 +23,7 @@ function developed(){
 function managed(){
  const s=developed();s.adViews=6;
  E.buy(s,1,0,E.agentNeed[1]-1);
- E.advance(s,1+Math.ceil(E.progress(s,1).next/E.local(s,1)));
+ E.advance(s,1);
  assert.ok(E.buy(s,1,1));
  for(let c=0;c<2;c++){
   assert.ok(E.hire(s,c));
@@ -32,9 +32,9 @@ function managed(){
  return s
 }
 
-test('首次找房即出租，未解锁、超额和余额不足都不会扣款或推进随机序列',()=>{
+test('首次找房即出租，未开城、超额和余额不足都不会扣款或推进随机序列',()=>{
  const s=start(),initial=structuredClone(s);
- assert.equal(E.owned(s),0);assert.equal(E.rate(s),0);assert.equal(E.maxType(s),0);
+ assert.equal(E.owned(s),0);assert.equal(E.rate(s),0);assert.equal(E.maxType(s),9);
  assert.ok(!E.hire(s,0)&&!E.improve(s,0,0));
  for(const args of [[1,0],[-1,0],[0,-1],[0,1],[0,.5],[0,0,0],[0,0,1.5],[0,0,101]]){
   assert.equal(E.buy(s,...args),null)
@@ -50,16 +50,12 @@ test('首次找房即出租，未解锁、超额和余额不足都不会扣款�
  const current=structuredClone(s);assert.equal(E.buy(s,0,0,3),null);assert.deepEqual(s,current)
 });
 
-test('各房型独立涨价、收入达到门槛时解锁，买房花费不会降低已解锁档位',()=>{
+test('现金足够时可直接购买任意房型，涨价只影响当前房型',()=>{
  const s=start();
- for(let t=0;t<E.names.length;t++){
-  if(t){
-   s.earned=E.unlock[t]-1;
-   assert.equal(E.maxType(s),t-1);assert.equal(E.buy(s,0,t),null)
-  }
-  s.earned=E.unlock[t];assert.equal(E.maxType(s),t);
+ for(let t=9;t>=0;t--){
+  assert.equal(E.maxType(s),9);
   const prices=E.names.map((_,i)=>E.price(s,0,i));
-  finance(s,0,t,1);assert.equal(E.maxType(s),t);
+  finance(s,0,t,1);assert.equal(s.earned,0);
   for(let i=0;i<prices.length;i++){
    const now=E.price(s,0,i);
    if(i===t)assert.ok(now>prices[i]);else assert.equal(now,prices[i])
@@ -67,7 +63,6 @@ test('各房型独立涨价、收入达到门槛时解锁，买房花费不会�
  }
  reload(s)
 });
-
 test('批量与逐套购买的扣款、收益、词条和保底序列相同，多批房产聚合为一行',()=>{
  const s=start(2);let price=0;
  for(let batch=0;batch<6;batch++){
@@ -125,46 +120,28 @@ test('全十种实购后重生，旧城直达，新城不收费也不送房，�
  }
  assert.ok(!E.open(a,6));fill(a);assert.ok(E.canRebirth(a))
 });
-test('分城解锁只认当地收租，买房、中介和批量操作都不能绕过门槛',()=>{
- const s=developed(),o=s.offices[1];
- assert.ok(!E.hire(s,1));s.money=1e14;
- const snapshot=structuredClone(s);
- for(let t=1;t<=E.maxType(s);t++){
-  assert.equal(E.buy(s,1,t),null);assert.equal(E.buy(s,1,t,10),null);
-  assert.ok(!E.assign(s,1,{target:t,budget:100,on:true,reserve:500}))
- }
- assert.deepEqual(s,snapshot);assert.equal(E.candidate(s,1),0);
- const next=E.progress(s,1).next,per=E.local(s,1),world=s.earned;
- E.advance(s,.99*next/per);
- assert.ok(s.earned-world>next*.99);assert.ok(s.earned>next);assert.equal(E.maxType(s,1),0);
- near(E.progress(s,1).earned,.99*next);assert.equal(E.buy(s,1,1),null);
- E.advance(s,.02*next/per);
- assert.equal(E.maxType(s,1),1);assert.ok(E.buy(s,1,1));
- assert.ok(E.assign(s,1,{target:1,budget:100,on:true,reserve:0}));
- assert.equal(E.candidate(s,1),1);
- assert.ok(!E.open(s,2));permit(s,2);const progress=E.progress(s,1);
- assert.ok(E.open(s,2));assert.deepEqual(E.progress(s,1),progress);
- assert.equal(E.maxType(s,2),0);assert.equal(o.target,1);reload(s)
+test('成都本地租金为零时也能直接购买最高档，批量现金不足绝不预支',()=>{
+ const s=developed(),o=s.offices[1];assert.equal(o.earned,0);
+ assert.equal(E.maxType(s,1),9);assert.equal(E.progress(s,1).next,Infinity);
+ s.money=E.price(s,1,9);
+ const before=structuredClone(s);assert.equal(E.buy(s,1,9,5),null);assert.deepEqual(s,before);
+ assert.ok(E.buy(s,1,9));assert.equal(s.money,0);assert.equal(o.earned,0);
+ assert.ok(E.assign(s,1,{target:9,budget:100,on:true,reserve:0}));
+ assert.equal(E.candidate(s,1),9);assert.ok(!E.open(s,2));reload(s)
 });
-
-test('各分公司能逐档追赶，跨城资金与新城购买不改变原城解锁进度',()=>{
- const s=developed();s.money=s.earned=1e16;
- for(let c=1;c<E.cities.length;c++){
-  if(c>1){permit(s,c);assert.ok(E.open(s,c));assert.ok(E.buy(s,c,0))}
-  for(let t=0;t<E.names.length-1;t++){
-   assert.equal(E.maxType(s,c),t);
-   const {earned,next}=E.progress(s,c),wait=(next-earned)/E.local(s,c);
-   assert.ok(wait>0&&Number.isFinite(wait),'当前档位可独立推进到下一档');
-   assert.equal(E.buy(s,c,t+1),null);
-   E.advance(s,wait+1e-5);
-   assert.equal(E.maxType(s,c),t+1);
-   assert.ok(E.buy(s,c,t+1));
-   near(E.progress(s,c).earned,s.offices[c].earned)
+test('六城各十档均无本城累计门槛，进城和报价不消耗随机数',()=>{
+ const s=start();s.frontier=5;
+ for(let c=0;c<6;c++){
+  if(c){const seed=s.seed;assert.ok(E.open(s,c));assert.equal(s.seed,seed)}
+  assert.equal(E.progress(s,c).next,Infinity);
+  for(let t=9;t>=0;t--){
+   const seed=s.seed;
+   assert.equal(E.maxType(s,c),9);assert.equal(s.offices[c].earned,0);
+   assert.ok(E.marginal(s,c,t)>0);assert.equal(s.seed,seed);finance(s,c,t,1)
   }
-  assert.equal(E.progress(s,c).next,Infinity);reload(s)
+  reload(s)
  }
 });
-
 test('管理只增加名额，达到本城门槛仍需手动雇佣',()=>{
  const s=developed(),o=s.offices[1];s.skills[2]=s.points=3;
  assert.ok(E.buy(s,1,0,E.agentNeed[1]-2));assert.deepEqual(o.team,[]);
@@ -196,7 +173,7 @@ test('两种旧档按原有档位换算，保留资金、房产、岗位和各�
 
 test('新档拒绝缺失、非法的本地收租进度以及新城越级中介目标',()=>{
  const s=developed();
- for(const mutate of [o=>o.earned=-1,o=>o.earned=NaN,o=>o.earned=null,o=>delete o.earned,o=>o.target=1]){
+ for(const mutate of [o=>o.earned=-1,o=>o.earned=NaN,o=>o.earned=null,o=>delete o.earned,o=>o.target=10]){
   const a=structuredClone(s);mutate(a.offices[1]);assert.equal(E.valid(a),false)
  }
 });
@@ -253,7 +230,7 @@ test('预算为零或关闭后不接新单，变更预算或目标清空旧额�
  const t=E.candidate(s,0);assert.ok(t>=0&&t<=E.maxType(s))
 });
 
-test('雇中介后离线半小时只收租，在线半小时最多补买五套，不能解锁新单',()=>{
+test('雇中介后离线半小时只收租，在线半小时最多补买五套，可购买本城新房型',()=>{
  const s=start(1562);s.runs=1;
  for(let attempts=0;!E.agentOpen(s)&&attempts<100;attempts++){
   const price=E.price(s,0,0);
@@ -271,7 +248,7 @@ test('雇中介后离线半小时只收租，在线半小时最多补买五套�
  assert.equal(s.offices[0].credit,0);assert.equal(s.offices[0].cycles[0],0);
  const next=reload(s);E.collect(next);near(next.money,before+g.gross);
  E.advance(on,1800);
- assert.equal(on.automatic,5);assert.equal(on.offices[0].h.length,1);
+ assert.equal(on.automatic,5);assert.ok(E.types(on,0)>1);
  near((on.earned-s.earned+g.gross)*budget/100,on.offices[0].credit+(on.earned-s.earned+g.gross+before-on.money));
 
 });
@@ -326,20 +303,15 @@ test('财富、猎房、管理与收藏分别影响收益、价格与概率、�
  assert.equal(E.retain(a,[0,0,0,0,1]).length,1)
 });
 
-test('珍藏房仅从本轮解锁时开始收租，跨门槛的整段结算与拆分一致',()=>{
+test('新曲线开局立即收到收藏租金，无需跨过累计门槛',()=>{
  for(let seed=1;seed<=32;seed++){
   const s=start(seed);s.runs=1;s.points=s.skills[4]=1;
   const card={t:1,q:2,power:2,c:0,traits:[[0,5]]};s.kept=[card];s.album[1]=card;
   E.buy(s,0,0);
-  const from=E.rate(s),wait=(E.unlock[1]-s.earned)/from;
-  assert.equal(E.income(s,0,1),0);
-  const a=structuredClone(s);a.earned=E.unlock[1];
-  assert.ok(E.rate(a)>from);
-  E.advance(s,wait+7);
-  near(s.earned,E.unlock[1]+7*E.rate(a))
+  assert.ok(E.income(s,0,1)>0);const r=E.rate(s);
+  E.advance(s,70);near(s.earned,70*r);near(E.rate(s),r)
  }
 });
-
 test('分公司收入不能提前激活总部珍藏房，跨门槛时全局与本城分别结算',()=>{
  const s=start();s.points=s.skills[4]=1;s.runs=1;
  assert.ok(E.buy(s,0,0));
@@ -425,7 +397,7 @@ test('传承校验门槛与点数，旧档不变，保留收藏、历史和偏�
  assert.equal(a.offices.length,1);assert.equal(E.owned(a),0);
  assert.equal(a.earned+a.automatic+a.reserve+a.time,0);
  assert.equal(a.history[0].earned,s.earned);assert.equal(a.history[0].stars,award);
- assert.equal(a.money,E.initial(a.skills));assert.equal(a.lifetime,s.lifetime);
+ assert.equal(a.money,E.initial(a.skills,a.runs));assert.equal(a.lifetime,s.lifetime);
  assert.deepEqual(a.album,reload(s).album);assert.notEqual(a.album,s.album);
  assert.deepEqual([a.sound,a.quiet],[s.sound,s.quiet]);
  clearRun(a);
@@ -460,7 +432,7 @@ test('存档拒绝非法数值、技能超支、越级目标、无效藏品和�
  const a=start();E.buy(a,0,0);E.settle(a,120000);reload(a);
  for(const mutate of [
   s=>s.money=-1,s=>s.earned=Infinity,s=>s.skills[2]=1,s=>s.offices[0].team=[100],
-  s=>s.offices[0].target=9,s=>s.offices[0].h[0].n++,
+  s=>s.offices[0].target=10,s=>s.offices[0].h[0].n++,
   s=>s.kept.push(null),s=>s.gift.seconds=s.gift.away+1,s=>s.gift.amount=s.gift.gross+100
  ]){
   const s=structuredClone(a);mutate(s);
@@ -521,7 +493,7 @@ test('六本图鉴各十件，图鉴、最佳房契、词条和保底跨城不�
  assert.equal(new Set(E.catalog.flat()).size,60);
  for(let c=0;c<6;c++){
   if(c){permit(s,c);assert.ok(E.open(s,c))}
-  s.offices[c].earned=1e20;
+  s.money=E.price(s,c,9)*50;s.offices[c].earned=1e20;
   assert.equal(E.amenities[c].length,12);
   for(let t=0;t<10;t++){
    assert.ok(E.buy(s,c,t));
@@ -541,15 +513,18 @@ test('自动化不触发新城市，已得天赋与相册、两路音量、地�
  for(const k of ['musicLevel','fxLevel','sound','mapSeed','album'])assert.deepEqual(a[k],s[k]);
  assert.equal(a.frontier,3);assert.ok(!E.open(a,1));reload(a)
 });
-test('同档首购回本秒数六城一致，旧城享回访优惠',()=>{
+test('每次进新城，同档预算可以买到比旧地标回报更快的店，重访价格不打折',()=>{
  const s=start();s.frontier=5;
  for(let c=0;c<6;c++){
-  const ratios=E.prices.map((p,t)=>E.price(s,c,t)/E.boost(s,c,t));
-  for(let t=0;t<10;t++)assert.ok(Math.abs(ratios[t]-E.prices[t]/E.rent[t]*(c===5?1:.37))<1.01);
+  if(!c)assert.equal(E.price(s,c,0),32);
+  if(c){
+   const before=E.price(s,c-1,9),offer=E.pick(s,c,before);
+   assert.ok(offer&&offer.cost<=before);
+   assert.ok(offer.gain/offer.cost>E.marginal(s,c-1,9)/before)
+  }
   fill(s);if(c<5)assert.ok(E.open(s,c+1))
  }
 });
-
 test('v0.29.1 六城老档保留本轮价格、工资、城市和房产，主动重生才换表',()=>{
  const s=require('./fill.cjs').sixCities();
  s.music=false;s.sound=false;
@@ -560,5 +535,5 @@ test('v0.29.1 六城老档保留本轮价格、工资、城市和房产，主动
  E.settle(s,s.stamp+1800000);assert.equal(E.owned(s),original.flatMap(o=>o.h).reduce((n,h)=>n+(h?.n||0),0));
  E.collect(s);fill(s);const v=E.rebirth(s,[4,0,0,0,0]);
  assert.ok(E.valid(v));assert.equal(v.frontier,5);assert.equal(v.classic,undefined);
- assert.equal(E.price(v,0,0),12);assert.equal(v.music,false);assert.equal(v.sound,false)
+ assert.equal(E.price(v,0,0),32);assert.equal(v.music,false);assert.equal(v.sound,false)
 });

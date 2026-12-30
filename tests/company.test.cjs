@@ -57,7 +57,7 @@ test('旧存档一次性退扩岗和超额人员费用，原有房型与称号�
  a.equal(m.auto[1],false);a.equal(E.hired(m),1);a.deepEqual(m.offices[1].team,[3]);
  a.deepEqual(m.offices[1].cycles,[.3]);a.deepEqual(E.progress(m,1),old);a.equal(E.rate(m),before);
  a.deepEqual(roundTrip(m),m);clearRun(m);
- const next=E.rebirth(m,[4,4,0,0,0]);a.equal(next.curve,35);a.deepEqual(next.honors.got,m.honors.got);
+ const next=E.rebirth(m,[4,4,0,0,0]);a.equal(next.curve,37);a.deepEqual(next.honors.got,m.honors.got);
  const first=fresh();delete first.company;delete first.curve;first.offices[0].team=[0];first.offices[0].cycles=[.2];
  const restored=roundTrip(first);a.equal(E.hired(restored),0);a.equal(restored.money,385)
 });
@@ -85,12 +85,15 @@ test('加载中改领原额或关闭面板，迟到的加载结果不会再拉�
  const job=c.watch();a.ok(c.cancelLoad());loaded();a.equal(await job,'cancelled');
  await new Promise(r=>setImmediate(r));a.equal(shown,0);a.equal(c.cancelLoad(),false)
 });
-test('新档首通覆盖六轮 21 段经营，常规无广告路线约六小时',()=>{
- const {run}=require('./curve.cjs'),trial=run(95133);
- a.equal(trial.sessions,0);a.equal(trial.records.length,21);
- a.ok(trial.time>5.5*3600&&trial.time<6.5*3600);
- a.ok(trial.records.every(r=>r.typeTimes.length===10));
- a.equal(trial.records[0].auto,0)
+test('无广告实际操作首通六轮 21 段，首访和重游独立计时',()=>{
+ const {journey}=require('./journeys37.cjs'),trial=journey(95133,'normal',6);
+ a.equal(trial.length,21);
+ for(const item of trial){
+  a.equal(item.counts.filter(Boolean).length,10);
+  if(item.r===item.c)a.ok(item.sec>900&&item.sec<1900);
+  else a.ok(item.sec<trial.find(t=>t.c===item.c&&t.r===item.c).sec);
+ }
+ a.equal(trial[0].auto,0)
 });
 
 test('未领取的满额收据不能靠短时重载追加，前台收租照常到账',()=>{

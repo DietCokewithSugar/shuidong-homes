@@ -49,7 +49,7 @@ test('传承保留加租，首枚与旧景均已结清，买入新房随即生�
  const s=fresh(),book=C.clean({marks:[2,2]});E.redeemSeals(s,book.marks);
  require('./fill.cjs').fill(s);const t=E.rebirth(s,[0,0,0,0,0]);
  a.ok(E.valid(t));a.deepEqual(s.seals,t.seals);a.notEqual(s.seals,t.seals);
- a.equal(E.redeemSeals(t,book.marks),null);a.equal(t.money,E.initial(t.skills));
+ a.equal(E.redeemSeals(t,book.marks),null);a.equal(t.money,E.initial(t.skills,t.runs));
  const plain=reload(t);delete plain.seals;E.buy(plain,0,0);E.buy(t,0,0);
  near(E.rate(t),E.rate(plain)*1.02);a.equal(E.sealQuote(t,3),Math.ceil(E.rate(t)*8))
 });

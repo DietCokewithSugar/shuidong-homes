@@ -31,7 +31,7 @@ test('存档内容被另一版本更新后，旧写入被拒绝',()=>{
 });
 test('开局可选加购和直接攒钱使用真实价格，估算不扣款不消耗种子',()=>{
  const s=fresh(),old=JSON.stringify(s),q=G.compare(E,s,0,1,0);
- assert.equal(q.cost,63);assert.equal(q.goal,425);assert.equal(JSON.stringify(s),old);
+ assert.equal(q.cost,48);assert.equal(q.goal,425);assert.equal(JSON.stringify(s),old);
  assert.equal(q.direct,Math.ceil((425-s.money)/E.rate(s)));
  E.advance(s,q.first);assert.ok(E.buy(s,0,0));E.advance(s,q.via-q.first);assert.ok(E.buy(s,0,1))
 });
@@ -55,7 +55,7 @@ test('每次翻新只允许一次精装，报价与实际增租相符，可继�
   const old=JSON.stringify(s),q=E.finishOffer(s,0,0);assert.equal(q.cost,40);assert.equal(JSON.stringify(s),old);
   s.money=39;assert.ok(!E.finish(s,0,0));s.money=40;
   const r=E.rate(s);assert.ok(E.finish(s,0,0));assert.ok(Math.abs(E.rate(s)-r-q.gain)<1e-8);assert.equal(s.money,0);
-  assert.equal(h.finish,1);assert.equal(E.boost(s,0,0),1.75);assert.ok(!E.finish(s,0,0));assert.ok(E.valid(s));
+  assert.equal(h.finish,1);assert.equal(E.boost(s,0,0),2.6);assert.ok(!E.finish(s,0,0));assert.ok(E.valid(s));
   h.finish=9;assert.ok(!E.valid(s));h.finish=1;
   s.money=1e5;E.buy(s,0,0,7);assert.ok(E.improve(s,0,0));assert.ok(E.finish(s,0,0));assert.equal(h.finish,2);
   const clone=JSON.parse(JSON.stringify(s));assert.ok(E.valid(clone));assert.equal(E.rate(clone),E.rate(s))
@@ -84,11 +84,11 @@ test('精装倒计时包含攒第一笔费用，精装用完后不再显示第�
  assert.equal(G.compare(E,s,0,1,0).fitted,null);assert.ok(E.buy(s,0,1))
 });
 
-test('带入房契的明细租金只在对应房型解锁后计入，不影响买价和普通套数',()=>{
+test('带入房契的明细租金立即计入，不影响买价和普通套数',()=>{
  const s=E.start(77,0);
  s.skills[4]=4;s.kept=[{t:1,c:3,power:3.2,q:2,traits:[]}];
  const cost=E.price(s,0,1);
- assert.equal(E.carriedRent(s,1),0);
+ assert.ok(E.carriedRent(s,1)>0);
  s.earned=E.unlock[1];s.money=10000;
  assert.equal(E.carriedRent(s,1),E.income(s,0,1));
  assert.equal(E.price(s,0,1),cost);assert.equal(E.owned(s),0);

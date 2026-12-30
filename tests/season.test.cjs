@@ -2,7 +2,7 @@ const {test}=require('node:test'),a=require('node:assert/strict'),E=require('../
 const almost=(x,y)=>a.ok(Math.abs(x-y)<1e-6*Math.max(1,Math.abs(y)),x+' != '+y);
 function fixture(c=0,k=5){
  const s=E.start(712,0);s.frontier=5;s.runs=1;
- s.money=s.earned=1e18;
+ s.money=s.earned=1e55;
  for(let i=0;i<=c;i++){
   if(i)a.ok(E.open(s,i));
   s.offices[i].earned=s.earned;
@@ -15,7 +15,7 @@ test('六城分别按本轮购买的种类判断，不用套数、解锁门槛�
  for(let i=0;i<6;i++){
   const s=fixture(i,4);a.ok(E.count(s,i)>5&&E.maxType(s,i)>4);
   a.ok(!E.seasonReady(s));a.ok(!E.videoReward(s,'season',i));
-  s.money=1e18;E.buy(s,i,5);a.ok(E.seasonReady(s));
+  s.money=1e55;E.buy(s,i,5);a.ok(E.seasonReady(s));
   a.ok(!E.videoReward(s,'season',(i+1)%6));
   const r=E.rate(s);a.ok(E.videoReward(s,'season',i));a.equal(s.adViews,1);
   a.equal(E.rate(s),2*r);a.ok(!E.videoReward(s,'season',i));a.ok(E.valid(s));

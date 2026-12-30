@@ -43,10 +43,10 @@ test('旧档按真实记录补发，不改变旧城门槛，自动买房和翻�
  fill(n);const legacy=clone(n);delete legacy.honors;
  assert.ok(E.open(legacy,1));const next=E.progress(legacy,1).next;
  H.refresh(legacy,E);assert.equal(E.progress(legacy,1).next,next);
- assert.ok(E.open(n,1));assert.ok(E.progress(n,1).next>next);assert.ok(E.valid(n));
+ assert.ok(E.open(n,1));assert.equal(E.progress(n,1).next,Infinity);assert.equal(next,Infinity);assert.ok(E.valid(n));
  assert.ok(E.valid(clone(n)));assert.equal(E.progress(clone(n),1).next,E.progress(n,1).next)
 });
-test('完整新城路线逐级解锁、六城全收集、隐藏组合可达，老城没有二次加长',()=>{
+test('完整新城路线按城市逐一开启、六城全收集、隐藏组合可达，老城没有二次加长',()=>{
  let s=fresh();
  for(let run=0;run<6;run++){
   for(let c=0;c<=run;c++){

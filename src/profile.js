@@ -86,7 +86,7 @@ function makeProfile({E,get,host,panel,act,art,models,money,tick,fmt,save,toast,
   view='home';fresh=false;drawAvatar();
   const s=get(),h=s.honors,t=worn(h),b=H.bonus(s);
   const at=E.cities[s.city],cnt=h.got.length;
-  const roof=Math.max(0,E.maxType(s,s.city));
+  const roof=Math.max(0,s.offices[s.city].h.reduce((last,h,i)=>h?i:last,0));
   const recent=h.got.slice(-4).reverse().map(key=>{
    const x=H.byId.get(key);
    return action('item:'+key,honorPin(x,46)+'<small>'+x.title+'</small>','souvenir')

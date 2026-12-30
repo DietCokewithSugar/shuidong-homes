@@ -1,6 +1,6 @@
 const E=require('../src/empire.js');
 function fill(s,c=s.offices.length-1){
- const o=s.offices[c];s.money=s.earned=o.earned=1e19;
+ const o=s.offices[c];s.money=E.modern(s)&&c>=1?E.price(s,c,9)*2000:1e19;s.earned=o.earned=1e19;
  for(let t=0;t<10;t++)if(!o.h[t]&&!E.buy(s,c,t))throw Error('fixture '+c+' '+t)
 }
 function clearRun(s){
