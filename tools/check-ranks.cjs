@@ -41,6 +41,8 @@ function measure(){
   for(const i of [0,1,2,0]){
    el('[data-act="board:'+i+'"]').click();
    for(let n=0;n<100&&!el('#rankingList li:first-child img.loaded');n++)await wait(50);
+   await Promise.all(el('#dialog').getAnimations().map(a=>a.finished.catch(()=>{})));
+   await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
    const list=el('#rankingList'),rows=all('#rankingList li');
    check(rows.length===100,'rows');
    check(el('#rankSelf .rankTitle').textContent.trim()==='初来乍到','my title');
@@ -59,6 +61,7 @@ function measure(){
    check(el('#dialog').getBoundingClientRect().top>=el('#wallet').getBoundingClientRect().bottom,'top bar');
    check(el('#dialog .foot').getBoundingClientRect().bottom<=innerHeight+1,'footer');
    check(all('.boardTabs button').length===3,'tabs');
+   check(all('.boardTabs button').every(b=>b.getBoundingClientRect().height>=43.9),'tab height');
    check(rows[0].querySelector('bdi').clientWidth>=42,'name');
    check(rows[1].querySelector('bdi').clientWidth<rows[1].querySelector('bdi').scrollWidth,'ellipsis');
    check(!list.innerHTML.includes('mock'),'account')

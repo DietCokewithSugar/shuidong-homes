@@ -8,7 +8,7 @@
 const frames=Array.from(document.querySelectorAll('iframe')),out=document.querySelector('#out');
 const set=k=>frames.forEach(f=>f.contentWindow.scenario(k));
 if(location.search==='?wide'){
- frames.forEach((f,i)=>{f.width=[844,740,667][i];f.height=[390,360,320][i]});document.body.style.flexWrap='wrap'
+ frames.forEach((f,i)=>{f.width=[844,640,568][i];f.height=[390,360,320][i]});document.body.style.flexWrap='wrap'
 }
 window.onload=()=>{const begin=()=>{if(frames.some(f=>!f.contentDocument.getElementById('goalTitle').textContent))return requestAnimationFrame(begin);set('start');out.textContent='准备好'};begin()};
 async function run(){
@@ -53,7 +53,9 @@ async function run(){
    const gear=el('mapTools').firstElementChild.getBoundingClientRect(),wallet=el('wallet').getBoundingClientRect();
    const avatar=el('landlord').getBoundingClientRect();
    test(avatar.top===wallet.top&&avatar.bottom===wallet.bottom&&avatar.right+4<=wallet.left,'aligned profile and wallet');
-   test(Math.abs(gear.top-wallet.top)<1&&gear.left>=wallet.right&&gear.right<=el('world').getBoundingClientRect().right,'safe settings');
+   test(((Math.abs(gear.top-wallet.top)<1&&gear.left>=wallet.right)||
+     (+frame.width>=510&&+frame.width<=645&&+frame.width>+frame.height&&gear.top>=wallet.bottom&&gear.left>=el('location').getBoundingClientRect().right))&&
+     gear.right<=el('world').getBoundingClientRect().right&&gear.bottom<=el('world').getBoundingClientRect().bottom,'safe settings');
    const s=w.scenario('start');check('start');
    const lensTest=()=>{
     const lens=el('lens').getBoundingClientRect(),bar=el('goals').getBoundingClientRect();

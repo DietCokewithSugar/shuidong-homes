@@ -52,6 +52,27 @@ const RentalGoals=(()=>{
   if(cash>=cost)return 100;
   return Math.min(99.9,Math.max(0,Math.floor(cash/cost*1000)/10))
  }
- return {next,wait,compare,compact,funding}
+ // A hint may describe a milestone, never grant it. Keys survive rebirth in seen[].
+ function tips(E,s){
+  const h=s.offices[0].h[0],n=E.owned(s),r=s.runs,t=E.types(s),ready=E.canRebirth(s);
+  return [
+   ['first','买房收租','点买房，租金每秒自动到账。',!n&&!r],
+   ['photo','拍风景','拍新风景领红包，每枚金印让惠州房租永久 +1%。',n>=1&&!r&&!E.sealCount(s)],
+   ['album','图鉴','查看最佳房契，还能看再买几套必出稀有。',n>=3&&!r],
+   ['fix','翻新','点翻新，同城同房型一起涨租，新买的也算。',h?.n>=5&&!h.lv&&!r],
+   ['batch','批量买房','选 ×5 或 ×10 看总价，点买房才会扣钱。',n>=5&&!r],
+   ['deco','精装','点翻新过的房子，精装后整批再涨租。',h?.lv>0&&!h.finish&&!r],
+   ['company','公司','在公司看开城进度。买齐惠州 10 种房，重生解锁成都。',s.earned>=1000&&!r&&t<10],
+   ['talents','重生','选天赋开新城。重生会重置现金、房产和中介。',ready&&!r],
+   ['team','中介','雇人在线补买已有房型，增加每秒租金。',E.agentOpen(s)&&!E.hired(s)],
+   ['budget','买房预算','调高预算，中介能动用更多本城租金买房。',E.hired(s)>0],
+   ['auto','自动化','在天赋开启自动翻新，在线就能自动加租。',s.skills[3]>0],
+   ['branch','分公司','先买当地第一套。各城一起收租，解锁只看本城。',s.offices.length>1&&s.city>0],
+   ['plan','攒钱','点房子选攒钱。中介和自动化会留足房款，攒够你来买。',!!(n>=5&&r&&(E.hired(s)||s.skills[3])&&!s.plan)],
+   ['titles','称号','点头像看称号。解锁就有加成，重生后保留，佩戴只换外观。',false],
+   ['away','离线收租','离开满 1 分钟，回来领租金，最多结算 20 分钟。离线时中介和自动化暂停。',false]
+  ]
+ }
+ return {next,wait,compare,compact,funding,tips}
 })();
 if(typeof module!=='undefined')module.exports=RentalGoals;

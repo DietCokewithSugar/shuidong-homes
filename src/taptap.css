@@ -24,9 +24,9 @@
 .archiveRow time{font-size:12px;color:#456853;font-variant-numeric:tabular-nums}
 .archiveRow span{display:block;font-size:14px;margin-top:3px}
 #dialog .archiveHint,#archiveWait{font-size:13px;margin:10px 1px;line-height:1.55}
-#dialog .archiveUndo{width:100%;min-height:40px}
+#dialog .archiveUndo{width:100%;min-height:44px}
 #dialog .boardTabs{display:grid;grid-template-columns:1fr .89fr 1.1fr;gap:6px;padding-bottom:10px}
-#dialog .boardTabs button{padding:0 2px;font-size:14px;min-height:40px}
+#dialog .boardTabs button{padding:0 2px;font-size:14px;min-height:44px}
 #dialog.worldRanks .content{display:flex;flex-direction:column;overflow:hidden}
 .worldRanks .myResult{background:#e8f4e4;border:1px solid #adc8a3;border-radius:14px;padding:9px 11px;color:var(--pine)}
 .worldRanks .myResult small{font-size:12px;margin-top:5px;display:block}
@@ -66,7 +66,7 @@
  #dialog.worldRanks{width:min(94vw,680px);padding-bottom:4px}
  #dialog.worldRanks .content{display:grid;grid-template-columns:minmax(216px,0.98fr) minmax(0,1.02fr);grid-template-rows:auto 1fr;align-items:start;gap:6px 12px;min-height:0;padding:5px 2px 6px}
  #dialog.worldRanks .boardTabs{padding:0;gap:3px}
- #dialog.worldRanks .boardTabs button{font-size:12px;min-height:36px}
+ #dialog.worldRanks .boardTabs button{font-size:12px;min-height:44px}
  #dialog.worldRanks .myResult{padding:5px 8px;font-size:13px}
  #dialog.worldRanks #rankingList{grid-area:1/2/3/3;align-self:stretch;margin:0;min-height:0;font-size:13px}
  #dialog.worldRanks #rankingList li{padding-block:3px;gap:4px}
@@ -74,7 +74,7 @@
 
 @media(orientation:landscape) and (max-height:350px){
  #veil:has(#dialog.worldRanks){padding-block:calc(var(--top) + 51px) 3px}
- #dialog.worldRanks:not(.win) .content{padding-block:3px;gap:4px 10px}
+ #dialog.worldRanks:not(.win) .content{padding-block:2px;gap:2px 10px}
  #dialog.worldRanks .myResult small{margin-top:2px;font-size:11px}
  #dialog.worldRanks .myResult{padding-block:3px}
 }

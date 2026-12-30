@@ -28,7 +28,8 @@ function makeProfile({E,get,host,panel,act,art,models,money,tick,fmt,save,toast,
    const best=items.reduce((a,b)=>a.rank>=b.rank?a:b);
    const text=$('honorNews');
    clearTimeout(changed.timer);
-   text.innerHTML=honorPin(best,34)+'<span>新称号 · '+best.title+(items.length>1?' 等 '+items.length+' 枚':'')+'</span>';
+   const intro=best.id==='homes1'&&items.length===1;
+   text.innerHTML=honorPin(best,34)+'<span>'+(intro?best.title+' · '+best.reward:'新称号 · '+best.title+(items.length>1?' 等 '+items.length+' 枚':''))+'</span>';
    text.hidden=false;changed.timer=setTimeout(()=>text.hidden=true,2700)
   }
   drawAvatar();
