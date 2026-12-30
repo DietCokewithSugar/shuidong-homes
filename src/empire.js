@@ -1,5 +1,6 @@
 // Incremental mode. Every money change, including offline rent, goes through this module.
 const Empire=(()=>{
+ const H=typeof Honors!=='undefined'?Honors:require('./honors.js');
  const catalog=[
   ['毛坯房','老破小','西湖公寓','学区小楼','荔枝大平层','东江豪宅','巽寮湾别墅','骑楼商厦','云海大厦','水东之巅'],
   ['串串摊','冒菜铺','钵钵鸡店','熊猫茶馆','炭火烧烤','川味饭馆','九宫格火锅','龙门阵酒楼','辣到飞起城','火锅大剧院'],
@@ -102,7 +103,9 @@ const Empire=(()=>{
   return s
  }
  const milestones=cities.map((_,c)=>[replayPrice,c?26+c*4:1].map(discount=>unlock.map(n=>Math.ceil(n*scale(c)*discount))));
- const levelsFor=(s,c)=>classic(s)?steps[c]:milestones[c][c<frontier(s)?0:1];
+ // Only new first visits use the extended street. An existing office never changes gates.
+ const discovery=milestones.map((row,c)=>row[1].map(n=>n*[1,4,6,13,17,21][c]));
+ const levelsFor=(s,c)=>classic(s)?steps[c]:s.offices[c]?.discovery?discovery[c]:milestones[c][c<frontier(s)?0:1];
  function maxType(s,c=0){return tier(localEarned(s,c),levelsFor(s,c))}
  function progress(s,c=0){
   const earned=localEarned(s,c),levels=levelsFor(s,c);
@@ -113,7 +116,7 @@ const Empire=(()=>{
  // Each paid scene stores the original cash amount in the wallet snapshot.
  // Zero means unpaid. Old saves without this field keep their exact base rate.
  const sealCount=s=>s.seals?s.seals.reduce((n,v)=>n+(v>0),0):0;
- const rentFactor=(s,c)=>c===0&&s.seals?baseFactor(s)*(1+sealCount(s)/100):baseFactor(s);
+ const rentFactor=(s,c)=>baseFactor(s)*(1+(c===0?sealCount(s)/100:0))*(1+H.bonus(s)[0]/1000);
  const boost=(s,c,t)=>rentBase(s,c,t)*rentFactor(s,c)*levelFactor(s,s.offices[c].h[t]);
  const bonus=(s,q)=>s.skills[4]>=2&&q>=2?1.4:1;
  function kept(s,t){return s.kept.find(k=>k.t===t)}
@@ -287,7 +290,7 @@ const Empire=(()=>{
   s.money-=promotionCost(c,r);o.team[i]++;return true
  }
  // Partial orders stay with each broker. Bonuses only shorten the part above 90s.
- const period=(s,r)=>90+Math.ceil((periods[r]-90)*(s.skills[2]>=4?.6:s.skills[2]>=1?.8:1));
+ const period=(s,r)=>90+Math.ceil((periods[r]-90)*(s.skills[2]>=4?.6:s.skills[2]>=1?.8:1)/(1+H.bonus(s)[2]/1000));
  const unitSpeed=(s,r)=>60/period(s,r);
  const workSpeed=(s,c)=>s.offices[c].team.reduce((v,r)=>v+unitSpeed(s,r),0);
  // A carried title pays rent but never replaces this round's first purchase.
@@ -301,7 +304,9 @@ const Empire=(()=>{
  function open(s,c){
   if(!opening(s,c)?.ready)return false;
   migrate(s);if(c===1)s.offices[0].earned=s.earned;
-  s.offices.push(office(s.time));return true
+  const fresh=office(s.time);
+  if(s.honors&&!classic(s)&&c===frontier(s)&&!s.honors.got.includes('city'+c))fresh.discovery=true;
+  s.offices.push(fresh);return true
  }
  function assign(s,c,{target,budget,on,reserve}){
   const o=s.offices[c];
@@ -409,6 +414,10 @@ const Empire=(()=>{
    if(report&&oldExtra!=null)e.towerGain=(e.towerGain||0)+B.estate(s,4).blocks.extra-oldExtra;
    if(oldLocal!=null)e.localGain=(e.localGain||0)+(B.localData(s).total-oldLocal);
    const held=Math.max(0,change);s.money-=held;
+   const extra=held*H.bonus(s)[1]/1000;
+   if(extra>0){
+    e.honorCash=(e.honorCash||0)+extra;e.amount+=extra;e.gross+=extra
+   }
    e.away+=away;e.seconds+=seconds;e.amount+=held;e.gross+=gross;e.cost+=change<0?-change:0;e.orders+=s.automatic-auto;
    return e
   }
@@ -426,7 +435,7 @@ const Empire=(()=>{
   s.money+=refund;s.business.retired=true;
   return refund
  }
- function collect(s){const gift=s.gift;if(!gift)return null;s.money+=gift.amount;s.gift=null;return gift}
+ function collect(s){const gift=s.gift;if(!gift)return null;s.money+=gift.amount;s.gift=null;if(s.honors&&gift.amount>0)s.honors.nights++;return gift}
  // v0.32 kept only twenty receipts. Carry forward all available history once.
  function totalIncome(s){
   const previous=s.priorIncome??s.history.reduce((n,h)=>n+(Number.isFinite(h?.earned)&&h.earned>0?h.earned:0),0);
@@ -465,7 +474,7 @@ const Empire=(()=>{
   for(const k of ['totalGrades','album','lifetime','sound','quiet','seen'])a[k]=JSON.parse(JSON.stringify(s[k]));
   if(s.seals)a.seals=s.seals.slice();
   for(const key of ['music','musicLevel','fxLevel'])if(s[key]!==undefined)a[key]=s[key];
-  B.inherit(s,a);a.kept=retain(a,skills);
+  H.carry(s,a);B.inherit(s,a);a.kept=retain(a,skills);
   a.auto=a.auto.map((_,i)=>!!s.auto[i]&&i<skills[3]&&(i!==3||s.frontier!==undefined));return a
  }
  function valid(s){
@@ -480,7 +489,8 @@ const Empire=(()=>{
     o.h.length<=10&&o.h.every((h,t)=>!h||t<=top&&whole(h.n)&&h.n>0&&pos(h.units)&&whole(h.lv)&&(h.finish===undefined||whole(h.finish)&&h.finish<=h.lv)&&card(h.top)&&h.grades.length===5&&h.grades.every(whole)&&sum(h.grades)===h.n)&&
     pos(o.credit)&&(s.version===14?pos(o.work):Array.isArray(o.cycles)&&o.cycles.length===o.team.length&&o.cycles.every(v=>pos(v)&&v<=1))&&whole(o.budget)&&o.budget<=100&&Number.isInteger(o.target)&&o.target>=-1&&o.target<=top&&typeof o.on==='boolean'
   };
-  try{return (s.priorIncome===undefined||pos(s.priorIncome))&&(s.adViews===undefined||whole(s.adViews))&&
+  try{return H.valid(s.honors)&&(s.gift?.honorCash===undefined||pos(s.gift.honorCash)&&s.gift.honorCash<=s.gift.gross)&&
+   s.offices.every((o,c)=>o.discovery===undefined||o.discovery===true&&c>0&&c===s.frontier&&!classic(s))&&(s.priorIncome===undefined||pos(s.priorIncome))&&(s.adViews===undefined||whole(s.adViews))&&
    (s.bestRate===undefined||pos(s.bestRate))&&(s.seals===undefined||Array.isArray(s.seals)&&s.seals.length===12&&Array.from(s.seals).every(v=>pos(v)&&Number.isInteger(v))&&pos(sum(s.seals)))&&B.valid(s)&&[14,17].includes(s.version)&&whole(s.seed)&&s.seed>0&&s.seed<=4294967295&&[s.money,s.earned,s.time,s.frac,s.stamp,s.reserve].every(pos)&&s.frac<1&&whole(s.runs)&&[s.musicLevel,s.fxLevel].every(v=>v===undefined||whole(v)&&v<=100)&&
    (s.frontier===undefined||whole(s.frontier)&&s.frontier<6&&s.frontier>=s.offices.length-1&&whole(s.mapSeed)&&s.mapSeed>0&&s.mapSeed<=4294967295)&&whole(s.points)&&s.points<=20&&s.skills.length===5&&s.skills.every(v=>whole(v)&&v<=4)&&sum(s.skills)<=s.points&&
    s.offices.length>0&&s.offices.length<=6&&whole(s.city)&&s.city<s.offices.length&&s.offices.every(branch)&&(s.plan===undefined||whole(s.plan.c)&&s.plan.c<s.offices.length&&whole(s.plan.t)&&s.plan.t<=maxType(s,s.plan.c))&&
@@ -489,6 +499,6 @@ const Empire=(()=>{
  }
  const make=typeof createBusiness==='function'?createBusiness:require('./business.js');
  const B=make({basePrice,boost,baseFactor});
- return {totalIncome,peakRate,types,complete,canRebirth,frontier,retire,carriedRent,sealCount,sealQuote,redeemSeals,finishOffer,finish,pin,saving,floorCash,portfolio,business:B,catalog,label,amenities,albumId,agentNeed,period,opening,promotionCost,names,rent,unlock,prices,cities,streets,ranks,pay,qual,mult,tags,trees,autoLabels,sum,owned,count,maxType,progress,migrate,capacity,baseFactor,boost,rate,local,income,price,quote,step,upgrade,improve,odds,buy,hireCost,officeCost,hire,expand,promote,agentOpen,unitSpeed,workSpeed,open,assign,candidate,advance,settle,collect,collectVideo,award,start,initial,retain,rebirth,valid}
+ return {honors:H,totalIncome,peakRate,types,complete,canRebirth,frontier,retire,carriedRent,sealCount,sealQuote,redeemSeals,finishOffer,finish,pin,saving,floorCash,portfolio,business:B,catalog,label,amenities,albumId,agentNeed,period,opening,promotionCost,names,rent,unlock,prices,cities,streets,ranks,pay,qual,mult,tags,trees,autoLabels,sum,owned,count,maxType,progress,migrate,capacity,baseFactor,boost,rate,local,income,price,quote,step,upgrade,improve,odds,buy,hireCost,officeCost,hire,expand,promote,agentOpen,unitSpeed,workSpeed,open,assign,candidate,advance,settle,collect,collectVideo,award,start,initial,retain,rebirth,valid}
 })();
 if(typeof module!=='undefined')module.exports=Empire;

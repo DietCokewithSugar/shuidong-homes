@@ -1,6 +1,10 @@
 # 收租街
 
-[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.33.1
+[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.34.0
+
+点左上角头像打开「房东主页」。买下第一套房可获得「初来乍到」。称号册有 60 枚成长、12 枚隐藏和 6 枚城市称号。所有已解锁加成自动叠加，重生后保留。一次可佩戴一枚，也可以摘下。老存档从现有记录补发可核实的称号。历史上没有记录的行为从更新后开始统计。
+
+为了给首轮六城收集留出时间，首次进入成都及后续新城时调整房型解锁目标。已开城市保持原进度，重生后重游照常加速。四种路线各 30 个种子、每 4 秒决策一次，六城首通中位数为收益优先 320 分钟、混合 339 分钟、稀有优先 367 分钟、自动经营 391 分钟。
 
 TapTap 版默认自动备份。进入「设置 → 云存档」可手动备份、换机恢复或找回上次本机进度。点地图皇冠查看全服总收益榜、秒租榜和广告观看榜。玩家确认参与后自动上报成绩。构建三榜自测包请运行 `npm run build:tap:street`。普通网页继续本机自动保存。设置页使用小猴爱玩工作室提供的原图。网页与 TapTap 渠道独立存档。见 [TapTap H5 构建与验收](docs/TapTap.md)。
 

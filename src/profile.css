@@ -1,0 +1,97 @@
+/* Enamel pin, stitched dark-green pass and the same miniature houses as the street. */
+#corner #landlord{isolation:isolate;flex:none;border-radius:50%;width:44px;height:44px;background:#fff5d4;box-shadow:0 2px #855827,0 4px 8px #37241230;border:1px solid #775737}
+#corner #landlord:after{display:none}
+.honorFace{position:relative;display:block;overflow:hidden;isolation:isolate;width:100%;height:100%;border-radius:50%;background:linear-gradient(150deg,#ffeb8f,#eeac45);border:2px solid #fff9e9}
+.honorFace .art,.honorFace img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.honorFace .art{transform:translateY(5%) scale(1.09)}
+#landlord .lapel{position:absolute;bottom:-2px;right:0px;filter:drop-shadow(0 1px 1px #53321899)}
+#landlord.newPin:before{content:"";position:absolute;right:0;top:-1px;background:#dd4924;z-index:2;border:2px solid #fff7dd;border-radius:50%;width:9px;height:9px}
+#honorNews{position:absolute;top:calc(var(--top) + var(--top-clearance,0px) + 101px);left:var(--side);display:flex;gap:6px;align-items:center;padding:3px 12px 3px 5px;border-radius:19px;background:#fff7d9;color:#56360e;box-shadow:0 2px #936328,0 4px 9px #553c2730;font-size:13px;z-index:3;pointer-events:none;animation:pinPop .36s ease-out}
+@keyframes pinPop{from{opacity:0;transform:translateY(-8px) scale(.92)}to{opacity:1;transform:none}}
+#dialog.passport .content{padding:10px 1px 14px}
+#dialog.passport .title h1{color:#1e5743}
+#dialog.passport button:focus-visible{outline:3px solid #be6b17;outline-offset:-3px}
+.idPass{position:relative;display:flex;align-items:center;gap:12px;padding:15px 14px;isolation:isolate;overflow:hidden;border-radius:18px;background:radial-gradient(circle at 90% 29%,#fbe199 0 6%,#a9d2a82b 6.3% 14%,transparent 14.5%),linear-gradient(114deg,#144a3d 20%,#266e58 58%,#78b796);color:#fffbde;min-height:124px}
+.idPass:after{content:"";position:absolute;inset:5px;border:1px dashed #e6edb567;border-radius:13px;pointer-events:none}
+.passRoof{position:absolute;right:3px;bottom:-5%;z-index:-1;width:33%;transform:rotate(-2deg)}
+.passRoof canvas.art{width:100%;height:auto;aspect-ratio:1;display:block;filter:drop-shadow(0 7px 4px #19362260)}
+.passFace{position:relative;flex:none;width:74px;height:74px;border-radius:50%;box-shadow:0 0 0 3px #ebba54,0 4px 0 2px #70441b}
+.passFace small{position:absolute;bottom:-10px;border-radius:15px;background:#ffe097;font-weight:700;padding:3px 8px;font-size:12px;color:#664115}
+.landName{display:grid;justify-items:start;gap:5px;min-width:0;max-width:52%}
+#landName{font-size:21px;overflow:hidden;max-width:100%;white-space:nowrap;text-overflow:ellipsis;text-shadow:0 1px 3px #104d37}
+.landName small{color:#f6ffe8;text-shadow:0 1px 4px #143525;font-weight:700}
+.idPass .wornTitle{position:relative;isolation:isolate;min-width:95px;min-height:44px;gap:2px;margin:-5px 0;padding:0 10px 0 6px;width:auto;font-size:14px;color:#603b10;white-space:nowrap}
+.wornTitle:before{content:"";inset:5px 0;position:absolute;z-index:-1;border-radius:10px;background:linear-gradient(#fff3bd,#ffce62);box-shadow:0 2px #895422}
+.powerRow,.bioGrid,.pinGrid,.pinTabs,.faceGrid,.souvenirs{display:grid}
+.powerRow{grid-template-columns:repeat(3,1fr);padding:14px 0 12px;text-align:center}
+.powerRow div+div{border-left:1px solid #d9c8ab}
+.powerRow b,.bioGrid strong{display:block;font-size:19px;color:#1d674b}
+.powerRow small,.bioGrid small{font-size:13px}
+.bioGrid{grid-template-columns:repeat(2,minmax(0,1fr));background:#f5ecd8;border-radius:14px;padding:5px 13px;column-gap:12px}
+.bioGrid>div{padding:6px 0}
+.bioGrid strong{font-size:17px;color:#49361c;overflow-wrap:anywhere}
+.bioGrid>div:nth-child(n+3){border-top:1px dashed #dbcaa9}
+.pinLabel{display:flex;align-items:center;justify-content:space-between;margin:15px 0 7px}
+.souvenirs,.faceGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.souvenir{flex-direction:column;gap:2px;justify-content:start}
+.souvenir small{font-size:12px;font-weight:700;line-height:1.25;color:#574325}
+.pinTeaser{width:100%;background:#fff3cf;border:1px dashed #c59f5a;padding:5px;font-size:14px}
+#dialog.passport .content:has(.pinHead){padding-top:0}
+.pinHead{position:sticky;top:0;z-index:2;padding:8px 0;background:#fff9e9}
+.pinHead small{display:block;margin-top:7px;text-align:center;font-size:13px}
+.pinTabs{grid-template-columns:repeat(4,1fr);gap:5px}
+.pinTabs button{font-size:14px;padding:0;border-radius:11px}
+.pinGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.pinBox{justify-content:start;gap:5px;text-align:left;border:1px solid #dfd5bf;border-radius:13px;min-height:88px;background:#f2ecde;padding:8px 5px}
+.pinBox span{display:grid;gap:3px;flex:1;min-width:0}
+.pinBox b{font-size:14px;line-height:1.22}
+.pinBox small,.pinBox em{font-size:12px;line-height:1.28;color:#665740}
+.pinBox em{font-weight:700;color:#216546}
+.pinBox:not(.unlocked) svg{filter:grayscale(.9);opacity:.67}
+.pinBox.unlocked{background:linear-gradient(120deg,var(--enamel),#fffdf4);border-color:var(--rim)}
+.pinBox.worn{box-shadow:inset 0 0 0 2px #267b56}
+.pinBox.worn em{color:#fff;background:#226447;justify-self:start;border-radius:7px;padding:2px 6px}
+.pinMeter{display:block;overflow:hidden;height:5px;background:#dbd1ba;border-radius:10px}
+.pinMeter i{display:block;height:100%;background:#4f9873;border-radius:inherit}
+.passport .r0{--enamel:#e5edde;--rim:#a9b8a2}
+.passport .r1{--enamel:#d5f3d4;--rim:#81bf96}
+.passport .r2{--enamel:#d7efff;--rim:#91b6ce}
+.passport .r3{--enamel:#f1dfff;--rim:#c1a1db}
+.passport .r4{--enamel:#ffdf93;--rim:#d29933}
+.pinHero,.noPin{text-align:center;display:grid;justify-items:center;gap:11px;border-radius:17px;background:linear-gradient(165deg,var(--enamel,#f5ecd8),#fff8de);padding:20px 10px 26px}
+.pinHero svg{filter:drop-shadow(0 4px 2px #6f451d32);animation:pinPop .28s ease-out}
+.pinHero span{font-size:13px;color:#655232}
+.pinHero h2{font-size:24px}
+.pinHero b{color:#156044;font-size:18px}
+.pinHero .pinMeter{width:75%;height:8px}
+.faceGrid{padding:6px;gap:10px}
+.faceGrid button{width:100%;aspect-ratio:1;border-radius:50%;border:2px solid #d0bea0}
+.faceGrid .chosenFace{border-color:#227357;box-shadow:0 0 0 2px #368765}
+.useTap{width:100%;margin:12px 0 0}
+@media(max-width:355px){
+ .idPass{padding:13px 10px;gap:10px}
+ .passFace{width:62px;height:62px}
+ .idPass .wornTitle{font-size:13px}
+ .pinBox{flex-direction:column;align-items:center;text-align:center;padding:7px 4px}
+ .pinBox span{width:100%}
+ .pinBox.worn em{justify-self:center}
+ .pinBox small{font-size:12px}
+ .pinLabel small{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ #dialog.passport{width:min(96vw,670px)}
+ #dialog.passport .content:has(.idPass){display:grid;grid-template-columns:1.1fr 1fr;gap:6px 12px;align-items:center}
+ .idPass{grid-row:span 2}
+ .powerRow{padding:5px 0}
+ .bioGrid{padding:0 8px}
+ .bioGrid>div{padding:3px 0}
+ .bioGrid strong,.powerRow b{font-size:15px}
+ .pinGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .pinHead{position:static}
+ .pinLabel{margin:0}
+ .pinHero{grid-template-columns:120px 1fr;gap:5px;padding:8px}
+ .pinHero svg{grid-row:span 6}
+ .faceGrid{grid-template-columns:repeat(8,minmax(0,1fr))}
+}
+.quiet :is(#honorNews,.pinHero svg){animation:none}
+@media(prefers-reduced-motion:reduce){#honorNews,.pinHero svg{animation:none}}

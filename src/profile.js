@@ -1,0 +1,156 @@
+// Shares the main game's dialog and action dispatcher. The card renders existing 3D assets.
+function makeProfile({E,get,host,panel,act,art,models,money,tick,fmt,save,toast,tone,$,page,refreshUI,owned}){
+ const H=E.honors,service=HonorTap.connect(host,H.tap);
+ let user=null,request=null,view='home',tab='growth',pos=0,badge='',fresh=false,lastCount=0;
+ const portrait=n=>'<i class="honorFace">'+art(n,0,'a')+'</i>';
+ const worn=h=>H.byId.get(h.wear);
+ const paintPhoto=el=>{
+  if(!el||!user?.url)return;
+  const image=new Image();image.alt='';image.referrerPolicy='no-referrer';
+  image.onload=()=>{if(el.isConnected)el.replaceChildren(image)};
+  image.src=user.url
+ };
+ function drawAvatar(){
+  const h=get()?.honors;if(!h)return;
+  const item=worn(h),btn=$('landlord'),key=[h.face,h.wear,!!user,fresh].join(':');
+  if(btn.dataset.state===key)return;
+  btn.dataset.state=key;
+  btn.classList.toggle('newPin',fresh);
+  btn.setAttribute('aria-label','房东主页'+(item?'，'+item.title:'')+(fresh?'，有新称号':''));
+  btn.innerHTML=portrait(h.face)+(item?'<i class="lapel">'+honorPin(item,19)+'</i>':'');
+  models(btn);paintPhoto(btn.firstElementChild)
+ }
+ function changed(items,initial=false){
+  const h=get().honors;
+  if(initial){user=request=null;badge='';lastCount=h.got.length;fresh=false}
+  if(items.length&&!initial){
+   fresh=true;
+   const best=items.reduce((a,b)=>a.rank>=b.rank?a:b);
+   const text=$('honorNews');
+   clearTimeout(changed.timer);
+   text.innerHTML=honorPin(best,34)+'<span>新称号 · '+best.title+(items.length>1?' 等 '+items.length+' 枚':'')+'</span>';
+   text.hidden=false;changed.timer=setTimeout(()=>text.hidden=true,2700)
+  }
+  drawAvatar();
+  if(page()==='profile'&&h.got.length!==lastCount){
+   if(view==='home')home();
+   if(view==='book')book(tab,$('dialog').querySelector('.content').scrollTop)
+  }
+  lastCount=h.got.length
+ }
+ function show(title,body,foot=''){
+  panel('profile',title,body,foot,'passport')
+ }
+ const action=(key,text,cl='plain',more='')=>act('honor:'+key,text,cl,false,more);
+ const back=()=>action('home',token('back',18)+'房东主页');
+ function home(){
+  view='home';fresh=false;drawAvatar();$('honorNews').hidden=true;
+  const s=get(),h=s.honors,t=worn(h),b=H.bonus(s);
+  const at=E.cities[s.city],cnt=h.got.length;
+  const roof=Math.max(0,E.maxType(s,s.city));
+  const recent=h.got.slice(-4).reverse().map(key=>{
+   const x=H.byId.get(key);
+   return action('item:'+key,honorPin(x,46)+'<small>'+x.title+'</small>','souvenir')
+  }).join('');
+  const first=H.list[0];
+  const stats=[['累计收租',money(E.totalIncome(s))],['最高秒租','¥'+tick(E.peakRate(s))],['累计买房',fmt(s.lifetime)+' 套'],['重生次数',s.runs+' 次']];
+  show('房东主页',
+   '<div class="idPass">'+action('face',portrait(h.face)+'<small>换头像</small>','passFace')+
+   '<div class="landName"><bdi id="landName"></bdi>'+
+   action('all',t?honorPin(t,26)+t.title:'选择称号','wornTitle')+
+   '<small>'+at+' · 第 '+(s.runs+1)+' 轮</small></div>'+
+   '<div class="passRoof">'+art(roof,s.city)+'</div></div>'+
+   '<div class="powerRow">'+['全城房租','离线奖励','中介提速'].map((x,i)=>'<div><b>+'+b[i]/10+'%</b><small>'+x+'</small></div>').join('')+'</div>'+
+   '<div class="bioGrid">'+stats.map(([name,v])=>'<div><small>'+name+'</small><strong>'+v+'</strong></div>').join('')+'</div>'+
+   '<div class="pinLabel">最近解锁 <small>图鉴 '+s.album.filter(Boolean).length+' / 60　金印 '+E.sealCount(s)+' / 12</small></div>'+
+   (recent?'<div class="souvenirs">'+recent+'</div>':action('item:'+first.id,honorPin(first,42)+'买下第一套房，解锁「初来乍到」','pinTeaser')),
+   (service?action('native',token('trophy',20)+'TapTap 成就'):'')+action('all','称号册　'+cnt+' / '+H.list.length,'gold'));
+  $('landName').textContent=user?.name||'小房东';
+  paintPhoto($('dialog').querySelector('.honorFace'))
+ }
+ const tabs={growth:'成长',city:'城市',hidden:'隐藏',owned:'已获得'};
+ function book(key=tab,scroll=0){
+  if(!Object.hasOwn(tabs,key))return;
+  tab=key;view='book';
+  const s=get(),m=H.stats(s,E),all=new Set(s.honors.got);
+  const entries=tab==='owned'?s.honors.got.slice().reverse().map(id=>H.byId.get(id)):
+   H.list.filter(x=>x.kind===tab).sort((a,b)=>Number(all.has(b.id))-Number(all.has(a.id))||
+    (tab==='growth'&&!all.has(a.id)?(m[b.metric]/b.goal-m[a.metric]/a.goal||a.goal-b.goal):0));
+  const card=t=>{
+   const has=all.has(t.id),hidden=t.kind==='hidden'&&!has,wear=t.id===s.honors.wear;
+   const pct=Math.min(100,100*m[t.metric]/t.goal);
+   return action('item:'+t.id,honorPin(t,45,hidden)+'<span><b>'+(hidden?'隐藏称号':t.title)+'</b>'+
+    '<small>'+(has?t.reward:hidden?t.hint:t.desc)+'</small>'+
+    (wear?'<em>佩戴中</em>':has?'<em>已解锁</em>':hidden?'':'<i class="pinMeter"><i style="width:'+pct+'%"></i></i>')+'</span>',
+    'pinBox r'+t.rank+(has?' unlocked':'')+(wear?' worn':''))
+  };
+  const buttons=Object.entries(tabs).map(([k,label])=>action('tab:'+k,label,k===tab?'green':'plain','aria-pressed="'+(k===tab)+'"')).join('');
+  show('称号册 · '+all.size+' / '+H.list.length,
+   '<div class="pinHead"><div class="pinTabs">'+buttons+'</div><small>解锁就加成，重生后保留。佩戴只换外观。</small></div>'+
+   (entries.length?'<div class="pinGrid">'+entries.map(card).join('')+'</div>':'<div class="noPin">'+token('key',58)+'买下第一套房，拿到第一个称号。</div>'),back());
+  $('dialog').querySelector('.content').scrollTop=scroll
+ }
+ let origin='home';
+ function detail(id){
+  const t=H.byId.get(id);if(!t)return;
+  if(view!=='detail'){
+   origin=view;pos=$('dialog').querySelector('.content').scrollTop
+  }
+  badge=id;view='detail';
+  const s=get(),h=s.honors,has=h.got.includes(id),w=h.wear===id,secret=t.kind==='hidden'&&!has;
+  const n=H.stats(s,E)[t.metric];
+  show(tabs[t.kind]+'称号','<div class="pinHero r'+t.rank+'">'+honorPin(t,110,secret)+
+    '<span>'+H.grades[t.rank]+(host&&H.tap.includes(t)?' · TapTap 成就':'')+'</span>'+
+    '<h2>'+(secret?'神秘房东':t.title)+'</h2><b>'+t.reward+'</b>'+
+    '<div>'+(secret?'线索 · '+t.hint:t.desc)+'</div>'+
+    (has?'<small>加成已生效，重生后保留</small>':secret?'':'<i class="pinMeter"><i style="width:'+Math.min(100,100*n/t.goal)+'%"></i></i><small>'+fmt(Math.floor(n))+' / '+fmt(t.goal)+'</small>')+'</div>',
+    action('back','返回')+(has?action('wear',w?'取消佩戴':'佩戴称号','gold'):''))
+ }
+ function faces(){
+  view='faces';
+  show('更换头像','<div class="faceGrid">'+Array.from({length:8},(_,i)=>action('pick:'+i,portrait(i),
+   !user&&get().honors.face===i?'chosenFace':'','aria-label="房东头像 '+(i+1)+'"')).join('')+'</div>'+
+   (typeof host?.getUserInfo==='function'?'<p>授权后，本次游戏可显示你的 TapTap 昵称和头像。切换游戏头像即可恢复默认昵称。</p>'+
+    action('tap',request?'正在读取…':'使用 TapTap 昵称和头像','green useTap'):''),
+   back())
+ }
+ async function identity(){
+  if(request||!host||view!=='faces')return;
+  const job=request={};faces();
+  const active=()=>request===job&&owned()&&page()==='profile'&&view==='faces';
+  try{
+   const data=await HonorTap.profile(host);
+   if(!data||!active())return;
+   user=data;delete $('landlord').dataset.state;home()
+  }catch{if(active())toast('未获取资料，可继续使用游戏头像')}
+  finally{if(request===job){request=null;if(page()==='profile'&&view==='faces')faces()}}
+ }
+ function route(k,x){
+  if(k==='home'){home();return}
+  if(page()!=='profile')return;
+  if(k==='face')faces();
+  if(k==='pick'&&view==='faces'&&/^[0-7]$/.test(x)){
+   const h=get().honors,old=h.face;
+   h.face=+x;
+   if(!save()){h.face=old;return}
+   request=user=null;home()
+  }
+  if(k==='tap')identity();
+  if(k==='native'&&!service?.open())toast('成就服务暂不可用');
+  if(k==='all')book('growth');
+  if(k==='tab')book(x);
+  if(k==='item')detail(x);
+  if(k==='back')origin==='home'?home():book(tab,pos);
+  if(k==='wear'&&view==='detail'){
+   const s=get(),item=H.byId.get(badge),old=s.honors.wear;
+   if(!item||!H.wear(s,old===badge?'':badge))return;
+   if(!save()){H.wear(s,old);return}
+   tone(1);home();refreshUI();toast(old===badge?'已取消佩戴':'已佩戴 · '+item.title)
+  }
+ }
+ function tickProfile(){
+  if(page()!=='profile')return;
+  if(view==='detail'&&badge&&get().honors.got.includes(badge)&&!$('dialog').querySelector('[data-act="honor:wear"]'))detail(badge)
+ }
+ return {changed,route,tickProfile,send:()=>service?.sync(get().honors.got),cancel:()=>{request=null}}
+}

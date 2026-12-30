@@ -24,9 +24,9 @@ def pages(h5=False, board='', boards=None):
     font = (ROOT / 'art/shuidong.css').read_text('utf8')
     music = base64.b64encode((ROOT / 'art/river-dusk.mp3').read_bytes()).decode('ascii')
     mark = base64.b64encode((ROOT / 'art/studio-fire-monkey.png').read_bytes()).decode('ascii')
-    style = '\n'.join((font, source('numbers.css'), source('studio.css'), source('walk.css'), source('interiors.css'), source('terrace.css'), source('compact.css'), source('taptap.css')))
+    style = '\n'.join((font, source('numbers.css'), source('studio.css'), source('walk.css'), source('interiors.css'), source('terrace.css'), source('compact.css'), source('taptap.css'), source('profile.css')))
     art = '\n;'.join((source('model.js'), source('venues.js'), source('resorts.js'), source('atlas.js'), source('frontage.js')))
-    scripts = ('tokens', 'dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','regions', 'site-work', 'sunlight', 'avenue', 'numbers', 'lodging', 'tenancies', 'exchange', 'tower', 'business', 'empire', 'rewards', 'rental-goals', 'walk-clock', 'quay', 'walk-view', 'walk', 'vault', 'interiors', 'taptap', 'cloud-save', 'studio')
+    scripts = ('tokens', 'dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','regions', 'site-work', 'sunlight', 'avenue', 'numbers', 'lodging', 'tenancies', 'exchange', 'tower', 'business', 'honors', 'empire', 'rewards', 'rental-goals', 'walk-clock', 'quay', 'walk-view', 'walk', 'vault', 'interiors', 'taptap', 'cloud-save', 'medals', 'honor-tap', 'profile', 'studio')
     logic = '\n;'.join([channel, art] + [source(name + '.js') for name in scripts])
     if h5:
         save_key = "const key='rent_street_live_30';"

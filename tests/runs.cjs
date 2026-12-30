@@ -33,6 +33,7 @@ function play(s,delay=4){
    assert.ok(choice.run());actions++;longest=Math.max(longest,s.time-last);last=s.time;
    if(types.length<E.types(s,c))types.push(s.time-start)
   }
+  E.honors.refresh(s,E);
   assert.ok(Number.isFinite(s.money)&&s.money>=0);
   if(s.time-start>36000)throw Error('stalled '+c+' '+top);
   if(!E.complete(s,c))E.advance(s,delay)
@@ -43,6 +44,7 @@ function play(s,delay=4){
 function sequence(seed,route,rounds,delay){
  let s=E.start(seed,0);const runs=[];
  for(let i=0;i<rounds;i++){
+  E.honors.refresh(s,E);
   s.auto=s.auto.map((_,n)=>s.skills[3]>n);
   const cities=[];
   for(let c=0;c<=s.frontier;c++){
@@ -63,6 +65,8 @@ if(require.main===module){
  for(const route in routes){
   const batch=Array.from({length:seeds},(_,i)=>sequence(95133+i*240601,route,rounds,delay));
   console.log(route,Array.from({length:rounds},(_,r)=>batch[0][r].map((_,c)=>mid(batch.map(b=>b[r][c].t))).join('/')).join(' '));
+  const elapsed=batch.map(r=>r.slice(0,6).flat().reduce((n,c)=>n+c.t,0)).sort((a,b)=>a-b);
+  console.log('six cities (minutes) p10/p50/p90',...[.1,.5,.9].map(p=>Math.round(elapsed[Math.floor(p*elapsed.length)]/60)));
   const a=batch.map(b=>b[0][0]);console.log('first',mid(a.map(t=>t.actions)),'actions, longest',mid(a.map(t=>t.longest)),Math.max(...a.map(t=>t.longest)),'s, range',Math.min(...a.map(t=>t.t)),Math.max(...a.map(t=>t.t)));
  }
 }

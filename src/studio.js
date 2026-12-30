@@ -51,9 +51,12 @@ const playing=()=>!!vault?.active();
 const current=()=>!!vault?.owns();
 function unavailable(){saveOK=false;$('saveWarning').hidden=false}
 function save(state=s){
- if(state&&RentChannel.h5)state.bestRate=E.peakRate(state);
+ const added=state?E.honors.refresh(state,E):[];
+ if(state)state.bestRate=E.peakRate(state);
  if(!vault?.write(state))return false;
- saveOK=true;$('saveWarning').hidden=true;return true
+ saveOK=true;$('saveWarning').hidden=true;
+ if(added.length&&state===s)profile.changed(added);
+ return true
 }
 const B=E.business;
 function load(last,prev){
@@ -78,6 +81,7 @@ function load(last,prev){
 }
 let mapEvent=null,mapSlot=-1,walk=null;
 const bridge=RentTap.connect(RentChannel.h5?window.tap:null,RentChannel.board);
+const profile=makeProfile({E,get:()=>s,host:RentChannel.h5?window.tap:null,panel,act,art,models,money,tick,fmt,save,toast,tone,$,page:()=>page,refreshUI:refresh,owned:current});
 let adClaim=null;
 function paintMap(force=false){
  const c=city(),h=office().h,paused=!playing()||!!page||document.hidden||!!walk?.active();
@@ -401,7 +405,7 @@ function talentRows(){
   (E.frontier(s)<c?'重生解锁':'集齐前往')+E.cities[c];
  let html='<div class="row legacy"><div class="grow"><b>'+title+'</b><small id="rebirth"></small></div>'+
   (ready?'<button id="restart" class="gold">长按 1 秒重生</button>':ico('crown',32))+'</div>';
- if(ready)html+='<div class="restartNote">从惠州重新开始。清空现金、房产和中介，保留城市、天赋、图鉴和金印。'+
+ if(ready)html+='<div class="restartNote">从惠州重新开始。清空现金、房产和中介，保留城市、天赋、图鉴、金印和称号。'+
   (next[4]?'可带入 '+E.retain(s,next).length+' 套房。':'')+'</div>';
  html+=E.trees.map(([title,icon,levels],i)=>{
   const old=s.skills[i],lv=n?next[i]:old;
@@ -478,6 +482,7 @@ function panel(name,title,body,foot='',wide=''){
 }
 function close(){
  if(page)Rewards.clear();
+ if(page==='profile')profile.cancel();
  page='';$('veil').hidden=true;$('dialog').replaceChildren();$('play').inert=!!walk?.active();$('wallet').inert=!!walk?.active();$('riverwalk').inert=false;paintMap();
  if(focusOrigin&&focusOrigin!==document.body){
   const back=focusOrigin.isConnected?focusOrigin:$('mission');
@@ -584,6 +589,7 @@ async function syncBackground(){
  const owner=s;
  const live=()=>s===owner&&current()&&!document.hidden&&saveOK&&page!=='cloud'&&!adClaim;
  if(autoCloud&&live())await autoCloud.tick(localProgress,live);
+ if(live()&&!autoCloud?.blocked)profile.send();
  if(live()&&bridge.world&&rankOpted()&&!autoCloud?.blocked)bridge.publish(scores(),false).catch(()=>{})
 }
 let cloudView=null;
@@ -668,7 +674,7 @@ function settings(){
   stat('动态特效',act('quiet',s.quiet?'已关闭':'已开启',s.quiet?'plain':'green'))+
   (bridge.world?rankButton():'')+
   (cloud?act('cloud:refresh',ico('home',25)+'<span>云存档<small id="syncStatus">'+statusText()+'</small></span>'+ico('next',18),'tapRank'):'')+
-  '<div class="studioCredit"><div><b>小猴爱玩工作室</b><small>收租街 · v0.33.1 · '+(saveOK?'本机自动存档':'存档不可用')+'</small></div></div>',
+  '<div class="studioCredit"><div><b>小猴爱玩工作室</b><small>收租街 · v0.34.0 · '+(saveOK?'本机自动存档':'存档不可用')+'</small></div></div>',
   act('close','继续经营','green'));
  $('dialog').querySelector('.studioCredit').prepend($('studioMark').content.cloneNode(true))
 }
@@ -685,6 +691,8 @@ function settleOnLoad(){
   if(s.gift)s.gift.sealCash=r.amount;
   else toast('金印红包 +'+money(r.amount)+' · 惠州房租 +'+E.sealCount(s)+'%',4000)
  }
+ E.honors.refresh(s,E);
+ profile.changed([],true);
  effects();save()
 }
 const rankNames=['总收益榜','秒租榜','广告观看榜'];
@@ -764,7 +772,7 @@ function odds(){
 function away(){
  const g=s.gift;if(!g)return;
  const stamps=g.sealCash>0&&E.sealCount(s)?stat('金印红包已到账','+'+money(g.sealCash))+stat('惠州房租','永久 +'+E.sealCount(s)+'%'):'';
- panel('away','欢迎回来','<div class="reward">'+ico('gift',80)+'<b>离开 '+span(g.away)+'</b><strong>+'+exact(g.amount)+'</strong></div>'+stamps+stat('离线收租',exact(g.gross))+(!g.cost&&!g.orders?'<small>离线期间，中介和自动化已暂停。</small>':'')+(g.cost>.01?stat('托管支出',exact(g.cost)):'')+(g.orders?stat('中介新买',g.orders+' 套'):'')+(g.away>g.seconds?stat('计入时长',span(g.seconds)):'')+(g.principal?stat('已退回未售房款',exact(g.principal)):''),
+ panel('away','欢迎回来','<div class="reward">'+ico('gift',80)+'<b>离开 '+span(g.away)+'</b><strong>+'+exact(g.amount)+'</strong></div>'+stamps+stat('离线收租',exact(g.gross-(g.honorCash||0)))+(g.honorCash?stat('称号离线奖励','+'+moneyPrecise(g.honorCash)):'')+(!g.cost&&!g.orders?'<small>离线期间，中介和自动化已暂停。</small>':'')+(g.cost>.01?stat('托管支出',exact(g.cost)):'')+(g.orders?stat('中介新买',g.orders+' 套'):'')+(g.away>g.seconds?stat('计入时长',span(g.seconds)):'')+(g.principal?stat('已退回未售房款',exact(g.principal)):''),
  awayOptions(g))
 }
 function awayOptions(g){
@@ -787,9 +795,9 @@ function finishAd(){
  }
  // The native player may have generated more offline rent. Only double the
  // amount offered before playback, settling any new rent at its normal rate.
- const before=s.money,views=s.adViews||0,receipt=E.collectVideo(s,claim.gift,claim.amount);
+ const oldHonors={...s.honors,got:s.honors.got.slice()},before=s.money,views=s.adViews||0,receipt=E.collectVideo(s,claim.gift,claim.amount);
  if(!receipt||!save()){
-  s.money=before;s.adViews=views;s.gift=claim.gift;
+  s.honors=oldHonors;s.money=before;s.adViews=views;s.gift=claim.gift;
   if(page==='away')away();
   toast('未能保存，原租金已保留');return
  }
@@ -815,6 +823,7 @@ function action(cmd,shown,source){
    toast('报价已更新，请重新确认');return
   }
  }
+ if(k==='honor'){profile.route(x,y);return}
  if(k==='cloud'){cloudAction(x);return}
  if(k==='double'){doubleRent();return}
  if(['board','rankConsent','shareRank'].includes(k)){rankAction(k,i);return}
@@ -880,9 +889,10 @@ function action(cmd,shown,source){
  else if(k==='priority'){priority=i;redraw();toast(E.trees[i][0]+'优先 · 下轮生效');return}
  else if(k==='rebirth'){
   if(tab!=='talents'||page||s.gift||source!==$('restart')||!source?.isConnected||shown!==undefined)return;
+  const previousGot=s.honors.got;
   const a=E.rebirth(s,allocation());if(!a||!E.valid(a)||!save(a)){toast('重生未完成，本轮已保留');return}
   priority=0;
-  s=a;tab='houses';mode=1;clearTimeout(noticeTimer);$('message').className='';toast('从惠州出发 · 老城买房 3.7 折')
+  s=a;profile.changed(s.honors.got.filter(id=>!previousGot.includes(id)).map(id=>E.honors.byId.get(id)));tab='houses';mode=1;clearTimeout(noticeTimer);$('message').className='';toast('从惠州出发 · 老城买房 3.7 折')
  }
  else if(k==='take'){const a=E.collect(s);if(!a)return;const t=E.candidate(s,c),fund=RentalGoals.funding(s.money,E.price(s,c,t));
   toast('已领取 '+exact(a.amount)+' · '+nameOf(t)+(fund>=100?'可买':'已攒 '+Math.floor(fund)+'%'))}
@@ -1011,6 +1021,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&page)close()});
 function sync(foreground=true){
  if(!playing())return true;
  const old=E.maxType(s,city()),n=s.automatic,prev=!page&&!quiet()&&s.offices.some(o=>o.on&&o.team.length)?E.rate(s):null,g=E.settle(s,Date.now(),foreground&&!document.hidden);
+ const added=E.honors.refresh(s,E);
+ if(added.length){
+  profile.changed(added);save();prevKey=''
+ }
+ profile.tickProfile();
  if(signature()!==prevKey)redraw();else refresh();
  if(g){save();away();return true}
  if(page==='cities'&&gateChanged()){
