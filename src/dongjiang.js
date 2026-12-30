@@ -461,5 +461,5 @@ const Dongjiang=(()=>{
   let [x,y]=b.at(b.l*i,sign*(b.w/2+.7));
   lights.push([x,y,1.69,2.24])
  }
- return {sites,layers,district,plot,traffic,join,world,place,lights:lights.map(([x,y,z,r])=>[...world(x,y),z,r])}
+ return {sites,layers,district,plot,traffic,join,world,place,curve,path,strip,move,closest,hill,lights:lights.map(([x,y,z,r])=>[...world(x,y),z,r])}
 })();

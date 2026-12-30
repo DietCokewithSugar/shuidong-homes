@@ -22,7 +22,7 @@ function kit(){
  const doc={createElement:element,addEventListener(){},hidden:false};
  const win={devicePixelRatio:1,addEventListener(){}};
  return Function('document','window','token','cancelAnimationFrame',
-  ['model','venues','resorts','atlas','frontage','dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','regions','site-work','walk-clock','quay','sunlight', 'avenue'].map(source).join('\n')+'\nreturn {Mini,Atlas,Avenue,Frontage,Regions,Quay,WalkClock}'
+  ['model','venues','resorts','atlas','frontage','dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','jinli-panda','jinli-creek','jinli-street','jinli','regions','site-work','walk-clock','quay','sunlight', 'avenue'].map(source).join('\n')+'\nreturn {Mini,Atlas,Avenue,Frontage,Regions,Quay,WalkClock}'
  )(doc,win,()=>'',()=>{})
 }
 
@@ -154,7 +154,7 @@ test('首套真实施工、面板暂停、原地翻新、关闭特效终态与�
  let frame=null,time=0;
  const queue=cb=>{frame=cb;return 1},cancel=()=>frame=null;
  const {Mini,Avenue,SiteWork}=Function('document','window','token','cancelAnimationFrame','requestAnimationFrame','setTimeout','clearTimeout',
-  ['model','venues','resorts','atlas','frontage','dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','regions','site-work','walk-clock','quay','sunlight', 'avenue'].map(source).join('\n')+'\nreturn {Mini,Avenue,SiteWork}'
+  ['model','venues','resorts','atlas','frontage','dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','jinli-panda','jinli-creek','jinli-street','jinli','regions','site-work','walk-clock','quay','sunlight', 'avenue'].map(source).join('\n')+'\nreturn {Mini,Avenue,SiteWork}'
  )(doc,win,()=>'',cancel,queue,queue,cancel);
  const root=Object.assign(element(),{clientWidth:320,clientHeight:320});
  const draws=[],jobs=[],paint=Mini.paint,work=SiteWork.mesh;
@@ -401,5 +401,23 @@ test('惠州全城地标同屏，点体育场拉近，返回与切城不会误�
  assert.equal(reports.at(-1),100);assert.equal(marker.style.display,'none');
  Avenue.adjust('city');show(1,1);
  assert.equal(reports.at(-1),100);
+ Avenue.adjust('city');assert.equal(reports.at(-1),0);
+ const hill=[-80,-94],[px,py]=screen(hill);
+ events.click({clientX:px,clientY:py});
+ const [cx,cy]=screen(hill);
+ assert.ok(Math.abs(cx-195)<1&&Math.abs(cy-267.5)<1);
+ show(2,1);
  const last=views.at(-1);Avenue.adjust('city');assert.equal(views.at(-1),last)
+});
+
+test('成都近景的熊猫与茶田叠瀑随时间运动，重复取同一帧得到相同的顶点',()=>{
+ const {Regions:R}=kit();
+ R.configure(271828);
+ for(const [u,v] of [[-80,-94],[-132,22]]){
+  const frame=t=>R.traffic(1,true,t,0,false,[],{u,v,w:12,h:12,k:9});
+  const a=frame(0),b=frame(1);
+  assert.ok(a.length&&a.every(Number.isFinite)&&b.every(Number.isFinite));
+  assert.equal(fingerprint(a),fingerprint(frame(0)));
+  assert.notEqual(fingerprint(a),fingerprint(b));
+ }
 });

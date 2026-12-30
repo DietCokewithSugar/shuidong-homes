@@ -17,16 +17,16 @@ function words(...values){
  const b=Buffer.alloc(values.length*4);
  values.forEach((v,i)=>b.writeUInt32LE(v,i*4));return b
 }
-function compile(parts){
+function compile(parts,title="惠州 · 东江两岸"){
  const doc={
-  asset:{version:'2.0',generator:'Shouzujie / Dongjiang'},
+  asset:{version:'2.0',generator:'Shouzujie / City'},
   extensionsUsed:['KHR_materials_unlit'],
   materials:[{
-   name:'东江 · 顶点色',doubleSided:true,
+   name:'城市顶点色',doubleSided:true,
    pbrMetallicRoughness:{metallicFactor:0,roughnessFactor:1},
    extensions:{KHR_materials_unlit:{}}
   }],
-  scene:0,scenes:[{name:'惠州 · 东江两岸',nodes:[]}],
+  scene:0,scenes:[{name:title,nodes:[]}],
   nodes:[],meshes:[],accessors:[],bufferViews:[],buffers:[]
  };
  const chunks=[];
@@ -96,10 +96,10 @@ function compile(parts){
  // Camera looks down 45 degrees along the original (sin(.68), cos(.68), 1)
  // sightline. X points right on screen, Y is up, one scene unit is one metre.
  const distance=rz+max(10,rx,ry);
- doc.cameras=[{type:'orthographic',name:'东江全景',orthographic:{
+ doc.cameras=[{type:'orthographic',name:title+'全景',orthographic:{
   xmag:max(1,rx*1.055),ymag:max(1,ry*1.055),znear:.01,zfar:distance+rz+10
  }}];
- node({name:'东江全景',camera:0,translation:[0,distance*H,distance*H],
+ node({name:title+'全景',camera:0,translation:[0,distance*H,distance*H],
   rotation:[-sin(Math.PI/8),0,0,cos(Math.PI/8)]});
  doc.buffers=[{byteLength:bytes}];
  const json=Buffer.from(JSON.stringify(doc)),size=json.length+pad(json.length);
@@ -162,8 +162,8 @@ function validate(glb){
  assert.equal(offset,bin.length);assert.equal(doc.accessors.length,primitives*3);
  return {bytes:glb.length,groups:doc.meshes.length,primitives,triangles,vertices}
 }
-function exportGLB(parts,path){
- const {glb,dropped}=compile(parts),stats=validate(glb);
+function exportGLB(parts,path,title){
+ const {glb,dropped}=compile(parts,title),stats=validate(glb);
  fs.writeFileSync(path,glb);return {...stats,dropped}
 }
 module.exports=exportGLB;

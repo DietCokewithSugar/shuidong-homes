@@ -1,12 +1,13 @@
 // Orthographic world to centred tabletop model. Cut streets and the riverbed to
 // the same extent. Close the edges of the three land masses at the cut plane.
-module.exports=function trim(parts,D){
- const {cos,sin,abs}=Math,C=cos(.68),S=sin(.68),cx=-42,cy=26,w=170,h=151;
+module.exports=function trim(parts,D,{cx,cy,w,h}){
+ const {cos,sin,abs}=Math,C=cos(.68),S=sin(.68);
  const point=(a,i)=>[a[i]*C-a[i+1]*S-cx,a[i]*S+a[i+1]*C-cy,a[i+2]];
  const planes=[[0,-w,-1],[0,w,1],[1,-h,-1],[1,h,1]];
  const vertex=(p,c)=>[...D.world(p[0],p[1]),p[2],...c];
  const tri=(arr,a,b,c,rgb)=>arr.push(...vertex(a,rgb),...vertex(b,rgb),...vertex(c,rgb));
  const base=[];
+ const land=parts['东江与西枝江']? -1.4:0;
  function quad(a,b,c,d,color){tri(base,a,b,c,color);tri(base,c,d,a,color)}
  for(const [name,data] of Object.entries(parts)){
   let out=[];
@@ -39,7 +40,7 @@ module.exports=function trim(parts,D){
  const corners=[[-w,-h],[w,-h],[w,h],[-w,h]];
  for(let j=0;j<4;j++){
   const a=corners[j],b=corners[(j+1)%4];
-  for(let [u,v,c] of [[-1.4,-2.4,[28,141,149]],[-2.4,-8,[173,115,76]],[-8,-8.4,[244,202,129]],[-8.4,-10,[39,76,68]]]){
+  for(let [u,v,c] of [[land,-2.4,land===0?[113,151,55]:[28,141,149]],[-2.4,-8,[173,115,76]],[-8,-8.4,[244,202,129]],[-8.4,-10,[39,76,68]]]){
    quad([...a,u],[...b,u],[...b,v],[...a,v],c.map(n=>Math.round(n*(j%2?.87:1))))
   }
  }

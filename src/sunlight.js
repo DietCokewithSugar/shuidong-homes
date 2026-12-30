@@ -91,7 +91,7 @@ function expose(staticMap,ctx,solid,v,mask,sky){
     let l=1-sc*shadeMax-oc,variation=ground?sin(.53*wx+.32*wy)+.6*sin(1.3*wy-.33*wx):0;
     if(asphalt){
      if(!city){r=224;g=145;b=115}
-     if(city===1){r=131;g=132;b=119}
+     if(city===1){r=228;g=145;b=114}
      l*=wet?.745+.069*variation:.983+.009*variation;
     }
     if(ground&&g>r*1.05&&g>b*1.25&&!river)l*=.97+.021*variation;

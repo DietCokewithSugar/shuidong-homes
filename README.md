@@ -1,6 +1,6 @@
 # 收租街
 
-[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.35.1
+[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.35.2
 
 点左上角头像打开「房东主页」。买下第一套房可获得「初来乍到」。称号册有 60 枚成长、12 枚隐藏和 6 枚城市称号。所有已解锁加成自动叠加，重生后保留。一次可佩戴一枚，也可以摘下。老存档从现有记录补发可核实的称号。历史上没有记录的行为从更新后开始统计。
 
@@ -19,6 +19,12 @@ v0.30.1 沿用原存档。主地图按日照方向投影，车灯、窗光、雨
 在地图缩放条点地图图标俯瞰全城。点选街区就能拉近，点百分比回到房产。主河道、三座桥、体育场、合江楼、学校和货运码头位置固定，周边建筑及林地由存档的地图种子决定。
 
 使用 `python3 tools/preview.py` 生成独立试玩文件。网页版与试玩版分开存档。安装 Node.js 后，在项目根目录执行 `node tools/city-model.cjs` 可导出带十种房型的 3D 展示模型。导出脚本只读取建模代码，不会读写玩家存档。
+
+## 成都 · 熊猫竹谷
+
+玉林路向西通往茶田叠瀑，向北到熊猫馆与栈道，向南到熊猫花园。运行 `python3 tools/chengdu.py` 可在 work 目录生成独立的成都试玩 HTML，使用单独的存档键。首次进入时从成都全景、2640 元、零房产开始。点熊猫馆、茶田或戏院进入近景，点缩放条的地图图标再看全城。普通构建仍从惠州开始。
+
+运行 `node tools/city-model.cjs chengdu` 导出包含十种房型的静态 GLB 模型。熊猫吃竹、溪水和车流动画由游戏驱动，需在试玩页面查看。
 
 ## 慢慢经营
 
