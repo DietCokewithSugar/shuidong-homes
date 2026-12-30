@@ -92,7 +92,6 @@
 #dialog .rentPair{padding:6px 10px;margin-top:5px}
 #dialog .rentPair b{font-size:18px}
 #dialog .levelLine{margin:7px 0}
-#dialog .fitLine{padding:5px;margin-bottom:6px}
 @media (orientation:portrait) and (max-width:829px){
  #deck:not(.folded){max-height:min(50dvh,485px);margin-top:-56px}
  #deck.folded{margin-top:calc(-48px - var(--base))}
@@ -243,13 +242,12 @@
 }
 #head button.plain{border:0;box-shadow:none;background:none;color:var(--leaf);padding-inline:6px}
 #head .positionCount.enough{background:#f9eabd;color:#744818}
-#list .homeRow:not(.pinned),#list .row:not(.nextHouse,.legacy,.pinned),#dialog .row.cityRow{
+#list .homeRow,#list .row:not(.nextHouse,.legacy),#dialog .row.cityRow{
  background:none;border:0;border-bottom:1px solid var(--rule);box-shadow:none;border-radius:0
 }
-#list .row:not(.nextHouse,.pinned),#dialog .row.cityRow{padding-inline:0 3px}
+#list .row:not(.nextHouse),#dialog .row.cityRow{padding-inline:0 3px}
 #list .row:not(.legacy){margin-bottom:2px}
 #list .row.nextHouse{background:#f3eddc;border:0;box-shadow:none;border-radius:var(--small-radius);padding-left:4px}
-#list .homeRow.pinned{box-shadow:inset 3px 0 #258165;background:#e6f4dc;border:0;border-radius:var(--small-radius)}
 #list .homeRow .parcelArt{width:54px;display:grid;place-items:center}
 #list .homeRow .details{gap:6px}
 #list .homeRow .details>span{display:flex;flex-wrap:wrap;align-items:center;gap:1px 5px;line-height:1.26}
@@ -266,6 +264,15 @@
  background:linear-gradient(#ffdc77ac,#ecad3973);box-shadow:inset -1px 0 #cf91234a
 }
 #list .purchase small,#dialog .foot .purchase small{font-weight:400;color:#67441d}
+#dialog.property .foot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+#dialog.property .foot .green.pay:enabled{background:linear-gradient(#266749,#145039);color:#fff}
+#dialog.property .foot .green.pay:enabled :is(b,small){color:#fffdf1;font-weight:700}
+#dialog.property .foot .short :is(b,small){color:#503b26}
+#dialog.property .foot .pay small{font-size:clamp(12px,3.5vw,14px)}
+#dialog.property .foot .long :is(b,small){font-size:12px}
+.workTabs{grid-column:1/-1;display:flex;border-radius:14px;background:#eee8d8;gap:4px;padding:3px}
+#dialog.property .workTabs button{flex:1;min-height:44px;border-radius:11px;gap:5px;color:#645137;font-size:14px}
+#dialog.property .workTabs [aria-pressed=true]{color:#115239;background:#fffdf4;box-shadow:inset 0 0 0 2px #397c58,0 1px #bba98d}
 #tabs{border-color:var(--rule);gap:4px}
 #tabs button{color:#71593f}
 #tabs button.current{background:#e2efdb;box-shadow:none;border:1px solid transparent;color:#17563f;border-radius:var(--small-radius)}
@@ -396,6 +403,7 @@
  #list .homeRow .details small{display:flex;flex-flow:column;align-items:flex-start;gap:0}
  #list .homeRow .details small span{white-space:nowrap;line-height:1.2;font-size:11.5px}
  #list .homeRow .details:has(+.renovate) .parcelArt,#list .homeRow .details:has(+.renovate) .art{width:33px;height:36px;min-width:33px}
+ #list .homeRow .details .parcelArt em{right:0;left:auto;transform:none;font-size:11px;padding:1px 2px}
  #list .homeRow .renovate{flex:0 0 44px}
  #list .row .purchase b{font-size:13px}
  #list .row .purchase small{letter-spacing:-.05em}
@@ -497,4 +505,11 @@
 }
 @media(orientation:landscape) and (max-height:670px) and (min-width:510px){
  #play:has(#season:not([hidden]))~#toast{top:calc(var(--top) + var(--top-clearance,0px) + 111px);max-width:48%;padding:6px 9px}
+}
+
+/* Keep the rent change on the map, below medals and clear of the cash counter. */
+#world #message.workReceipt{width:max-content;max-width:95%;text-align:center;white-space:normal;
+ font-size:13px;line-height:1.4;left:50%;transform:translateX(-50%);padding:6px 11px}
+@media(min-width:900px) and (min-height:671px){
+ #play:not(:has(.folded)) #world #message.workReceipt{left:calc((100% - var(--panel)) / 2)}
 }

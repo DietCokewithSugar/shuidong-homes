@@ -93,3 +93,25 @@ test('昵称仅取显示值，头像限制为平台 HTTPS，授权被拒可继�
  assert.equal((await T.profile({getUserInfo:o=>o.success({userInfo:{nickName:'<b>',avatarUrl:'https://unknown.invalid/p.png'}})})).url,'');
  await assert.rejects(T.profile({...host,requirePrivacyAuthorize:o=>o.fail()}));assert.equal(T.profile(null),null)
 });
+
+test('成就卡等弹窗关闭再出现，连解逐枚展示，回到旧档不重复播放',async()=>{
+ const s=fresh(),doc={hidden:false},rect={left:0,top:0,bottom:120,right:360},noop=()=>{};
+ const nodes={};let now=100,modal='house',tones=0;
+ const $=key=>nodes[key]??={style:{},dataset:{},hidden:true,setAttribute:noop,
+  classList:{toggle:noop,contains:()=>false},replaceChildren:noop,
+  getBoundingClientRect:()=>['deck','lens'].includes(key)?{...rect,top:380}:rect};
+ const context={document:doc,performance:{now:()=>now},queueMicrotask,HonorTap:T,honorPin:()=>''};
+ const factory=require('node:vm').runInNewContext(fs.readFileSync(require.resolve('../src/profile.js'),'utf8')+';makeProfile',context);
+ const profile=factory({get:()=>s,E,art:noop,models:noop,$,tone:()=>tones++,owned:()=>true,page:()=>modal});
+ const news=$('honorNews'),tick=n=>{for(let i=0;i<n;i++){now+=400;profile.tickProfile()}};
+ const unlock=(...keys)=>{s.honors.got.push(...keys);profile.changed(keys.map(id=>H.byId.get(id)))};
+ profile.changed([],true);unlock('redo1','deco1');await Promise.resolve();tick(12);
+ assert.equal(tones,0);assert.ok(news.hidden);
+ modal='';tick(1);assert.match(news.innerHTML,/成就解锁.*敲下第一锤/);assert.equal(tones,1);
+ assert.ok(!news.hidden);doc.hidden=true;tick(16);assert.ok(news.hidden);
+ doc.hidden=false;tick(1);assert.match(news.innerHTML,/敲下第一锤/);assert.equal(tones,1);
+ tick(6);assert.match(news.innerHTML,/精装开张/);assert.equal(tones,2);
+ s.quiet=true;unlock('x_seal');await Promise.resolve();tick(9);
+ assert.match(news.innerHTML,/隐藏成就解锁.*东江摄影师/);assert.equal(tones,2);
+ profile.changed([],true);tick(20);assert.ok(news.hidden);assert.equal(tones,2)
+});

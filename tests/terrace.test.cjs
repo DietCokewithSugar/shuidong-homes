@@ -35,21 +35,20 @@ test('开局可选加购和直接攒钱使用真实价格，估算不扣款不�
  assert.equal(q.direct,Math.ceil((425-s.money)/E.rate(s)));
  E.advance(s,q.first);assert.ok(E.buy(s,0,0));E.advance(s,q.via-q.first);assert.ok(E.buy(s,0,1))
 });
-test('购房计划保留原预算，不自动成交，离线也留足房款，买入后解除',()=>{
- const s=fresh();s.runs=1;s.money=250;assert.ok(E.hire(s,0));s.reserve=20;
- assert.ok(E.pin(s,0,1));assert.equal(E.floorCash(s),425);
- E.advance(s,25);assert.equal(s.automatic,0);
- E.advance(s,300);assert.ok(s.money>=425);assert.equal(s.offices[0].h[1],undefined);assert.ok(E.valid(s));
- const b=JSON.parse(JSON.stringify(s));E.settle(b,120000);if(b.gift)E.collect(b);assert.ok(b.money>=425);
- assert.ok(E.buy(b,0,1));assert.equal(b.plan,undefined);assert.equal(E.floorCash(b),20);
- assert.ok(E.pin(s,0,1));assert.equal(s.plan,undefined);
- assert.ok(!E.pin(s,0,9));assert.ok(!E.pin(s,99,1))
+test('旧存档取消购房计划，保留原有现金、公司保留线和买房预算',()=>{
+ const s=fresh();s.runs=1;s.money=900;s.reserve=20;s.plan={c:0,t:1};
+ s.offices[0].budget=60;assert.ok(E.valid(s));
+ const before=structuredClone(s);delete before.plan;
+ E.migrate(s);assert.deepEqual(s,before);assert.ok(E.valid(s));
+ assert.equal(E.pin,undefined);assert.ok(!G.tips(E,s).some(([k])=>k==='plan'))
 });
-test('自动化升级不能侵占攒钱金额，手动买其它房不能误取消',()=>{
- const s=fresh();s.skills[3]=1;s.points=1;s.auto[0]=true;s.money=600;
- E.buy(s,0,0,1);E.pin(s,0,1);assert.ok(E.buy(s,0,0,1));assert.ok(E.saving(s,0,1));
- s.money=1e6;E.buy(s,0,0,5);s.money=560;s.time=4.98;s.frac=.98;E.advance(s,.1);
- assert.equal(s.offices[0].h[0].lv,1);assert.equal(E.floorCash(s),425)
+test('旧存档中的预留房款不再阻挡自动翻新，独立的现金保留线仍生效',()=>{
+ const s=fresh();s.skills[3]=1;s.points=1;s.auto[0]=true;s.money=1e6;
+ E.buy(s,0,0,7);s.money=560;s.time=4.98;s.frac=.98;s.plan={c:0,t:1};
+ const b=structuredClone(s);b.reserve=425;
+ E.advance(s,.1);E.advance(b,.1);
+ assert.equal(s.offices[0].h[0].lv,2);assert.equal(b.offices[0].h[0].lv,1);
+ assert.equal(s.plan,undefined);assert.equal(b.reserve,425)
 });
 test('每次翻新只允许一次精装，报价与实际增租相符，可继承到后续同类新购',()=>{
  const s=fresh(),h=s.offices[0].h[0];

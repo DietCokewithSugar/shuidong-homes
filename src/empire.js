@@ -90,6 +90,8 @@ const Empire=(()=>{
   if(!album[id]||album[id].power<k.power)album[id]=k
  }
  function migrate(s){
+  // Discard only the retired house earmark. Never change the cash reserve or nested business plans.
+  if(s.plan!==undefined)delete s.plan;
   if(s.business?.v===1)B.migrate(s);
   if(s.frontier===undefined){
    s.frontier=s.offices.length-1;s.classic=true;s.mapSeed=s.seed;
@@ -252,14 +254,6 @@ const Empire=(()=>{
   if(!q||s.money<q.cost)return false;
   s.money-=q.cost;s.offices[c].h[t].finish=q.stage;return true
  }
- // A plan is a reserve for automated spending only. It never buys on its own.
- const saving=(s,c,t)=>s.plan?.c===c&&s.plan.t===t;
- const floorCash=s=>s.plan?Math.max(s.reserve,price(s,s.plan.c,s.plan.t)):s.reserve;
- function pin(s,c,t){
-  if(!Number.isInteger(c)||!s.offices[c]||!Number.isInteger(t)||t<0||t>maxType(s,c))return false;
-  if(saving(s,c,t))delete s.plan;else s.plan={c,t};
-  return true
- }
  // Only effective collectibles and delivered titles earn current portfolio status.
  // count() intentionally stays tied to ordinary purchases for price/level gates.
  function portfolio(s,c){
@@ -307,7 +301,6 @@ const Empire=(()=>{
   if(!s.offices[c]||!Number.isInteger(t)||t<0||t>maxType(s,c)||!Number.isInteger(n)||n<1||n>100)return null;
   const cost=quote(s,c,t,n);if(s.money<cost)return null;
   const previous=s.business?income(s,c,t):0;
-  if(saving(s,c,t))delete s.plan;
   s.money-=cost;let best,gain=0;
   for(let j=0;j<n;j++){const a=give(s,c,t);gain+=a.gain;if(!best||a.power>best.power)best=a}
   return {best,gain:s.business?income(s,c,t)-previous:gain,n,cost}
@@ -396,13 +389,13 @@ const Empire=(()=>{
   for(let i=0;i<o.team.length;i++){
    if(o.cycles[i]<1-1e-8)continue;
    const t=candidate(s,c),p=price(s,c,t);
-   if(!o.h[t]?.n||saving(s,c,t)||o.credit<p||s.money-floorCash(s)<p||!buy(s,c,t))break;
+   if(!o.h[t]?.n||o.credit<p||s.money-s.reserve<p||!buy(s,c,t))break;
    o.cycles[i]=0;o.credit-=p;s.automatic++
   }
  }
  function runTech(s){
   if(!s.skills[3])return;
-  const ok=p=>s.money-floorCash(s)>=p&&s.money*.35>=p;
+  const ok=p=>s.money-s.reserve>=p&&s.money*.35>=p;
   const auto=i=>s.skills[3]>i&&s.auto[i];
   for(let c=0;c<s.offices.length;c++){
    const o=s.offices[c];
@@ -576,12 +569,12 @@ const Empire=(()=>{
    (s.bestRate===undefined||pos(s.bestRate))&&(s.seals===undefined||Array.isArray(s.seals)&&s.seals.length===12&&Array.from(s.seals).every(v=>pos(v)&&Number.isInteger(v))&&pos(sum(s.seals)))&&B.valid(s)&&[14,17].includes(s.version)&&whole(s.seed)&&s.seed>0&&s.seed<=4294967295&&[s.money,s.earned,s.time,s.frac,s.stamp,s.reserve].every(pos)&&s.frac<1&&whole(s.runs)&&[s.musicLevel,s.fxLevel].every(v=>v===undefined||whole(v)&&v<=100)&&
    (s.frontier===undefined||whole(s.frontier)&&s.frontier<6&&s.frontier>=s.offices.length-1&&whole(s.mapSeed)&&s.mapSeed>0&&s.mapSeed<=4294967295)&&whole(s.points)&&s.points<=20&&s.skills.length===5&&s.skills.every(v=>whole(v)&&v<=4)&&sum(s.skills)<=s.points&&
    s.offices.length>0&&s.offices.length<=6&&whole(s.city)&&s.city<s.offices.length&&s.offices.every(branch)&&
-   (s.curve===undefined||s.curve===35&&s.company===true)&&(s.company===undefined||s.company===true&&hired(s)<=capacity(s))&&(s.plan===undefined||whole(s.plan.c)&&s.plan.c<s.offices.length&&whole(s.plan.t)&&s.plan.t<=maxType(s,s.plan.c))&&
+   (s.curve===undefined||s.curve===35&&s.company===true)&&(s.company===undefined||s.company===true&&hired(s)<=capacity(s))&&
    s.auto.length===4&&s.auto.every(v=>typeof v==='boolean')&&s.totalGrades.length===5&&s.totalGrades.every(whole)&&s.album.length<=(s.version===14?10:60)&&s.album.every((k,i)=>card(k)&&(!k||whole(k.c)&&k.c<6&&(s.version===14?k.t===i:albumId(k.c,k.t)===i)))&&s.kept.every(k=>k&&card(k))&&Array.isArray(s.seen)&&Array.isArray(s.history)&&[s.dry,s.myth,s.automatic,s.lifetime].every(whole)&&(!s.gift||s.gift.amount<=s.gift.gross+.001&&s.gift.seconds<=s.gift.away&&[s.gift.away,s.gift.seconds,s.gift.amount,s.gift.cost,s.gift.gross,s.gift.orders].every(pos))
   }catch{return false}
  }
  const make=typeof createBusiness==='function'?createBusiness:require('./business.js');
  const B=make({basePrice,boost:normalBoost,baseFactor});
- return {seasonSeconds,seasonInterval,seasonReady,seasonFactor,videoReward,honors:H,totalIncome,peakRate,types,complete,canRebirth,frontier,retire,carriedRent,sealCount,sealQuote,redeemSeals,finishOffer,finish,pin,saving,floorCash,portfolio,business:B,catalog,label,amenities,albumId,agentNeed,period,opening,promotionCost,names,rent,unlock,prices,cities,streets,ranks,pay,qual,mult,tags,trees,autoLabels,sum,owned,count,maxType,progress,migrate,capacity,baseFactor,boost,rate,local,income,price,quote,step,upgrade,improve,odds,buy,hireCost,hire,canHire,hired,slots,viewGoal,offlineLimit,transfer,promote,agentOpen,unitSpeed,workSpeed,open,assign,candidate,advance,settle,collect,collectVideo,award,start,initial,retain,rebirth,valid}
+ return {seasonSeconds,seasonInterval,seasonReady,seasonFactor,videoReward,honors:H,totalIncome,peakRate,types,complete,canRebirth,frontier,retire,carriedRent,sealCount,sealQuote,redeemSeals,finishOffer,finish,portfolio,business:B,catalog,label,amenities,albumId,agentNeed,period,opening,promotionCost,names,rent,unlock,prices,cities,streets,ranks,pay,qual,mult,tags,trees,autoLabels,sum,owned,count,maxType,progress,migrate,capacity,baseFactor,boost,rate,local,income,price,quote,step,upgrade,improve,odds,buy,hireCost,hire,canHire,hired,slots,viewGoal,offlineLimit,transfer,promote,agentOpen,unitSpeed,workSpeed,open,assign,candidate,advance,settle,collect,collectVideo,award,start,initial,retain,rebirth,valid}
 })();
 if(typeof module!=='undefined')module.exports=Empire;

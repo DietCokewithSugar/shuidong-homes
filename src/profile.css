@@ -33,7 +33,44 @@
 .honorFace .art{transform:translateY(5%) scale(1.09)}
 #landlord .lapel{position:absolute;bottom:-2px;right:0px;filter:drop-shadow(0 1px 1px #53321899)}
 #landlord.newPin:before{content:"";position:absolute;right:0;top:-1px;background:#dd4924;z-index:2;border:2px solid #fff7dd;border-radius:50%;width:9px;height:9px}
-#honorNews{position:absolute;top:calc(var(--top) + var(--top-clearance,0px) + 101px);left:var(--side);display:flex;gap:6px;align-items:center;padding:3px 12px 3px 5px;border-radius:19px;background:#fff7d9;color:#56360e;box-shadow:0 2px #936328,0 4px 9px #553c2730;font-size:13px;z-index:3;pointer-events:none;animation:pinPop .36s ease-out}
+/* Center the medal within the visible street, independent of the bottom sheet. */
+#honorNews{position:absolute;inset:auto 0 auto 0;width:min(306px,calc(100% - 20px));margin-inline:auto;
+ pointer-events:none;user-select:none;z-index:6;isolation:isolate}
+.honorPrize{
+ display:grid;grid-template-columns:72px 1fr 77px;align-items:center;gap:7px;padding:4px 9px 4px 5px;
+ color:#fffbe7;background:radial-gradient(circle at 13% 40%,#4a9374,transparent 36%),linear-gradient(164deg,#14664e,#083b34 80%);
+ border:3px solid #ffdb76;border-radius:22px;
+ box-shadow:0 0 0 1.5px #764318,0 4px 0 1px #87511c,0 9px 16px #32200d66,inset 0 0 0 2px #fff7bf44;
+ animation:awardArrive .4s cubic-bezier(.2,.82,.31,1.2) both
+}
+.prizePin{position:relative;display:grid;place-items:center;isolation:isolate}
+.prizePin svg{width:70px;height:70px;filter:drop-shadow(0 3px 1px #032e2c80);animation:awardPin .56s ease-out}
+.prizePin:before{content:"";position:absolute;inset:-17%;z-index:-1;
+ background:repeating-conic-gradient(from 0deg,#ffe6818c 0 9deg,transparent 9deg 24deg);
+ mask-image:radial-gradient(closest-side,#000 42%,transparent 100%);animation:awardRays 3.6s ease-out both}
+.honorPrize:before,.honorPrize:after,.prizePin:after{content:"";position:absolute;width:17px;height:21px;
+ clip-path:polygon(50% 0,62% 36%,100% 50%,62% 64%,50% 100%,38% 64%,0 50%,38% 36%);
+ background:#fff5b0;animation:awardStar 1.15s ease-in-out 2 both}
+.honorPrize:before{left:2%;top:9%}
+.honorPrize:after{left:21%;bottom:12%;animation-delay:.24s}
+.prizePin:after{right:-4px;top:-2px;animation-delay:.12s}
+.prizeName,.prizeBonus{display:grid;align-items:center;gap:2px;line-height:1.25;white-space:nowrap}
+.prizeName small{color:#ffde79;font-size:13px;letter-spacing:.12em}
+.prizeName b{font-size:20px;text-shadow:0 2px #0c332e}
+.prizeBonus{justify-items:center;border-radius:12px;background:linear-gradient(#fff4bc,#ffcf5a);color:#623407;
+ box-shadow:0 2px #9d611e,inset 0 1px #fffce1;padding:5px 3px}
+.prizeBonus small{font-size:12px}.prizeBonus b{font-size:19px}
+#honorNews.compact{width:min(266px,calc(100% - 12px))}
+.compact .honorPrize{grid-template-columns:50px 1fr 58px;gap:5px;padding:3px 7px 3px 3px;border-width:2px;border-radius:16px}
+.compact .prizePin svg{width:49px;height:49px}
+.compact .prizeName small{font-size:12px}.compact .prizeName b{font-size:16px}
+.compact .prizeBonus{padding:3px 1px;border-radius:10px}.compact .prizeBonus b{font-size:16px}
+@keyframes awardArrive{from{opacity:0;transform:translateY(-14px) scale(.82)}to{opacity:1;transform:none}}
+@keyframes awardPin{0%{transform:scale(.46) rotate(-27deg)}64%{transform:scale(1.18) rotate(8deg)}100%{transform:none}}
+@keyframes awardRays{from{transform:rotate(-38deg)}to{transform:rotate(60deg)}}
+@keyframes awardStar{0%,100%{opacity:.7;transform:scale(.48)}48%{opacity:1;transform:scale(1.05) rotate(90deg)}}
+.quiet #honorNews :is(.honorPrize,.prizePin,.prizePin svg),
+.quiet #honorNews :is(.honorPrize,.prizePin):before,.quiet #honorNews :is(.honorPrize,.prizePin):after{animation:none}
 @keyframes pinPop{from{opacity:0;transform:translateY(-8px) scale(.92)}to{opacity:1;transform:none}}
 #dialog.passport .content{padding:10px 1px 14px}
 #dialog.passport .title h1{color:#1e5743}
@@ -120,5 +157,5 @@
  .pinHero svg{grid-row:span 6}
  .faceGrid{grid-template-columns:repeat(8,minmax(0,1fr))}
 }
-.quiet :is(#honorNews,.pinHero svg){animation:none}
-@media(prefers-reduced-motion:reduce){#honorNews,.pinHero svg{animation:none}}
+.quiet .pinHero svg{animation:none}
+@media(prefers-reduced-motion:reduce){.pinHero svg{animation:none}}

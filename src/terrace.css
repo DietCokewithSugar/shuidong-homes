@@ -42,7 +42,7 @@ body[data-city="5"]{--pine:#136869}
 #head h2 small{padding:3px 9px;background:#f2e4bc;color:#664929;border-radius:15px}
 .rentState{color:#387054}
 #mission,#fold{border:2px solid #523923;background:#fff7d5;box-shadow:inset 0 2px #fffcf0,0 3px #785136}
-#mission,#mission[data-kind=start],#mission[data-kind=rentStep],#mission[data-kind=saving]{
+#mission,#mission[data-kind=start],#mission[data-kind=rentStep]{
  background:linear-gradient(165deg,#347662,var(--pine) 70%);border-color:#3f3c27;color:#fffde5;box-shadow:inset 0 2px #ffffff46,inset 0 -3px #14352730,0 3px 0 #513a24,0 4px 0 #fff4bd75;
  gap:5px 9px;grid-template-columns:36px 1fr auto;padding:6px 13px 8px 6px;min-height:56px;border-radius:19px;white-space:normal
 }
@@ -52,7 +52,6 @@ body[data-city="5"]{--pine:#136869}
 #goalValue{color:#ffeb9a;font-size:14px;white-space:nowrap}
 #mission .track{height:7px;background:#112d2766;box-shadow:inset 0 1px #12302590,0 1px #ffffff30}
 #mission .track i{background:repeating-linear-gradient(114deg,#ffda66 0 9px,#ffd04c 9px 14px);box-shadow:inset 0 2px #fff29c}
-#mission[data-kind=saving] #goalIcon{background:#cdf5cc}
 #fold{border-radius:18px;flex-basis:50px}
 #fold svg{color:#68472a}
 #goals{gap:8px;filter:none}
@@ -62,7 +61,6 @@ body[data-city="5"]{--pine:#136869}
 #tabs .dot:before{display:none}
 .row,.slot,.staffSummary,.lite,.legacy,.tool{border-color:#d6b682;background-color:#fffdf4;box-shadow:inset 0 2px 0 #fff,0 2px 0 #c09c6542}
 .row.homeRow{position:relative;background:linear-gradient(103deg,#fff0cd,#fffdf5 38%);border:1.5px solid #d7b172;gap:8px;padding:7px 10px 9px 7px;min-height:94px;border-radius:22px}
-.homeRow.pinned{border-color:#509978;background:linear-gradient(103deg,#dbefce,#f9fff1);box-shadow:inset 0 0 0 2px #ccebc4}
 .homeRow .details{gap:8px}
 .homeRow .details small span{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .homeRow .details b{text-wrap:balance}
@@ -88,19 +86,14 @@ body[data-city="5"]{--pine:#136869}
 .renovate small{font-size:12px;color:#1b593d;font-weight:700}
 .segments{padding:1px;border-color:#d1b37d;background:#f7e8be}
 .segments .selected{background:var(--pine)}
-.fork,.fitLine,.planLine,.ledgerLine{display:flex;gap:8px;align-items:center}
+.fork,.ledgerLine{display:flex;gap:8px;align-items:center}
 .fork{gap:6px;padding:0 4px 0 9px;background:#ffedb4;border-radius:14px;margin-bottom:8px;color:#644423;font-size:13px}
 .fork>span{flex:1;display:grid;gap:2px;padding:5px 0}
 .fork b{font-size:13px;letter-spacing:.01em}
 #dialog .propertyExtra[open] summary{color:#264a35}
 #reinvest{font-size:12px;line-height:1.35}.inspect{font-size:13px;color:#1d654e;padding:0 6px;text-decoration:underline;text-underline-offset:3px}
-#dialog .planLine,#dialog .fitLine{justify-content:space-between;margin:8px 0 0;gap:8px}
-.planLine>div,.fitLine>div,.ledgerLine>div{display:grid;gap:2px;flex:1}
-.planLine button,.fitLine button{font-size:14px}
-.planLine>div>b,.fitLine>div>b{color:var(--leaf)}
+.ledgerLine>div{display:grid;gap:2px;flex:1}
 #dialog .green.pay:not(:disabled) b{color:#fffbe2}
-#dialog small.planHelp{font-size:13px;line-height:1.4;margin:6px 0;color:#70573f}
-.fitLine{background:#ebf4d9;border-radius:15px;padding:8px;margin-bottom:12px}
 .ledgerLine{padding:6px 0;border-bottom:1px solid #dfcda3}
 .ledgerLine b{color:var(--leaf)}
 .ledgerLine .art{width:52px;height:52px}
@@ -180,7 +173,6 @@ body[data-city="5"]{--pine:#136869}
  #tabs{padding-top:4px;margin-top:4px}
  #tabs button{min-height:51px;font-size:13px}
  #tabs button svg{width:25px;height:25px}
- .fitLine .pay{min-width:100px}
 }
 @media(max-width:360px),(max-height:670px) and (max-width:749px) and (orientation:landscape){
  #wallet{gap:2px;border-radius:21px}
@@ -207,7 +199,7 @@ body[data-city="5"]{--pine:#136869}
  .property .foot button{padding-inline:5px}
  .property .foot b{font-size:14px}
  .property .foot small,.property .foot em{font-size:12px}
- .fitLine>svg,.fork>svg{display:none}
+ .fork>svg{display:none}
  .fork{gap:2px;padding-left:6px}
  .fork>span{letter-spacing:-.02em}
  #tabs button{min-height:46px;font-size:12px}

@@ -66,9 +66,10 @@ async function suite(){
   // By now the next tier may already be open. Target the owned home directly.
   w().terraceTime(15);act('house:0').click();add('翻新预览');act('renovate:0').click();add('已翻新');
   find('fold').click();add('折叠');find('fold').click();
-  act('house:1').click();add('查看老破小');act('pin:1').click();add('攒钱');
-  w().terraceTime(60);find('mission').click();act('buy:1:1').click();add('购买成功');
-  if(find('mission').dataset.kind==='saving')issues.push('pin not cleared');
+  act('house:1').click();add('查看老破小');
+  if(find('dialog').querySelector('[data-act^="pin:"]'))issues.push('retired action');
+  act('close').click();
+  w().terraceTime(60);act('house:1').click();find('dialog').querySelector('[data-act="buy:1:1"]').click();add('购买成功');
   w().terraceSetup('ledger');act('ledger').click();w().terraceTime(30.1);
   const line=find('dialog').querySelector('[data-line] b').textContent;
   if(find('liveRate').textContent!==line||!line.includes(w().walkSnapshot().rate.toFixed(2)))issues.push('ledger '+line);

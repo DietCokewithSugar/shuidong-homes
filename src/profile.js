@@ -20,17 +20,55 @@ function makeProfile({E,get,host,panel,act,art,models,money,tick,fmt,save,toast,
   btn.innerHTML=portrait(h.face)+(item?'<i class="lapel">'+honorPin(item,19)+'</i>':'');
   models(btn);paintPhoto(btn.firstElementChild)
  }
+ // Only spend display time on the street. Native dialogs, the camera and other
+ // tabs can cover a new medal for longer than its entire animation.
+ const news=$('honorNews'),pending=[];
+ let showing=null,left=0,lastTick=0;
+ function resetNews(){
+  pending.length=0;showing=null;news.hidden=true;news.replaceChildren();lastTick=0
+ }
+ function tickNews(){
+  if(!showing&&!pending.length)return;
+  const now=performance.now();
+  if(document.hidden||page()||$('play').inert||!owned()||
+     (!$('season').hidden&&$('toast').classList.contains('on'))){
+   news.hidden=true;lastTick=0;return
+  }
+  if(lastTick)left-=Math.min(500,now-lastTick);
+  if(showing&&left<=0){showing=null;news.hidden=true}
+  if(!showing&&!pending.length)return;
+  // Keep the badge clear of the wallet, the TapTap controls and the purchase strip.
+  const box=id=>$(id).getBoundingClientRect(),world=box('world'),deck=box('deck');
+  const right=deck.left>world.left+160&&deck.top<world.bottom/2?Math.min(deck.left,world.right):world.right;
+  let top=box('corner').bottom+9;
+  const tools=box('mapTools');
+  if(tools.bottom>top&&tools.left<world.left+(right-world.left)/2+158)top=tools.bottom+6;
+  const bottom=Math.min(box('lens').top,deck.left<160?deck.top:world.bottom);
+  const compact=bottom-top<92||right-world.left<315;
+  if($('message').classList.contains('on')&&box('message').top<top+(compact?65:85)){
+   news.hidden=true;lastTick=0;return
+  }
+  news.style.top=(top-world.top)+'px';
+  news.style.right=(world.right-right)+'px';
+  news.classList.toggle('compact',compact);
+  if(!showing){
+   showing=pending.shift();left=pending.length?2400:3300;
+   const item=showing,kind=item.kind==='hidden'?'隐藏成就解锁':item.kind==='city'?'城市成就解锁':'成就解锁';
+   news.innerHTML='<div class="honorPrize"><i class="prizePin">'+honorPin(item,70)+'</i>'+
+    '<div class="prizeName"><small>'+kind+'</small><b>'+item.title+'</b></div>'+
+    '<div class="prizeBonus"><small>'+H.effects[item.effect]+'</small><b>+'+item.points/10+'%</b></div></div>';
+   if(!get().quiet)tone(3)
+  }
+  lastTick=now;news.hidden=false
+ }
  function changed(items,initial=false){
   const h=get().honors;
-  if(initial){badge='';lastCount=h.got.length;fresh=false}
+  if(initial){badge='';lastCount=h.got.length;fresh=false;resetNews()}
   if(items.length&&!initial){
    fresh=true;
-   const best=items.reduce((a,b)=>a.rank>=b.rank?a:b);
-   const text=$('honorNews');
-   clearTimeout(changed.timer);
-   const intro=best.id==='homes1'&&items.length===1;
-   text.innerHTML=honorPin(best,34)+'<span>'+(intro?best.title+' · '+best.reward:'新称号 · '+best.title+(items.length>1?' 等 '+items.length+' 枚':''))+'</span>';
-   text.hidden=false;changed.timer=setTimeout(()=>text.hidden=true,2700)
+   pending.push(...items.slice().sort((a,b)=>b.rank-a.rank));
+   // A rare deed can open on this same click. Let the dialog take priority.
+   queueMicrotask(tickNews)
   }
   drawAvatar();
   if(page()==='profile'&&h.got.length!==lastCount){
@@ -45,7 +83,7 @@ function makeProfile({E,get,host,panel,act,art,models,money,tick,fmt,save,toast,
  const action=(key,text,cl='plain',more='')=>act('honor:'+key,text,cl,false,more);
  const back=()=>action('home',token('back',18)+'房东主页');
  function home(){
-  view='home';fresh=false;drawAvatar();$('honorNews').hidden=true;
+  view='home';fresh=false;drawAvatar();
   const s=get(),h=s.honors,t=worn(h),b=H.bonus(s);
   const at=E.cities[s.city],cnt=h.got.length;
   const roof=Math.max(0,E.maxType(s,s.city));
@@ -163,6 +201,7 @@ function makeProfile({E,get,host,panel,act,art,models,money,tick,fmt,save,toast,
   }
  }
  function tickProfile(){
+  tickNews();
   if(page()!=='profile')return;
   if(view==='detail'&&badge&&get().honors.got.includes(badge)&&!$('dialog').querySelector('[data-act="honor:wear"]'))detail(badge)
  }
