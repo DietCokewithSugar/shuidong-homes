@@ -52,61 +52,43 @@ test('读取全服前百和我的真实名次，不保留账号标识，不用�
  manager.loadLeaderboardScores=({callback})=>callback.onFailure(500001);await assert.rejects(b.standings(1));
  assert.equal(T.connect(null,boards).world,false);assert.equal(T.connect({getLeaderboardManager(){}},[...boards.slice(1),boards[1]]).world,false)
 });
-const titleBoard='t'.repeat(18),H=E.honors;
-test('78 个称号各有固定编号，卸下使用 1，未收录的编号留空',()=>{
- assert.equal(H.titleNumber(''),1);assert.equal(H.titleNumber('homes1'),2);
- assert.equal(H.titleNumber('x_start'),62);assert.equal(H.titleNumber('city5'),79);
- for(const item of H.list)assert.equal(H.titleItem(H.titleNumber(item.id)),item);
- for(const n of [1,0,-1,2.25,'2',1e9,NaN])assert.equal(H.titleItem(n),undefined);
- assert.equal(H.titleNumber('unknown'),0)
-});
-test('重名按账号正确匹配，跨页读取称号，头像只用平台地址，不返回账号标识',async()=>{
+test('三榜各读一次成绩。同名的房东也只按账号标记本人，头像缺失不影响名次',async()=>{
  const photo='https://img.tapimg.com/avatar/a.png';
  const player=(openid,rank)=>({user:{openid,unionid:'hidden',name:'\u202e同名\n',avatar:{smallUrl:'https://bad.example',mediumUrl:photo}},rank,score:79});
- const mine=player('secret1',2),pages=[];
- const manager={loadLeaderboardScores({leaderboardId,continuationToken,callback,maxSize}){
-  if(leaderboardId===boards[0])return callback.onSuccess({scores:[player('secret2',1),mine,player('secret3',3),player('',4)],leaderboard:{score:mine}});
-  assert.equal(leaderboardId,titleBoard);assert.equal(maxSize,200);
-  pages.push(continuationToken);
-  if(!continuationToken)return callback.onSuccess({isTruncated:true,nextContinuationToken:'next',scores:[player('secret1',1),player('secret3',2)]});
-  callback.onSuccess({scores:[{...player('secret2',3),score:2}],isTruncated:true,nextContinuationToken:'extra'})
+ const mine=player('secret1',2),calls=[];
+ const manager={loadLeaderboardScores({leaderboardId,callback,maxSize}){
+  calls.push(leaderboardId);assert.equal(maxSize,100);
+  callback.onSuccess({scores:[player('secret2',1),mine,{...player('',3),user:{name:'同名'}}],leaderboard:{score:mine}})
  }};
- const view=await T.connect({getLeaderboardManager:()=>manager},boards,globalThis,titleBoard).standings(0);
- await view.titles;
- assert.deepEqual(pages,['','next']);
- assert.equal(view.mine.avatar,photo);assert.equal(view.mine.name,'同名');
- assert.deepEqual(view.rows.map(x=>x.titleNumber),[2,undefined,79,undefined]);
- assert.equal(view.rows[1].me,true);assert.equal(view.rows[0].me,undefined);
- assert.doesNotMatch(JSON.stringify(view),/secret|hidden|openid|unionid/);
- for(const url of ['https://tapimg.com.attacker.cn/a','http://img.tapimg.cn','javascript:alert(0)','https://user@img.tapimg.cn','https://tapimg.cn:77'])assert.equal(T.avatarURL(url),'')
-});
-test('称号榜无权限、翻页循环、关闭面板、未佩戴和无配置均不阻断真实榜单，最多五页',async()=>{
- const row={user:{openid:'local',name:'房东'},score:7,rank:1};
- for(const mode of ['fail','disabled','same','clear','many','gone','cycle']){
-  let requests=0;
-  const manager={loadLeaderboardScores({leaderboardId,callback}){
-   if(leaderboardId===boards[2])return callback.onSuccess({scores:[row]});
-   requests++;
-   if(mode==='fail')return callback.onFailure(401);
-   callback.onSuccess({scores:mode==='clear'?[{...row,score:1}]:[],isTruncated:true,nextContinuationToken:mode==='cycle'?'same':'p'+requests})
-  }};
-  const channel=mode==='disabled'?'':mode==='same'?boards[0]:titleBoard;
-  const view=await T.connect({getLeaderboardManager:()=>manager},boards,globalThis,channel).standings(2,()=>mode!=='gone');
-  await view.titles;assert.deepEqual(view.rows,[{name:'房东',rank:1,value:7}]);
-  assert.equal(requests,({fail:1,disabled:0,same:0,clear:1,many:5,gone:0,cycle:2})[mode])
+ const bridge=T.connect({getLeaderboardManager:()=>manager},boards);
+ for(let i=0;i<3;i++){
+  const view=await bridge.standings(i);
+  assert.equal(view.mine.avatar,photo);assert.equal(view.mine.name,'同名');
+  assert.equal(view.rows[0].avatar,photo);assert.equal(view.rows[2].avatar,undefined);
+  assert.deepEqual(view.rows.map(x=>x.me),[undefined,true,undefined]);
+  assert.doesNotMatch(JSON.stringify(view),/secret|hidden|openid|unionid/)
  }
+ assert.deepEqual(calls,boards)
 });
-test('换装和卸下可写入更小的编号，重复不重传，称号写入失败不影响成绩',async()=>{
- const calls=[];
- const manager={submitScores({scores,callback}){
-  calls.push(scores);if(scores[0].score===9)return callback.onFailure(403);
-  callback.onSuccess({results:scores.map(s=>({...s,scoreResult:{rawScore:s.score}}))})
- }};
- const host={getLeaderboardManager:()=>manager},b=T.connect(host,boards,globalThis,titleBoard);
- for(const id of ['',boards[1],'bad'])assert.equal(await T.connect(host,boards,globalThis,id).publishTitle(3),false);
- for(const n of [79,79,3,1])assert.ok(await b.publishTitle(n));
- assert.equal(await b.publishTitle(9),false);assert.equal(await b.publishTitle(9),false);
- assert.ok(await b.publish([200,1,3],true));
- assert.deepEqual(calls.slice(0,-1),[79,3,1,9].map(score=>[{leaderboardId:titleBoard,score}]));
- assert.deepEqual(calls.at(-1).map(s=>s.leaderboardId),boards)
+test('头像仅允许平台 HTTPS 图片，昵称与头像分开处理',()=>{
+ for(const url of ['https://tapimg.com.attacker.cn/a','http://img.tapimg.cn','javascript:alert(0)','https://user@img.tapimg.cn','https://tapimg.cn:77'])assert.equal(T.avatarURL(url),'');
+ const url='https://img3.tapimg.com/a';
+ assert.equal(T.avatarURL({url}),url);assert.equal(T.avatarURL({originalUrl:url}),url);
+ assert.equal(T.avatarURL({smallUrl:url,mediumUrl:url+'b'}),url)
+});
+test('换装、摘下称号不改分数，三榜提交总收益、秒租和次数的原始编码',async()=>{
+ const s=E.start(16);s.money=1e8;
+ for(let i=0;i<10;i++)E.buy(s,0,0);
+ E.advance(s,30);s.adViews=1;E.honors.refresh(s,E);
+ const calls=[],b=T.connect({getLeaderboardManager:()=>({submitScores({scores,callback}){
+  calls.push(...scores);
+  callback.onSuccess({results:scores.map(x=>({...x,scoreResult:{rawScore:x.score}}))})
+ }})},boards);
+ const values=()=>[E.totalIncome(s),E.peakRate(s),s.adViews];
+ const scores=values();
+ for(const id of ['homes1','homes2','']){
+  assert.ok(E.honors.wear(s,id));assert.deepEqual(values(),scores);
+  assert.ok(await b.publish(values(),true))
+ }
+ assert.deepEqual(calls,boards.map((leaderboardId,i)=>({leaderboardId,score:T.encode(i,scores[i])})))
 });

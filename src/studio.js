@@ -85,7 +85,7 @@ const host=RentChannel.h5?window.tap:null;
 let cloudStore;
 try{cloudStore=window.localStorage}catch{}
 const rights=RentConsent.open(cloudStore,key,host);
-const bridge=RentTap.connect(host,RentChannel.board,globalThis,RentChannel.titleBoard);
+const bridge=RentTap.connect(host,RentChannel.board);
 const profile=makeProfile({E,get:()=>s,host,rights,manage,panel,act,art,models,money,tick,fmt,save,toast,tone,$,page:()=>page,refreshUI:refresh,owned:current});
 let adClaim=null;
 function paintMap(force=false){
@@ -646,7 +646,7 @@ async function syncBackground(){
  const cloudLive=()=>rights.can('cloud')&&live();
  if(autoCloud&&cloudLive())await autoCloud.tick(localProgress,cloudLive);
  if(live()&&!cloudBlocked())profile.send();
- if(live()&&rankOpted()&&!cloudBlocked()){bridge.publish(scores(),false).catch(()=>{});syncTitle()}
+ if(live()&&rankOpted()&&!cloudBlocked())bridge.publish(scores(),false).catch(()=>{})
 }
 let cloudView=null;
 function beforeRestore(){
@@ -768,10 +768,6 @@ function rankButton(){
  if(!bridge.hasRank)return '';
  return act('ranking',ico('crown',29)+'<span>'+(bridge.world?'全服排行榜':'累计购房榜')+'<small id="submitCount">'+rankLabel()+'</small></span>'+ico('next',19),'tapRank')
 }
-function syncTitle(){
- if(rankOpted()&&!cloudBlocked()&&saveOK&&current()&&!document.hidden&&!welcome.active&&scores().some(n=>n>0))
-  bridge.publishTitle(E.honors.titleNumber(s.honors.wear))
-}
 function rankIdentity(el,entry,me){
  const info=me&&profile.display(),face=el.querySelector('.rankFace');
  const name=entry?.name||info?.name||'小房东',url=entry?.avatar||info?.url;
@@ -779,7 +775,7 @@ function rankIdentity(el,entry,me){
  if(!me)face.textContent=Array.from(name)[0]||'房';
  if(url&&!face.querySelector('img')){
   const img=new Image();
-  img.alt='';img.referrerPolicy='no-referrer';img.decoding='async';img.loading='lazy';
+  img.alt='';img.referrerPolicy='no-referrer';img.decoding='async';img.loading=me||entry?.rank<=8?'eager':'lazy';
   img.onerror=()=>img.remove();
   img.onload=()=>img.classList.add('loaded');
   face.append(img);img.src=url
@@ -806,10 +802,9 @@ function rankDialog(i){
  rankIdentity(own,null,true);rankTitle(own,worn);
  const render=async()=>{
   const canShare=active&&!cloudBlocked()&&save();
-  if(canShare)syncTitle();
   const ok=canShare&&await bridge.publish(scores(),true);
   if(!isLive())return;
-  const {rows,mine,titles}=await bridge.standings(i,isLive);
+  const {rows,mine}=await bridge.standings(i);
   if(!isLive())return;
   $('myRank').textContent=mine?'我 · 第 '+mine.rank+' 名':active?'未上榜':'本机成绩';
   if(mine){
@@ -831,14 +826,15 @@ function rankDialog(i){
    li.querySelector('b').textContent=entry.rank;
    li.querySelector('strong').textContent=rankValue(i,entry.value);
    rankIdentity(li,entry,entry.me);
-   if(entry.me){li.className='rankMe';rankTitle(li,worn)}
+   // Only this device's save knows its equipped title. Never infer one from a score.
+   if(entry.me){
+    li.className='rankMe';
+    li.setAttribute('aria-current','true');
+    rankTitle(li,worn)
+   }
    list.append(li)
   }
   box.append(list);models(list);
-  await titles;
-  if(isLive())rows.forEach((entry,n)=>{
-   if(!entry.me)rankTitle(list.children[n],E.honors.titleItem(entry.titleNumber))
-  })
  };
  render().catch(()=>{if(isLive())box.textContent='暂时无法读取榜单，请稍后刷新'})
 }
@@ -917,7 +913,7 @@ function action(cmd,shown,source){
   }
  }
  if(k==='privacy'&&page==='settings'){manage();return}
- if(k==='honor'){profile.route(x,y);if(x==='wear')syncTitle();return}
+ if(k==='honor'){profile.route(x,y);return}
  if(k==='cloud'){cloudAction(x);return}
  if(k==='double'){doubleRent();return}
  if(['board','shareRank'].includes(k)){rankAction(k,i);return}

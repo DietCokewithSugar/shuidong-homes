@@ -5,7 +5,7 @@ fs.mkdirSync(out,{recursive:true});
 const sizes=[[320,568],[360,640],[390,844],[568,320],[640,360],[844,390]];
 const tap=fs.readFileSync(path.join(root,'tap-dist/index.html'),'utf8');
 const channel=JSON.parse(tap.match(/const RentChannel=(\{[^\n]+\})/)[1]);
-channel.titleBoard='t'.repeat(18);
+if(!Array.isArray(channel.board)||channel.board.length!==3)throw Error('Build the three-board channel first');
 function inject(key,seed,choice,cfg){
  window.testAvatars={};
  window.onerror=msg=>document.body.dataset.status=String(msg);
@@ -15,17 +15,14 @@ function inject(key,seed,choice,cfg){
  const names=['阿柚的钥匙','这是一位名字很长很长的包租公他的名字有二十多个字','小房东','咸鱼收租','阿柚的钥匙','晚风','云朵小街'];
  const rows=Array.from({length:100},(_,i)=>({rank:i+1,user:{openid:'mock'+i,name:names[i]||'房东 '+i,
   avatar:i%5===3?null:{smallUrl:'https://img.tapimg.com/test/'+i%8}}}));
- const writes=window.rankWrites=[];
+ const writes=window.rankWrites=[],reads=window.rankReads=[];
  window.tap={getMenuButtonBoundingClientRect:()=>({bottom:39}),getLeaderboardManager:()=>({
   submitScores({scores,callback}){
    writes.push(...scores);
    callback.onSuccess({results:scores.map(s=>({...s,scoreResult:{rawScore:s.score}}))})
   },
   loadLeaderboardScores({leaderboardId,callback}){
-   if(leaderboardId===cfg.titleBoard){
-    const scores=rows.map((a,i)=>({...a,score:[79,64,75,1,34,32,12][i]||1})).reverse();
-    setTimeout(()=>callback.onSuccess({scores}),70);return
-   }
+   reads.push(leaderboardId);
    const n=cfg.board.indexOf(leaderboardId);
    const scores=rows.map((r,i)=>({...r,score:RentTap.encode(n,Math.floor([2.4e14,8.11e14,122][n]/(1+i)))}));
    callback.onSuccess({scores,leaderboard:{score:scores[2]}})
@@ -43,14 +40,14 @@ function measure(){
   await document.fonts.ready;
   for(const i of [0,1,2,0]){
    el('[data-act="board:'+i+'"]').click();
-   for(let n=0;n<100&&!el('#rankingList .rankTitle svg');n++)await wait(50);
-   await wait(140);
+   for(let n=0;n<100&&!el('#rankingList li:first-child img.loaded');n++)await wait(50);
    const list=el('#rankingList'),rows=all('#rankingList li');
    check(rows.length===100,'rows');
    check(el('#rankSelf .rankTitle').textContent.trim()==='初来乍到','my title');
    check(rows[2].classList.contains('rankMe')&&rows[2].querySelector('.rankTitle').textContent.trim()==='初来乍到','own row');
-   check(rows[0].querySelector('.rankTitle').textContent.trim()==='海岛大亨','title');
-   check(!rows[3].querySelector('.rankTitle').textContent,'clear');
+   check(rows.every(r=>r.querySelector('bdi').textContent&&r.querySelector('.rankFace')),'identity');
+   check(rows.filter(r=>r.querySelector('.rankTitle').textContent).length===1,'private title');
+   check(rows[3].querySelector('.rankFace').textContent==='咸','initial');
    check(rows[0].querySelector('img.loaded'),'photo');
    check(list.scrollHeight>list.clientHeight&&list.clientHeight>80,'scroll');
    for(const x of [list,el('#rankSelf'),...rows.slice(0,6),...all('.rankTotal,.boardTabs button,#dialog .foot button')]){
@@ -66,12 +63,22 @@ function measure(){
    check(rows[1].querySelector('bdi').clientWidth<rows[1].querySelector('bdi').scrollWidth,'ellipsis');
    check(!list.innerHTML.includes('mock'),'account')
   }
-  check(window.rankWrites.filter(w=>w.leaderboardId===RentChannel.titleBoard).length===1,'submit once');
+  const click=k=>el('[data-act="'+k+'"]').click();
+  for(const label of ['钥匙一串','','钥匙一串']){
+   click('close');click('honor:home');click('honor:all');click('honor:item:homes2');click('honor:wear');
+   click('close');el('.worldButton').click();
+   for(let n=0;n<100&&!el('#rankingList .rankMe');n++)await wait(50);
+   check(el('#rankSelf .rankTitle').textContent.trim()===label,'my change '+label);
+   check(el('#rankingList .rankMe .rankTitle').textContent.trim()===label,'row change '+label);
+   check(!el('#rankingList li .rankTitle').textContent,'other row')
+  }
+  check(new Set(window.rankReads).size===3&&window.rankReads.every(id=>RentChannel.board.includes(id)),'read ids');
+  check(window.rankWrites.length&&window.rankWrites.every(w=>RentChannel.board.includes(w.leaderboardId)&&Object.keys(w).length===2),'score fields');
   result('PASS')
  }
  run().catch(e=>result(e.message))
 }
-const seed=E.start(43);E.buy(seed,0,0);E.advance(seed,30);seed.adViews=2;E.honors.refresh(seed,E);
+const seed=E.start(43);seed.money=1e6;for(let i=0;i<10;i++)E.buy(seed,0,0);E.advance(seed,30);seed.adViews=2;E.honors.refresh(seed,E);
 const choice=C.record({agreed:true,rank:true}),run=Date.now();
 const frames=sizes.map(([w,h],i)=>{
  const key='rank_qa_'+run+'_'+i,file='rank-'+w+'.html';

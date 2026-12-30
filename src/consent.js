@@ -9,7 +9,7 @@ const RentConsent=(()=>{
   try{
    const x=JSON.parse(raw);
    if([1,version].includes(x?.version)&&['agreed',...features].every(k=>typeof x[k]==='boolean')){
-    // Old rank consent did not cover sharing a worn title.
+    // The new disclosure includes the platform avatar on the list.
     return record(x.version===1?{...x,rank:false}:x)
    }
   }catch{}

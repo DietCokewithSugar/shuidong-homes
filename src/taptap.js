@@ -37,12 +37,12 @@ const RentTap=(()=>{
   const avatar=avatarURL(entry?.user?.avatar);
   return {name:Array.from(cleaned).slice(0,48).join('')||'玩家',...(avatar?{avatar}:{})}
  }
- // Open IDs are for an in-memory join only. Never match on rank or nickname.
+ // Compare the SDK's own row in memory. Never match by rank or nickname.
  function playerKey(a){
   const id=a?.user?.openid;
   return typeof id==='string'&&id.length<=256&&id.trim()?id:''
  }
- function connect(host,boardId='',clock=globalThis,titleBoard=''){
+ function connect(host,boardId='',clock=globalThis){
   let video=null,active=null,manager=null,opening=null,stale=false;
   const hasAd=typeof host?.createRewardedVideoAd==='function';
   const hasRank=typeof boardId==='string'&&!!boardId&&typeof host?.getLeaderboardManager==='function';
@@ -123,45 +123,7 @@ const RentTap=(()=>{
    })().catch(()=>false).finally(()=>{sending=null});
    return sending
   }
-  const titlesEnabled=world&&/^[a-z0-9]{18}$/.test(titleBoard)&&!ids.includes(titleBoard);
-  let sentTitle=0,writingTitle=null,retryTitle=0;
-  // A latest-value write can decrease or clear a title. Keep it out of best-score batches.
-  async function publishTitle(score){
-   if(!titlesEnabled||!Number.isSafeInteger(score)||score<1)return false;
-   if(writingTitle)return false;
-   if(sentTitle===score)return true;
-   if(Date.now()<retryTitle)return false;
-   writingTitle=(async()=>{
-    manager??=host.getLeaderboardManager();
-    const scores=[{leaderboardId:titleBoard,score}];
-    const res=await call('submitScores',{scores},7000);
-    const receipt=res?.results?.find(r=>r.leaderboardId===titleBoard);
-    if(receipt?.scoreResult?.rawScore!==score)throw Error('unconfirmed');
-    sentTitle=score;return true
-   })().catch(()=>{
-    sentTitle=0;retryTitle=Date.now()+60000;return false
-   }).finally(()=>{writingTitle=null});
-   return writingTitle
-  }
-  async function loadTitles(pending,live){
-   const seen=new Set();
-   let continuationToken='';
-   for(let page=0;page<5&&pending.size&&live();page++){
-    const options={leaderboardId:titleBoard,collection:'public',maxSize:200,continuationToken};
-    const res=await call('loadLeaderboardScores',options,4500);
-    if(!live()||!Array.isArray(res?.scores))return;
-    for(const a of res.scores.slice(0,200)){
-     const key=playerKey(a),entry=pending.get(key);
-     if(!entry)continue;
-     if(Number.isSafeInteger(a.score)&&a.score>1)entry.titleNumber=a.score;
-     pending.delete(key)
-    }
-    continuationToken=res.nextContinuationToken;
-    if(!res.isTruncated||typeof continuationToken!=='string'||!continuationToken||seen.has(continuationToken))return;
-    seen.add(continuationToken)
-   }
-  }
-  async function standings(i,live=()=>true){
+  async function standings(i){
    if(!world||!Number.isInteger(i)||!ids[i])throw Error('unavailable');
    manager??=host.getLeaderboardManager();
    const params={leaderboardId:ids[i],collection:'public'};
@@ -179,16 +141,14 @@ const RentTap=(()=>{
      mine=row(self)
     }catch{}
    }
-   const myKey=playerKey(self),rows=[],pending=new Map();
-   for(const raw of res.scores){
+   const myKey=playerKey(self),rows=[];
+   for(const raw of res.scores.slice(0,100)){
     const entry=row(raw);if(!entry)continue;
     const key=playerKey(raw);
     if(myKey&&key===myKey)entry.me=true;
-    else if(titlesEnabled&&key)pending.set(key,entry);
     rows.push(entry)
    }
-   // Paint the real scores first, even on clients without access to the test board.
-   return {rows,mine,titles:loadTitles(pending,live).catch(()=>{})}
+   return {rows,mine}
   }
   // The user initiates both submission and display. Best-score retries are idempotent.
   function showBoard(n,notice){
@@ -210,7 +170,7 @@ const RentTap=(()=>{
     return Number.isFinite(y)&&y>0?Math.ceil(y):0
    }catch{return 0}
   }
-  return {get hasAd(){return hasAd&&!stale},hasRank:world||hasRank,world,watch,cancelLoad,showBoard,menuBottom,publish,publishTitle,standings}
+  return {get hasAd(){return hasAd&&!stale},hasRank:world||hasRank,world,watch,cancelLoad,showBoard,menuBottom,publish,standings}
  }
  // A carried deed counts only when originally bought. Ignore malformed counters.
  function units(s){
