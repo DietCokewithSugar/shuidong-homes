@@ -22,7 +22,7 @@ function kit(){
  const doc={createElement:element,addEventListener(){},hidden:false};
  const win={devicePixelRatio:1,addEventListener(){}};
  return Function('document','window','token','cancelAnimationFrame',
-  ['model','venues','resorts','atlas','frontage','dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','jinli-panda','jinli-creek','jinli-street','street-plan','jinli','axis-palace','axis-gates','axis-hutong','axis','regions','site-work','walk-clock','quay','sunlight', 'avenue'].map(source).join('\n')+'\nreturn {Mini,Atlas,Avenue,Frontage,Regions,Quay,WalkClock}'
+  ['model','venues','resorts','atlas','frontage','dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','jinli-panda','jinli-creek','jinli-street','street-plan','jinli','axis-palace','axis-gates','axis-hutong','axis','pu-sky','pu-bund','pu-ferry','pujiang','regions','site-work','walk-clock','quay','sunlight', 'avenue'].map(source).join('\n')+'\nreturn {Mini,Atlas,Avenue,Frontage,Regions,Quay,WalkClock}'
  )(doc,win,()=>'',()=>{})
 }
 
@@ -154,7 +154,7 @@ test('首套真实施工、面板暂停、原地翻新、关闭特效终态与�
  let frame=null,time=0;
  const queue=cb=>{frame=cb;return 1},cancel=()=>frame=null;
  const {Mini,Avenue,SiteWork}=Function('document','window','token','cancelAnimationFrame','requestAnimationFrame','setTimeout','clearTimeout',
-  ['model','venues','resorts','atlas','frontage','dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','jinli-panda','jinli-creek','jinli-street','street-plan','jinli','axis-palace','axis-gates','axis-hutong','axis','regions','site-work','walk-clock','quay','sunlight', 'avenue'].map(source).join('\n')+'\nreturn {Mini,Avenue,SiteWork}'
+  ['model','venues','resorts','atlas','frontage','dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','jinli-panda','jinli-creek','jinli-street','street-plan','jinli','axis-palace','axis-gates','axis-hutong','axis','pu-sky','pu-bund','pu-ferry','pujiang','regions','site-work','walk-clock','quay','sunlight', 'avenue'].map(source).join('\n')+'\nreturn {Mini,Avenue,SiteWork}'
  )(doc,win,()=>'',cancel,queue,queue,cancel);
  const root=Object.assign(element(),{clientWidth:320,clientHeight:320});
  const draws=[],jobs=[],paint=Mini.paint,work=SiteWork.mesh;
@@ -415,7 +415,22 @@ test('惠州全城地标同屏，点体育场拉近，返回与切城不会误�
  const [u,v]=screen([39,-88]);
  assert.ok(Math.abs(u-195)<1&&Math.abs(v-267.5)<1);
  assert.equal(reports.at(-1),100);
- show(3,1);
+ show(3,1);Avenue.adjust('city');assert.equal(reports.at(-1),0);
+ for(const pt of [[75,-88],[150,-95],[12,-25],[-71,42]]){
+  const [x,y]=screen(pt);assert.ok(x>5&&x<385&&y>80&&y<477)
+ }
+ // Selecting the base must keep the Pearl's antenna below the wallet.
+ const pearl=[19*Math.cos(.47)+117*Math.sin(.47),19*Math.sin(.47)-117*Math.cos(.47)];
+ const [hx,hy]=screen(pearl);events.click({clientX:hx,clientY:hy});
+ const [i,j]=screen(pearl),zoom=views.at(-1),tip=j-74*Math.cos(zoom.pitch)*zoom.scale;
+ assert.ok(Math.abs(i-195)<1&&Math.abs((j+tip)/2-267.5)<1);
+ assert.ok(tip>90&&j<465);
+ assert.equal(reports.at(-1),50);
+ Avenue.adjust('city');
+ const [bx,by]=screen([12,-25]);events.click({clientX:bx,clientY:by});
+ assert.equal(reports.at(-1),100);
+ assert.ok(Math.abs(screen([12,-25])[1]-267.5)<1);
+ show(4,1);
  const last=views.at(-1);Avenue.adjust('city');assert.equal(views.at(-1),last)
 });
 
@@ -449,3 +464,34 @@ test('北京前门铛铛车沿轨道向前，与经营时间和静态几何分�
  assert.ok(hits>=6);
  assert.deepEqual(R.sites(2).map(s=>[s.u,s.v]).slice(0,1),[[0,0]])
 });
+
+test('上海全景的东方明珠与三座高楼完整，江上游船与车流可重复播放',()=>{
+ const {Regions:R}=kit();
+ R.configure(271828);
+ const box={u:28,v:-38,w:193,h:211,k:1};
+ const all=R.scenery(3,box);
+ assert.ok(all.every(Number.isFinite)&&all.length/18<240000);
+ const co=Math.cos(.68),si=Math.sin(.68);
+ const peaks=[[70,-96,74],[111,-119,72],[121,-86,64],[152,-92,86]];
+ for(const [u,v,z] of peaks){
+  let top=0;
+  for(let i=0;i<all.length;i+=6){
+   const dx=all[i]*co-all[i+1]*si-u,dy=all[i]*si+all[i+1]*co-v;
+   if(dx*dx+dy*dy<169)top=Math.max(top,all[i+2])
+  }
+  assert.ok(Math.abs(z-top)<1,u+' / '+top)
+ }
+ const fleet=t=>R.traffic(3,true,t,0,false,[],box);
+ const a=fleet(22),b=fleet(23);
+ assert.ok(a.length&&a.every(Number.isFinite)&&b.every(Number.isFinite));
+ assert.equal(fingerprint(a),fingerprint(fleet(22)));
+ assert.notEqual(fingerprint(a),fingerprint(b));
+ let surface=0;
+ for(let i=2;i<a.length;i+=6)if(a[i]<-1)surface++;
+ assert.ok(surface>300);
+ const lots=R.sites(3);
+ assert.equal(lots.length,36);
+ for(let [i,a] of lots.entries())for(let b of lots.slice(i+1))assert.ok(Math.hypot(a.u-b.u,a.v-b.v)>10.4);
+ assert.equal(R.skyAt(3,0).mist,true);
+ assert.ok(!R.skyAt(3,45).mist)
+})

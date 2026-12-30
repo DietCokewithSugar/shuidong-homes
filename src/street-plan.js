@@ -65,7 +65,7 @@ function StreetPlan(){
    }
   }
  }
- function carsOnRoads(m,t,box,vehicle,cars,quality,inside){
+ function carsOnRoads(m,t,box,vehicle,cars,quality,inside,special){
   const {u,v,w,h,k}=box;
   const colors=['eb5e46','ffefbe','51a6bd','ffeac9','e15a23','318f78','f6b133'];
   for(let [i,r] of roads.entries()){
@@ -76,7 +76,7 @@ function StreetPlan(){
     if(!inside(x,y))continue;
     const d=a+(s<0?PI:0),[wx,wy]=world(x,y);
     place(m,x,y,.14,.895,d);
-    vehicle(m,colors[(i*37+j+2*s+9)%colors.length],1,!quality&&k<7);
+    if(!special?.(m,i,j,s))vehicle(m,colors[(i*37+j+2*s+9)%colors.length],1,!quality&&k<7);
     cars?.push({x:wx,y:wy,u:cos(d-yaw),v:sin(d-yaw)})
    }
   }

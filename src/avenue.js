@@ -177,10 +177,10 @@ const Avenue=(()=>{
    const {x,y,a=0}=sites[i],t=types[i];
    // Keep every pin selectable, but do not upload entire offscreen streets.
    // Use the terrain bounds so a drag inside the cached cell never reveals a hole.
-   const covered=city>2||!coverage||i===arriving||(
+   const covered=city>3||!coverage||i===arriving||(
     Math.abs(sites[i].u-coverage.u)<coverage.w+10&&
     sites[i].v>coverage.v-coverage.h-10&&sites[i].v<coverage.v+coverage.h+36);
-   if(city>2&&t==null&&(x*x+y*y)>1350&&types.length<3)continue;
+   if(city>3&&t==null&&(x*x+y*y)>1350&&types.length<3)continue;
    if(i>0&&t==null){
     if(!covered)continue;
     if(!parks.has(i)){
@@ -244,7 +244,7 @@ const Avenue=(()=>{
  }
  function adjust(step){
   if(paused)return;
-  if(step==='city'&&city>2)return;
+  if(step==='city'&&city>3)return;
   if(step==='city'||bird){
    settle();
    bird=step==='city'&&!bird;
@@ -302,9 +302,9 @@ const Avenue=(()=>{
 
  function view(width,height,n){
   // The angle is constant; only the orthographic field of view changes.
-  if(bird&&city<3){
-   const w=width*(1-sidebarRatio),scale=min(w/[341,366,378][city],height/[262,298,287][city]);
-   return {yaw,pitch,mid:1.65,scale,dx:[42,0,-39][city]*scale-width*sidebarRatio/2,dy:-[19,8,-4][city]*Q*scale+height*(liftY+.04)}
+  if(bird&&city<4){
+   const w=width*(1-sidebarRatio),scale=min(w/[341,366,378,302][city],height/[262,298,287,310][city]);
+   return {yaw,pitch,mid:1.65,scale,dx:[42,0,-39,-32][city]*scale-width*sidebarRatio/2,dy:-[19,8,-4,-28][city]*Q*scale+height*(liftY+.04)}
   }
   if(n<=5){
    // Frame the first homes together, accounting for the wallet and the
@@ -316,7 +316,7 @@ const Avenue=(()=>{
    }
    const w=width*(1-sidebarRatio),h=height;
    const headroom=city===4&&scene?.skylineTop!=null?max(0,(t+b)/2-scene.skylineTop+.55):0;
-   const k=min(w/(city<3?max(44,r-l+27):n<=1?27.3:r-l+22),h/(n<=1?22.5:b-t+16),
+   const k=min(w/(city<4?max(44,r-l+27):n<=1?27.3:r-l+22),h/(n<=1?22.5:b-t+16),
     w*safeW/(r-l+15.6),h*safeH/max(b-t+12.8,2*headroom));
    return {yaw,pitch,mid:1.65,scale:k*lens,dx:w*shiftX-width*sidebarRatio/2-(l+r)*.5*k,dy:h*(shiftY+framingY)-(t+b)*.5*k}
   }
@@ -344,7 +344,7 @@ const Avenue=(()=>{
  let core,farBase,tile='';
  function surroundings(){
   if(!core||!width||!height)return false;
-  if(city<3){
+  if(city<4){
    const {scale:k,dx,dy,mid}=view(width,height,n);
    // Snap coverage, not the camera. Retain neighbouring trees and tower tops.
    const u=round((-dx-width*sidebarRatio*.5)/k/16)*16;
@@ -409,9 +409,12 @@ const Avenue=(()=>{
     const y=((event.clientY-r.top)*height/r.height-height/2-old.dy)/old.scale;
     bird=false;dirty=true;
     const fresh=view(width,height,n);
-    const aim=n<=5?1:clamp(round(fullWidth()/(44*fresh.scale)*4)*.25,1,3);
+    const tall=city===3&&Pujiang.focus(x,(y-old.mid*P)/Q,P/Q);
+    const u=tall?tall[0]:x,v=tall?tall[1]*Q+fresh.mid*P:y;
+    const aim=tall?clamp(round(min(fullWidth()/76,height/93)/fresh.scale*4)*.25,.5,3):
+     n<=5?1:clamp(round(fullWidth()/(44*fresh.scale)*4)*.25,1,3);
     report(100,false,false);
-    applyLens(aim,(-x*fresh.scale*aim-fresh.dx-width*sidebarRatio/2)/fullWidth(),(-y*fresh.scale*aim-fresh.dy)/height);
+    applyLens(aim,(-u*fresh.scale*aim-fresh.dx-width*sidebarRatio/2)/fullWidth(),(-v*fresh.scale*aim-fresh.dy)/height);
     if(dirty)refresh();
     return
    }
@@ -724,7 +727,7 @@ const Avenue=(()=>{
   const same=previous[landed]===t&&!changed;
   // A new plot can lie on the opposite bank. For a deliberate purchase
   // keep construction in the visible area, without tracking automated deals.
-  if(city<3&&ev?.priority&&landed>=0&&!visible(landed)&&width&&height){
+  if(city<4&&ev?.priority&&landed>=0&&!visible(landed)&&width&&height){
    const [x,y]=position({...sites[landed],h:2.8});
    shiftX+=.5-x/fullWidth();shiftY+=.52-y/height;
    stable=false;surroundings()

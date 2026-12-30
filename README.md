@@ -2,7 +2,7 @@
 
 <a href="art/shouzujie-logo.png"><img src="art/shouzujie-logo.webp" alt="收租街" width="280"></a>
 
-[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.36.1
+[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.36.2
 
 首次启动可阅读用户协议与隐私政策，选择仅在本机玩，或在 TapTap 版分别开启自动云备份、全服排行、成就同步与平台头像。选择保存在当前设备，之后可在「设置 → 隐私与授权」修改。升级旧档也会先询问，不改变原经营进度。
 
@@ -35,6 +35,14 @@ v0.30.1 沿用原存档。主地图按日照方向投影，车灯、窗光、雨
 金秋银杏中轴北接宫城，南到正阳门与铛铛车，东西两侧布置天坛、五道营、北海和四合院。下雪时按表面坡度计算积雪。点缩放条上的地图图标进入全景，点选地标拉近，点百分比回到经营街区。
 
 从根目录执行 `python3 tools/beijing.py` 生成北京独立试玩版，专用存档首次从北京、42,240 元、零房产开局。普通构建仍从惠州开始。使用 `node tools/city-model.cjs beijing` 导出展示全部十种房型的静态 GLB，再运行 `node tools/export.cjs work/北京_中轴皇城.glb` 核验。车流和光影动画由游戏驱动。
+
+## 上海 · 浦江两岸
+
+v0.36.2 加入浦江两岸地图，保留首次启动授权和版本显示。运行 `python3 tools/shanghai.py` 后在 work 目录打开试玩 HTML。第一次进入后可选「不同意，仅在本机玩」。上海单独存档，从 675,840 元、零套房产和全城视角开始。点地标拉近，点缩放百分比回到经营街区。第一套为弄堂花店。普通构建仍从惠州起步。
+
+`src/pujiang.js` 定义河道、36 处经营地块、街网和灯光。外滩建筑、浦东高楼、桥梁、巴士与游船分别在 `pu-bund.js`、`pu-sky.js`、`pu-ferry.js`。地图沿用固定视角，地标位置恒定，街区细节随地图种子变化。全城中选中高楼会居中显示楼身，普通街区按经营视角拉近。
+
+运行 `node tools/city-model.cjs shanghai` 导出十种房型的静态展示场景，运行 `node tools/export.cjs work/上海_浦江两岸.glb` 检查。游船、车流、天气和昼夜光影由游戏驱动。运行 `npm test` 检查经营逻辑、地图视角和模型。
 
 ## 慢慢经营
 

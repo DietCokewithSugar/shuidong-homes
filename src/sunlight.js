@@ -124,6 +124,17 @@ function expose(staticMap,ctx,solid,v,mask,sky){
      R=lerp(R,255,f);G=lerp(G,199,f);H=lerp(H,109,f);
      if(night&&i%519===0&&lights.length<465)lights.push([x,y]);
     }
+    if(city===3&&night&&!river&&z>6){
+     // Rose spheres, floor lights and edge bands follow the actual building pixels.
+     if(r>124&&b>g*1.11&&r>g*1.38&&z>8){
+      R=min(255,1.14*r+35);G+=17;H=min(249,b+47)
+     }else if(z>30){
+      if(b>r*1.16&&b>108){
+       const stripe=floor(z*1.75)%3===0;
+       R+=stripe?47:0;G+=stripe?102:19;H+=stripe?125:48
+      }else if(r>157&&g>128){R+=136;G+=80;H+=26}
+     }
+    }
     if(river){
      let ray=sat(1-abs((x/w)-(dusk?.41:early?.65:.45)+.045*sin(5*wy))*(dusk?3:2));
      let sparkle=sat(sin((x+3*wy)/13+sin(y*.60))*.45+.58*sin(y*1.64+x*.051)+.11*sin(y*.45-x*.11)-.56);
@@ -131,10 +142,20 @@ function expose(staticMap,ctx,solid,v,mask,sky){
      if(city===5&&!night){color=[20,173,185];if(z>-1.33)color=[76,212,209]}
      // On the broad Dongjiang, long bands of current replace the terrain
      // noise, which formed a crosshatch at high camera altitudes.
-     if(!city){
+     if(!city||city===3){
       const bend=sin(.14*u+sin(.12*m));
       variation=.37*sin(.16*m+bend*.76+u*.026)+.16*sin(1.74*m+bend+u*.23);
       if(!night&&!rain&&!dusk&&!early)color=[36,174,179];
+      if(city===3){
+       if(!night&&!mist&&!dusk&&!early)color=[19,154,166];
+       const roll=sin(2.78*m+1.47*sin(.68*u+m*.21))*.18+sin(.52*m+u*.27)*.21;
+       variation+=roll;
+       if(dusk||night){
+        const bands=sin(u*.48+roll*.97)*.48+.51;
+        const f=sat(.35+.65*sin(u*.174+1.16))*bands*(.62+.38*sin(m*3+roll*8));
+        color=[color[0]+f*74,color[1]+f*47,color[2]+f*21]
+       }
+      }
       if(z> -1.38)color=[color[0]+43,color[1]+24,color[2]+10]
      }
      const scale=sat(.88+.04*variation-.16*sc-.07*oc);
@@ -151,7 +172,7 @@ function expose(staticMap,ctx,solid,v,mask,sky){
   // Project walls down onto the correct receiving plane. Small horizontal
   // jitter breaks up reflections along the river but keeps asphalt smoother.
   for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){
-   let z=zField[i];if(z<.36||z>16||!Number.isFinite(z))continue;
+   let z=zField[i];if(z<.36||z>(city===3?86:16)||!Number.isFinite(z))continue;
    let n=wet?0:1;
    for(;n<2;n++){
     let a=n?-1.4:.107,baseY=y+2*(z-a)*P*k;
@@ -160,7 +181,7 @@ function expose(staticMap,ctx,solid,v,mask,sky){
     if(xx<0||xx>=w)continue;
     let j=floor(baseY)*w+xx;
     if(road[j]!==n+1)continue;
-    const weight=(n?.405:rain?.30:.134)*max(.07,1-z/10);
+    const weight=n&&city===3?(night?.56:.29)*max(.16,1-z/89): (n?.405:rain?.30:.134)*max(.07,1-z/10);
     for(let ch=0;ch<3;ch++)rgba[j*4+ch]=lerp(rgba[j*4+ch],rgba[i*4+ch],weight)
    }
   }

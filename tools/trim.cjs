@@ -7,7 +7,7 @@ module.exports=function trim(parts,D,{cx,cy,w,h}){
  const vertex=(p,c)=>[...D.world(p[0],p[1]),p[2],...c];
  const tri=(arr,a,b,c,rgb)=>arr.push(...vertex(a,rgb),...vertex(b,rgb),...vertex(c,rgb));
  const base=[];
- const land=parts['东江与西枝江']? -1.4:0;
+ const land=(parts['东江与西枝江']||parts['黄浦江与苏州河'])? -1.4:0;
  function quad(a,b,c,d,color){tri(base,a,b,c,color);tri(base,c,d,a,color)}
  for(const [name,data] of Object.entries(parts)){
   let out=[];
@@ -26,7 +26,7 @@ module.exports=function trim(parts,D,{cx,cy,w,h}){
     intersect=true;poly=q;if(!q.length)break;
    }
    if(!poly.length)continue;
-   if(intersect&&name==='东江与西枝江'&&poly[0][2]===0){
+   if(intersect&&(name==='东江与西枝江'||name==='黄浦江与苏州河')&&poly[0][2]===0){
     for(let j=0;j<poly.length;j++){
      const a=poly[j],b=poly[(j+1)%poly.length];
      if(planes.some(([k,t])=>a[k]===t&&b[k]===t))quad(a,b,[b[0],b[1],-1.42],[a[0],a[1],-1.42],[171,153,93])
