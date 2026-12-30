@@ -85,7 +85,7 @@ const host=RentChannel.h5?window.tap:null;
 let cloudStore;
 try{cloudStore=window.localStorage}catch{}
 const rights=RentConsent.open(cloudStore,key,host);
-const bridge=RentTap.connect(host,RentChannel.board);
+const bridge=RentTap.connect(host,RentChannel.board,globalThis,RentChannel.titleBoard);
 const profile=makeProfile({E,get:()=>s,host,rights,manage,panel,act,art,models,money,tick,fmt,save,toast,tone,$,page:()=>page,refreshUI:refresh,owned:current});
 let adClaim=null;
 function paintMap(force=false){
@@ -646,7 +646,7 @@ async function syncBackground(){
  const cloudLive=()=>rights.can('cloud')&&live();
  if(autoCloud&&cloudLive())await autoCloud.tick(localProgress,cloudLive);
  if(live()&&!cloudBlocked())profile.send();
- if(live()&&bridge.world&&rankOpted()&&!cloudBlocked())bridge.publish(scores(),false).catch(()=>{})
+ if(live()&&rankOpted()&&!cloudBlocked()){bridge.publish(scores(),false).catch(()=>{});syncTitle()}
 }
 let cloudView=null;
 function beforeRestore(){
@@ -756,29 +756,66 @@ function settleOnLoad(){
 const rankNames=['总收益榜','秒租榜','广告观看榜'];
 const rules=['历轮累计租金，重生后保留。','历史最高每秒租金，重生后保留。','完整看完并领取奖励的次数。'];
 const scores=()=>[E.totalIncome(s),E.peakRate(s),s.adViews||0];
-const rankValue=(i,n)=>i===2?fmt(n)+' 次':i===1?moneyPrecise(n)+'/秒':money(Math.floor(n));
+function rankValue(i,n){
+ if(i===2)return fmt(n)+' 次';
+ // Beyond the last compact unit, leave room for the name and title.
+ const amount=n>=1e28?'¥'+n.toExponential(2).replace('e+','e'):i===1?moneyPrecise(n):money(Math.floor(n));
+ return amount+(i===1?'/秒':'')
+}
 const rankOpted=()=>bridge.world&&rights.can('rank');
 function rankLabel(){return bridge.world?'总收益 · 秒租 · 广告观看':s.lifetime?'提交 '+fmt(s.lifetime)+' 套并看榜':'查看全服排行'}
 function rankButton(){
  if(!bridge.hasRank)return '';
  return act('ranking',ico('crown',29)+'<span>'+(bridge.world?'全服排行榜':'累计购房榜')+'<small id="submitCount">'+rankLabel()+'</small></span>'+ico('next',19),'tapRank')
 }
+function syncTitle(){
+ if(rankOpted()&&!cloudBlocked()&&saveOK&&current()&&!document.hidden&&!welcome.active&&scores().some(n=>n>0))
+  bridge.publishTitle(E.honors.titleNumber(s.honors.wear))
+}
+function rankIdentity(el,entry,me){
+ const info=me&&profile.display(),face=el.querySelector('.rankFace');
+ const name=entry?.name||info?.name||'小房东',url=entry?.avatar||info?.url;
+ el.querySelector('bdi').textContent=name;
+ if(!me)face.textContent=Array.from(name)[0]||'房';
+ if(url&&!face.querySelector('img')){
+  const img=new Image();
+  img.alt='';img.referrerPolicy='no-referrer';img.decoding='async';img.loading='lazy';
+  img.onerror=()=>img.remove();
+  img.onload=()=>img.classList.add('loaded');
+  face.append(img);img.src=url
+ }
+}
+function rankTitle(el,item){
+ if(!item)return;
+ const label=el.querySelector('.rankTitle');
+ label.classList.add('r'+item.rank);
+ // Only game catalog entries supply the icon and caption.
+ label.innerHTML=honorPin(item,18)+'<span>'+item.title+'</span>'
+}
 function rankDialog(i){
  if(!rights.agreed){manage('rank');return}
- const active=rankOpted();
+ const active=rankOpted(),worn=E.honors.byId.get(s.honors.wear);
  const tabs=rankNames.map((title,n)=>act('board:'+n,title,n===i?'green':'plain',false,'aria-pressed="'+(i===n)+'"')).join('');
- panel('boards','全服排行榜','<div class="boardTabs">'+tabs+'</div><div class="myResult"><div><b id="myRank">我的成绩</b><strong id="myValue">'+rankValue(i,scores()[i])+'</strong></div><small>'+rules[i]+'</small></div>'+
-  '<div id="rankingList" role="status">正在读取全服成绩…</div>',
+ const identity='<span class="rankInfo"><bdi></bdi><span class="rankTitle"></span></span>';
+ panel('boards','全服排行榜','<div class="boardTabs">'+tabs+'</div><div class="myResult">'+
+  '<div id="rankSelf"><span class="rankFace" aria-hidden="true">'+art(s.honors.face,0,'a')+'</span>'+identity+
+  '<span class="rankTotal"><b id="myRank">我的成绩</b><strong id="myValue">'+rankValue(i,scores()[i])+'</strong></span></div>'+
+  '<small>'+rules[i]+'</small></div><div id="rankingList" role="status">正在读取全服成绩…</div>',
   act('board:'+i,'刷新','plain')+act('shareRank:'+i,active?'管理上榜':'参与排名',active?'plain':'green'),'worldRanks');
- const box=$('rankingList'),isLive=()=>box.isConnected&&page==='boards'&&current()&&!document.hidden;
+ const own=$('rankSelf'),box=$('rankingList'),isLive=()=>box.isConnected&&page==='boards'&&current()&&!document.hidden;
+ rankIdentity(own,null,true);rankTitle(own,worn);
  const render=async()=>{
   const canShare=active&&!cloudBlocked()&&save();
+  if(canShare)syncTitle();
   const ok=canShare&&await bridge.publish(scores(),true);
   if(!isLive())return;
-  const {rows,mine}=await bridge.standings(i);
+  const {rows,mine,titles}=await bridge.standings(i,isLive);
   if(!isLive())return;
-  $('myRank').textContent=mine?'我的排名 · 第 '+mine.rank+' 名':active?'未上榜':'本机成绩';
-  if(mine)$('myValue').textContent=rankValue(i,mine.value);
+  $('myRank').textContent=mine?'我 · 第 '+mine.rank+' 名':active?'未上榜':'本机成绩';
+  if(mine){
+   $('myValue').textContent=rankValue(i,mine.value);
+   rankIdentity(own,mine,true)
+  }
   box.replaceChildren();
   if(active&&!ok){
    const note=document.createElement('p');note.textContent=cloudBlocked()?'请先到云存档确认进度':'成绩未同步，请稍后刷新';box.append(note)
@@ -789,11 +826,19 @@ function rankDialog(i){
   const list=document.createElement('ol');
   for(const entry of rows){
    const li=document.createElement('li');
-   const badge=document.createElement('b'),who=document.createElement('bdi'),amount=document.createElement('strong');
-   badge.textContent=entry.rank;who.textContent=entry.name;amount.textContent=rankValue(i,entry.value);
-   li.append(badge,who,amount);list.append(li)
+   li.innerHTML='<b></b><span aria-hidden="true" class="rankFace">'+(entry.me?art(s.honors.face,0,'a'):'')+'</span>'+identity+'<strong></strong>';
+   li.dataset.rank=entry.rank;
+   li.querySelector('b').textContent=entry.rank;
+   li.querySelector('strong').textContent=rankValue(i,entry.value);
+   rankIdentity(li,entry,entry.me);
+   if(entry.me){li.className='rankMe';rankTitle(li,worn)}
+   list.append(li)
   }
-  box.append(list)
+  box.append(list);models(list);
+  await titles;
+  if(isLive())rows.forEach((entry,n)=>{
+   if(!entry.me)rankTitle(list.children[n],E.honors.titleItem(entry.titleNumber))
+  })
  };
  render().catch(()=>{if(isLive())box.textContent='暂时无法读取榜单，请稍后刷新'})
 }
@@ -872,7 +917,7 @@ function action(cmd,shown,source){
   }
  }
  if(k==='privacy'&&page==='settings'){manage();return}
- if(k==='honor'){profile.route(x,y);return}
+ if(k==='honor'){profile.route(x,y);if(x==='wear')syncTitle();return}
  if(k==='cloud'){cloudAction(x);return}
  if(k==='double'){doubleRent();return}
  if(['board','shareRank'].includes(k)){rankAction(k,i);return}

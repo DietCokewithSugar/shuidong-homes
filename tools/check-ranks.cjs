@@ -1,0 +1,92 @@
+// Run after build:tap:street. The SDK, saves and portrait images here are all local fixtures.
+const fs=require('node:fs'),path=require('node:path'),E=require('../src/empire'),C=require('../src/consent');
+const root=path.resolve(__dirname,'..'),out=path.join(root,'work/qa/ranks');
+fs.mkdirSync(out,{recursive:true});
+const sizes=[[320,568],[360,640],[390,844],[568,320],[640,360],[844,390]];
+const tap=fs.readFileSync(path.join(root,'tap-dist/index.html'),'utf8');
+const channel=JSON.parse(tap.match(/const RentChannel=(\{[^\n]+\})/)[1]);
+channel.titleBoard='t'.repeat(18);
+function inject(key,seed,choice,cfg){
+ window.testAvatars={};
+ window.onerror=msg=>document.body.dataset.status=String(msg);
+ localStorage.setItem(key+':consent',JSON.stringify(choice));
+ seed.stamp=Date.now();
+ localStorage.setItem(key+'_five',JSON.stringify(seed));
+ const names=['阿柚的钥匙','这是一位名字很长很长的包租公他的名字有二十多个字','小房东','咸鱼收租','阿柚的钥匙','晚风','云朵小街'];
+ const rows=Array.from({length:100},(_,i)=>({rank:i+1,user:{openid:'mock'+i,name:names[i]||'房东 '+i,
+  avatar:i%5===3?null:{smallUrl:'https://img.tapimg.com/test/'+i%8}}}));
+ const writes=window.rankWrites=[];
+ window.tap={getMenuButtonBoundingClientRect:()=>({bottom:39}),getLeaderboardManager:()=>({
+  submitScores({scores,callback}){
+   writes.push(...scores);
+   callback.onSuccess({results:scores.map(s=>({...s,scoreResult:{rawScore:s.score}}))})
+  },
+  loadLeaderboardScores({leaderboardId,callback}){
+   if(leaderboardId===cfg.titleBoard){
+    const scores=rows.map((a,i)=>({...a,score:[79,64,75,1,34,32,12][i]||1})).reverse();
+    setTimeout(()=>callback.onSuccess({scores}),70);return
+   }
+   const n=cfg.board.indexOf(leaderboardId);
+   const scores=rows.map((r,i)=>({...r,score:RentTap.encode(n,Math.floor([2.4e14,8.11e14,122][n]/(1+i)))}));
+   callback.onSuccess({scores,leaderboard:{score:scores[2]}})
+  }
+ })};
+}
+function measure(){
+ const el=q=>document.querySelector(q),all=q=>Array.from(document.querySelectorAll(q));
+ const result=r=>document.body.dataset.status=r;
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+ async function run(){
+  for(let i=0;i<100&&!el('.worldButton');i++)await wait(100);
+  el('.worldButton').click();
+  await document.fonts.ready;
+  for(const i of [0,1,2,0]){
+   el('[data-act="board:'+i+'"]').click();
+   for(let n=0;n<100&&!el('#rankingList .rankTitle svg');n++)await wait(50);
+   await wait(140);
+   const list=el('#rankingList'),rows=all('#rankingList li');
+   check(rows.length===100,'rows');
+   check(el('#rankSelf .rankTitle').textContent.trim()==='初来乍到','my title');
+   check(rows[2].classList.contains('rankMe')&&rows[2].querySelector('.rankTitle').textContent.trim()==='初来乍到','own row');
+   check(rows[0].querySelector('.rankTitle').textContent.trim()==='海岛大亨','title');
+   check(!rows[3].querySelector('.rankTitle').textContent,'clear');
+   check(rows[0].querySelector('img.loaded'),'photo');
+   check(list.scrollHeight>list.clientHeight&&list.clientHeight>80,'scroll');
+   for(const x of [list,el('#rankSelf'),...rows.slice(0,6),...all('.rankTotal,.boardTabs button,#dialog .foot button')]){
+    check(x.clientWidth+1>=x.scrollWidth,'width '+x.className);
+    check(x.getBoundingClientRect().right<=innerWidth+1,'right')
+   }
+   check(el('.myResult').getBoundingClientRect().bottom<=el('#dialog .foot').getBoundingClientRect().top+1,'rule clipped');
+   check(el('#rankSelf').getBoundingClientRect().top>=el('.boardTabs').getBoundingClientRect().bottom,'tabs');
+   check(el('#dialog').getBoundingClientRect().top>=el('#wallet').getBoundingClientRect().bottom,'top bar');
+   check(el('#dialog .foot').getBoundingClientRect().bottom<=innerHeight+1,'footer');
+   check(all('.boardTabs button').length===3,'tabs');
+   check(rows[0].querySelector('bdi').clientWidth>=42,'name');
+   check(rows[1].querySelector('bdi').clientWidth<rows[1].querySelector('bdi').scrollWidth,'ellipsis');
+   check(!list.innerHTML.includes('mock'),'account')
+  }
+  check(window.rankWrites.filter(w=>w.leaderboardId===RentChannel.titleBoard).length===1,'submit once');
+  result('PASS')
+ }
+ run().catch(e=>result(e.message))
+}
+const seed=E.start(43);E.buy(seed,0,0);E.advance(seed,30);seed.adViews=2;E.honors.refresh(seed,E);
+const choice=C.record({agreed:true,rank:true}),run=Date.now();
+const frames=sizes.map(([w,h],i)=>{
+ const key='rank_qa_'+run+'_'+i,file='rank-'+w+'.html';
+ const fixture='('+inject.toString()+')('+[key,seed,choice,channel].map(v=>JSON.stringify(v)).join(',')+');';
+ const html=tap.replace("const key='rent_tap_h5_v1'","const key='"+key+"'")
+  .replace(/const RentChannel=\{[^\n]+\}/,()=>fixture+'const RentChannel='+JSON.stringify(channel))
+  .replace('face.append(img);img.src=url','face.append(img);img.src=(window.testAvatars[url]??=Atlas.broker(+url.slice(-1)).toDataURL())')
+  .replace('</body>',()=>'<script>('+measure.toString()+')()</script></body>');
+ fs.writeFileSync(path.join(out,file),html);
+ return '<div><output>'+w+' × '+h+'</output><iframe aria-hidden="true" width="'+w+'" height="'+h+'" src="'+file+'"></iframe></div>'
+});
+fs.writeFileSync(path.join(out,'index.html'),`<!doctype html><meta charset="utf-8"><title>收租街 · 排行榜尺寸检查</title>
+<style>body{background:#f1eee8;display:flex;gap:10px;align-items:start;flex-wrap:wrap;font:16px system-ui;color:#245947}
+iframe{border:0;display:block}output{display:block;margin-bottom:6px}</style>
+${frames.join('')}<script>setInterval(()=>{for(const f of document.querySelectorAll('iframe')){
+ const s=f.contentDocument?.body?.dataset.status||'…',t=f.width+' × '+f.height+' '+s;
+ if(f.previousSibling.textContent!==t)f.previousSibling.textContent=t
+}},500)</script>`);

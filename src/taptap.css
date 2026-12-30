@@ -27,18 +27,38 @@
 #dialog .archiveUndo{width:100%;min-height:40px}
 #dialog .boardTabs{display:grid;grid-template-columns:1fr .89fr 1.1fr;gap:6px;padding-bottom:10px}
 #dialog .boardTabs button{padding:0 2px;font-size:14px;min-height:40px}
-.worldRanks .myResult{background:#e8f4e4;border:1px solid #adc8a3;border-radius:14px;padding:10px 12px;color:var(--pine)}
-.worldRanks .myResult div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px}
-.worldRanks .myResult small{font-size:12px;margin-top:4px;display:block}
-#rankingList{margin-top:10px;text-align:center;font-size:14px;color:var(--ink);padding-bottom:6px}
+#dialog.worldRanks .content{display:flex;flex-direction:column;overflow:hidden}
+.worldRanks .myResult{background:#e8f4e4;border:1px solid #adc8a3;border-radius:14px;padding:9px 11px;color:var(--pine)}
+.worldRanks .myResult small{font-size:12px;margin-top:5px;display:block}
+#rankSelf,#rankingList li{display:grid;text-align:left;align-items:center;gap:7px;grid-template-columns:28px 38px minmax(0,1fr) auto}
+#rankSelf{grid-template-columns:44px minmax(0,1fr) auto;gap:9px}
+.rankTotal{display:grid;text-align:right;gap:2px}
+#myRank{font-size:12px;font-weight:500}
+#rankingList{overflow:auto;overscroll-behavior:contain;min-height:0;margin-top:8px;text-align:center;font-size:14px;color:var(--ink);padding-bottom:5px}
 #rankingList ol{margin:0;padding:0;list-style:none}
-#rankingList li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;text-align:left;align-items:center;gap:8px;padding:8px 2px;border-top:1px solid #634e3120}
-#rankingList bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#rankingList b{text-align:center;line-height:29px}
-#rankingList li:nth-child(-n+3) b{border-radius:11px;background:#ffd369;color:#563215}
-#rankingList li:nth-child(2) b{background:#dce7ea}
-#rankingList li:nth-child(3) b{background:#f1c1a0}
-#rankingList strong{color:var(--pine);font-variant-numeric:tabular-nums}
+#rankingList li{min-height:57px;padding:6px 2px;border-bottom:1px solid #634e3120}
+#rankingList .rankMe{background:#e8f4e4;border-radius:10px}
+#rankingList b{text-align:center;line-height:27px;color:#796343}
+#rankingList [data-rank="1"] b{border-radius:10px;background:#ffd369;color:#563215}
+#rankingList [data-rank="2"] b{border-radius:10px;background:#dce7ea;color:#395063}
+#rankingList [data-rank="3"] b{border-radius:10px;background:#f1c1a0;color:#743c1b}
+.worldRanks strong{color:var(--pine);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rankFace{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:50%;background:#ffe3aa;color:#82441b;font-weight:700;overflow:hidden;box-shadow:0 0 0 1px #77513330}
+.rankFace .art,.rankFace img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rankFace img{opacity:0}
+.rankFace .loaded{opacity:1;background:#fff6d7}
+.rankInfo{min-width:0;display:grid;gap:2px;font-weight:700}
+.rankInfo bdi,.rankTitle span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rankTitle{display:flex;align-items:center;gap:2px;min-width:0;color:#576454;font-size:12px;font-weight:600}
+.rankTitle:empty{display:none}
+.rankTitle svg{flex:none}
+.rankTitle.r1{color:#18634a}.rankTitle.r2{color:#206095}.rankTitle.r3{color:#754397}.rankTitle.r4{color:#9b4b0a}
+@media(max-width:359px),(orientation:landscape) and (max-height:430px){
+ #rankingList li{grid-template-columns:23px 32px minmax(0,1fr) auto;gap:4px;min-height:51px}
+ #rankSelf{grid-template-columns:38px minmax(0,1fr) auto;gap:6px}
+ #rankingList,.worldRanks strong{font-size:13px}
+ .rankTitle{font-size:11px}
+}
 #mapTools .worldButton svg{width:24px;height:24px}
 @media(orientation:landscape) and (max-height:430px){#mapTools .worldButton{display:none}}
 @media(max-height:590px){#mapTools:has([data-act="away"]:not([hidden])) .worldButton{display:none}}
@@ -48,8 +68,15 @@
  #dialog.worldRanks .boardTabs{padding:0;gap:3px}
  #dialog.worldRanks .boardTabs button{font-size:12px;min-height:36px}
  #dialog.worldRanks .myResult{padding:5px 8px;font-size:13px}
- #dialog.worldRanks #rankingList{grid-area:1/2/3/3;margin:0;min-height:0;font-size:13px}
+ #dialog.worldRanks #rankingList{grid-area:1/2/3/3;align-self:stretch;margin:0;min-height:0;font-size:13px}
  #dialog.worldRanks #rankingList li{padding-block:3px;gap:4px}
+}
+
+@media(orientation:landscape) and (max-height:350px){
+ #veil:has(#dialog.worldRanks){padding-block:calc(var(--top) + 51px) 3px}
+ #dialog.worldRanks:not(.win) .content{padding-block:3px;gap:4px 10px}
+ #dialog.worldRanks .myResult small{margin-top:2px;font-size:11px}
+ #dialog.worldRanks .myResult{padding-block:3px}
 }
 
 /* Keep both payouts in view even when the landscape ledger scrolls. */

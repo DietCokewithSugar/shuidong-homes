@@ -2,9 +2,11 @@
 
 <a href="art/shouzujie-logo.png"><img src="art/shouzujie-logo.webp" alt="收租街" width="280"></a>
 
-[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.36.3
+[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.36.4
 
 首次启动可阅读用户协议与隐私政策，选择仅在本机玩，或在 TapTap 版分别开启自动云备份、全服排行、成就同步与平台头像。选择保存在当前设备，之后可在「设置 → 隐私与授权」修改。升级旧档也会先询问，不改变原经营进度。
+
+TapTap 版点皇冠查看总收益、秒租或广告观看榜。榜单展示头像、昵称和成绩，白名单联调可显示佩戴称号。旧版玩家需重新选择「参与全服排行」，其余授权与进度不变。
 
 点左上角头像打开「房东主页」。买下第一套房可获得「初来乍到」。称号册有 60 枚成长、12 枚隐藏和 6 枚城市称号。所有已解锁加成自动叠加，重生后保留。一次可佩戴一枚，也可以摘下。老存档从现有记录补发可核实的称号。历史上没有记录的行为从更新后开始统计。
 

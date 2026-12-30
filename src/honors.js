@@ -100,6 +100,12 @@ const Honors=(()=>{
   if(!s.honors||id!==''&&!s.honors.got.includes(id))return false;
   s.honors.wear=id;return true
  }
- return {list,byId,effects,grades,bonus,valid,stats,refresh,carry,wear,tap,units}
+ // Append only. Score 1 clears the title. Never reuse a retired number.
+ const displayIds=['',...'homes earned peak plan rare gem redo deco agent runs'.split(' ').flatMap(k=>
+  [1,2,3,4,5,6].map(n=>k+n)),
+  ...'x_start x_crew x_ceo x_press x_seal x_gallery x_sleep x_roll x_tea x_lane x_bag x_isle city0 city1 city2 city3 city4 city5'.split(' ')];
+ const titleNumber=id=>displayIds.indexOf(id)+1;
+ const titleItem=n=>Number.isSafeInteger(n)?byId.get(displayIds[n-1]):undefined;
+ return {list,byId,titleNumber,titleItem,effects,grades,bonus,valid,stats,refresh,carry,wear,tap,units}
 })();
 if(typeof module!=='undefined')module.exports=Honors;

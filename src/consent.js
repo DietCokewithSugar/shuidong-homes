@@ -1,6 +1,6 @@
 // Keep consent out of the save. A restore, rebirth or legacy opt-in cannot grant it.
 const RentConsent=(()=>{
- const version=1,features=['cloud','rank','honors','avatar'];
+ const version=2,features=['cloud','rank','honors','avatar'];
  const record=(values={})=>{
   const agreed=values.agreed===true;
   return {version,agreed,...Object.fromEntries(features.map(k=>[k,agreed&&values[k]===true]))}
@@ -8,7 +8,10 @@ const RentConsent=(()=>{
  function parse(raw){
   try{
    const x=JSON.parse(raw);
-   if(x?.version===version&&['agreed',...features].every(k=>typeof x[k]==='boolean'))return record(x)
+   if([1,version].includes(x?.version)&&['agreed',...features].every(k=>typeof x[k]==='boolean')){
+    // Old rank consent did not cover sharing a worn title.
+    return record(x.version===1?{...x,rank:false}:x)
+   }
   }catch{}
   return null
  }

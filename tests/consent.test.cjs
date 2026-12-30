@@ -53,3 +53,11 @@ test('只在平台已有资料授权时静默获取头像，不主动唤起授�
  host.getSetting=o=>o.success({authSetting:{'scope.userInfo':true}});
  assert.equal((await T.profile(host,opts)).name,'小房东');assert.equal(calls,0)
 });
+test('旧授权保留其余选择，分享佩戴称号前需明确选择参与排名',async()=>{
+ const db=store();
+ db.setItem('tap:consent',JSON.stringify({...C.record({agreed:true,cloud:true,rank:true,avatar:true,honors:true}),version:1}));
+ const r=C.open(db,'tap');await r.resume();
+ assert.ok(r.ready&&r.agreed&&r.can('cloud')&&r.can('avatar')&&r.can('honors'));
+ assert.equal(r.can('rank'),false);await r.save({...r.values,rank:true});
+ assert.ok(r.can('rank'))
+});

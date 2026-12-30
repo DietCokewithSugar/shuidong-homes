@@ -20,7 +20,29 @@ const RentTap=(()=>{
   const v=(1e12+(n-base)%block)*10**(1+Math.floor((n-base)/block));
   return Number.isFinite(v)?(i===1?v/100:v):null
  }
- function connect(host,boardId='',clock=globalThis){
+ // Use only the platform image variants, never a URL from a name or a save.
+ function avatarURL(image){
+  for(const raw of typeof image==='string'?[image]:[image?.smallUrl,image?.mediumUrl,image?.url,image?.originalUrl]){
+   if(typeof raw!=='string'||raw.length>2048)continue;
+   try{
+    const u=new URL(raw);
+    if(u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&/(^|\.)(tapimg|taptap)\.(com|cn)$/.test(u.hostname))return u.href
+   }catch{}
+  }
+  return ''
+ }
+ function publicPlayer(entry){
+  const name=entry?.user?.name;
+  const cleaned=typeof name==='string'?name.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim():'';
+  const avatar=avatarURL(entry?.user?.avatar);
+  return {name:Array.from(cleaned).slice(0,48).join('')||'玩家',...(avatar?{avatar}:{})}
+ }
+ // Open IDs are for an in-memory join only. Never match on rank or nickname.
+ function playerKey(a){
+  const id=a?.user?.openid;
+  return typeof id==='string'&&id.length<=256&&id.trim()?id:''
+ }
+ function connect(host,boardId='',clock=globalThis,titleBoard=''){
   let video=null,active=null,manager=null,opening=null,stale=false;
   const hasAd=typeof host?.createRewardedVideoAd==='function';
   const hasRank=typeof boardId==='string'&&!!boardId&&typeof host?.getLeaderboardManager==='function';
@@ -101,7 +123,45 @@ const RentTap=(()=>{
    })().catch(()=>false).finally(()=>{sending=null});
    return sending
   }
-  async function standings(i){
+  const titlesEnabled=world&&/^[a-z0-9]{18}$/.test(titleBoard)&&!ids.includes(titleBoard);
+  let sentTitle=0,writingTitle=null,retryTitle=0;
+  // A latest-value write can decrease or clear a title. Keep it out of best-score batches.
+  async function publishTitle(score){
+   if(!titlesEnabled||!Number.isSafeInteger(score)||score<1)return false;
+   if(writingTitle)return false;
+   if(sentTitle===score)return true;
+   if(Date.now()<retryTitle)return false;
+   writingTitle=(async()=>{
+    manager??=host.getLeaderboardManager();
+    const scores=[{leaderboardId:titleBoard,score}];
+    const res=await call('submitScores',{scores},7000);
+    const receipt=res?.results?.find(r=>r.leaderboardId===titleBoard);
+    if(receipt?.scoreResult?.rawScore!==score)throw Error('unconfirmed');
+    sentTitle=score;return true
+   })().catch(()=>{
+    sentTitle=0;retryTitle=Date.now()+60000;return false
+   }).finally(()=>{writingTitle=null});
+   return writingTitle
+  }
+  async function loadTitles(pending,live){
+   const seen=new Set();
+   let continuationToken='';
+   for(let page=0;page<5&&pending.size&&live();page++){
+    const options={leaderboardId:titleBoard,collection:'public',maxSize:200,continuationToken};
+    const res=await call('loadLeaderboardScores',options,4500);
+    if(!live()||!Array.isArray(res?.scores))return;
+    for(const a of res.scores.slice(0,200)){
+     const key=playerKey(a),entry=pending.get(key);
+     if(!entry)continue;
+     if(Number.isSafeInteger(a.score)&&a.score>1)entry.titleNumber=a.score;
+     pending.delete(key)
+    }
+    continuationToken=res.nextContinuationToken;
+    if(!res.isTruncated||typeof continuationToken!=='string'||!continuationToken||seen.has(continuationToken))return;
+    seen.add(continuationToken)
+   }
+  }
+  async function standings(i,live=()=>true){
    if(!world||!Number.isInteger(i)||!ids[i])throw Error('unavailable');
    manager??=host.getLeaderboardManager();
    const params={leaderboardId:ids[i],collection:'public'};
@@ -110,15 +170,25 @@ const RentTap=(()=>{
    const row=a=>{
     const value=decode(i,a?.score);
     if(!Number.isSafeInteger(a?.rank)||a.rank<1||value===null)return null;
-    // Only retain presentation data, never IDs, images or tokens.
-    return {rank:a.rank,name:typeof a.user?.name==='string'?a.user.name.slice(0,48):'玩家',value}
+    return {rank:a.rank,...publicPlayer(a),value}
    };
-   const rows=res.scores.map(row).filter(Boolean);
-   let mine=row(res.leaderboard?.score);
+   let self=res.leaderboard?.score,mine=row(self);
    if(!mine&&typeof manager.loadCurrentPlayerLeaderboardScore==='function'){
-    try{mine=row((await call('loadCurrentPlayerLeaderboardScore',params,4500))?.currentUserScore)}catch{}
+    try{
+     self=(await call('loadCurrentPlayerLeaderboardScore',params,4500))?.currentUserScore;
+     mine=row(self)
+    }catch{}
    }
-   return {rows,mine}
+   const myKey=playerKey(self),rows=[],pending=new Map();
+   for(const raw of res.scores){
+    const entry=row(raw);if(!entry)continue;
+    const key=playerKey(raw);
+    if(myKey&&key===myKey)entry.me=true;
+    else if(titlesEnabled&&key)pending.set(key,entry);
+    rows.push(entry)
+   }
+   // Paint the real scores first, even on clients without access to the test board.
+   return {rows,mine,titles:loadTitles(pending,live).catch(()=>{})}
   }
   // The user initiates both submission and display. Best-score retries are idempotent.
   function showBoard(n,notice){
@@ -140,7 +210,7 @@ const RentTap=(()=>{
     return Number.isFinite(y)&&y>0?Math.ceil(y):0
    }catch{return 0}
   }
-  return {get hasAd(){return hasAd&&!stale},hasRank:world||hasRank,world,watch,cancelLoad,showBoard,menuBottom,publish,standings}
+  return {get hasAd(){return hasAd&&!stale},hasRank:world||hasRank,world,watch,cancelLoad,showBoard,menuBottom,publish,publishTitle,standings}
  }
  // A carried deed counts only when originally bought. Ignore malformed counters.
  function units(s){
@@ -150,6 +220,6 @@ const RentTap=(()=>{
  function eligible(s){
   return (s.time>=60||s.runs>0)&&s.gift?.seconds>=60&&Number.isFinite(s.gift.amount)&&s.gift.amount>0
  }
- return {connect,units,eligible,encode,decode}
+ return {connect,units,eligible,encode,decode,avatarURL}
 })();
 if(typeof module!=='undefined')module.exports=RentTap;

@@ -165,5 +165,5 @@ function makeProfile({E,get,host,panel,act,art,models,money,tick,fmt,save,toast,
   if(page()!=='profile')return;
   if(view==='detail'&&badge&&get().honors.got.includes(badge)&&!$('dialog').querySelector('[data-act="honor:wear"]'))detail(badge)
  }
- return {changed,route,tickProfile,identity,clearIdentity,send:()=>rights.can('honors')&&service?.sync(get().honors.got)}
+ return {changed,route,tickProfile,identity,clearIdentity,display:()=>rights.can('avatar')?user:null,send:()=>rights.can('honors')&&service?.sync(get().honors.got)}
 }
