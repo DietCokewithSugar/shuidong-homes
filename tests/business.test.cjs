@@ -16,14 +16,14 @@ test('旧档按原合同结算，退款只入账一次，交付库存保留',()=
   [40,8563606517.653201,94099945901100.81,0],
   [60,9056406058.005201,94271218031453.88,10],
   [120,9056321845.653202,94785034418950.78,10],
-  [1800,9056321845.653202,109171751044840.12,10],
-  [57600,9056321684.776402,587016267540193,10]
+  [1800,9056321684.776402,104033637956753.53,10],
+  [57600,9056321684.776402,104033637956753.53,10]
  ]){
   const s=old();E.migrate(s);E.settle(s,dt*1000);a.equal(E.retire(s),357504000);E.collect(s);
   const t=JSON.parse(JSON.stringify(s));a.ok(E.valid(t));a.equal(E.retire(t),0);
   a.equal(t.money,cash);a.ok(Math.abs(E.rate(t)-rate)<.00001);
   a.equal(E.portfolio(t,4).developed,stock);a.equal(t.business.areas[3].deals.length,0);
-  a.equal(t.business.areas[0].locals.closed,Math.floor(dt/60))
+  a.equal(t.business.areas[0].locals.closed,Math.floor(Math.min(dt,1200)/60))
  }
 });
 test('金印不改旧租价，在线到期交楼，重开不重复交付',()=>{

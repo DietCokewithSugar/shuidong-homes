@@ -36,7 +36,7 @@ test('开局可选加购和直接攒钱使用真实价格，估算不扣款不�
  E.advance(s,q.first);assert.ok(E.buy(s,0,0));E.advance(s,q.via-q.first);assert.ok(E.buy(s,0,1))
 });
 test('购房计划保留原预算，不自动成交，离线也留足房款，买入后解除',()=>{
- const s=fresh();s.money=250;assert.ok(E.hire(s,0));s.reserve=20;
+ const s=fresh();s.runs=1;s.money=250;assert.ok(E.hire(s,0));s.reserve=20;
  assert.ok(E.pin(s,0,1));assert.equal(E.floorCash(s),425);
  E.advance(s,25);assert.equal(s.automatic,0);
  E.advance(s,300);assert.ok(s.money>=425);assert.equal(s.offices[0].h[1],undefined);assert.ok(E.valid(s));

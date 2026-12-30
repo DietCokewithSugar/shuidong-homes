@@ -28,7 +28,7 @@ function play(s,delay=4){
    }
    const f=E.finishOffer(s,c,t);if(f)offer(f.cost,f.gain,()=>E.finish(s,c,t))
   }
-  if(E.agentOpen(s,c)&&!o.team.length&&cash>=E.hireCost(s,c))choice={run:()=>E.hire(s,c)};
+  if(E.canHire(s,c)&&!o.team.length&&cash>=E.hireCost(s,c))choice={run:()=>E.hire(s,c)};
   if(choice){
    assert.ok(choice.run());actions++;longest=Math.max(longest,s.time-last);last=s.time;
    if(types.length<E.types(s,c))types.push(s.time-start)
@@ -45,7 +45,7 @@ function sequence(seed,route,rounds,delay){
  let s=E.start(seed,0);const runs=[];
  for(let i=0;i<rounds;i++){
   E.honors.refresh(s,E);
-  s.auto=s.auto.map((_,n)=>s.skills[3]>n);
+  s.auto=s.auto.map((_,n)=>!!E.autoLabels[n]&&s.skills[3]>n);
   const cities=[];
   for(let c=0;c<=s.frontier;c++){
    if(c){assert.ok(E.open(s,c));s.city=c;assert.equal(E.count(s,c),0)}

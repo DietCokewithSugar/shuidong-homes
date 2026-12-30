@@ -1,5 +1,6 @@
 // Injected only in work/qa, never part of a release build or the production save namespace.
 window.inspectLot=inspectLot;
+window.nextTier=()=>E.progress(s,s.city).next;
 window.parcelCenter=i=>Avenue.parcelCenter(i);
 const realNow=Date.now;
 function ownAll(a){
@@ -9,7 +10,7 @@ function ownAll(a){
 function scenarioState(scenario){
  const a=E.start(921451);
  if(scenario==='revisit'){
-  a.frontier=1;ownAll(a);a.money=1000000;return a
+  a.runs=1;a.frontier=1;ownAll(a);a.money=1000000;return a
  }
  if(scenario==='inherit'){
   // A real rebirth, with a carried deed and ordinary purchases of both types.
@@ -26,6 +27,7 @@ function scenarioState(scenario){
  a.money=a.earned*.61;
  for(let t=0;t<=E.maxType(a);t++)E.buy(a,0,t,t<2?13:t<4?6:1);
  if(scenario==='talents'){a.money=a.earned=1e12;for(let t=0;t<10;t++)if(!a.offices[0].h[t])E.buy(a,0,t)}
+ if(scenario==='agents'||scenario==='skyline'){a.runs=1;a.adViews=6}
  E.hire(a,0);E.promote(a,0,0);
  if(['skyline','districts','tour'].includes(scenario)){
   a.earned=1e17;a.money=8e17;

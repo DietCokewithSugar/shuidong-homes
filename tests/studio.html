@@ -111,9 +111,10 @@ async function run(){
    click('cities');
    test(!el('dialog').querySelector('[data-clock]')&&el('dialog').querySelector('[data-wait]').textContent.includes('惠州已买 1 / 10 种')&&!el('dialog').querySelector('[data-act="open:1"]'),'gate');
    click('close');s.earned=6e6;s.time=1850;
-   click('tab:agents');click('hire');click('share:30');
+   test(el('tabs').querySelector('[data-act="tab:agents"].gated'),'rebirth lock');
+   s.runs=1;s.adViews=6;click('tab:agents');click('hire');click('share:30');
    test(s.offices[0].budget===30,'budget');
-   s.offices[0].team[0]=1;const before=s.money;click('promote:0');test(s.money>=before&&s.offices[0].team[0]===1,'stale quote');click('promote:0');click('expand');click('working');
+   s.offices[0].team[0]=1;const before=s.money;click('promote:0');test(s.money>=before&&s.offices[0].team[0]===1,'stale quote');click('promote:0');click('working');
    const saved=s.money;s.money=5;click('share:60');
    test(plate().disabled&&!plate().querySelector('em')&&plate().style.getPropertyValue('--cash')&&Math.abs(plate().getBoundingClientRect().height-origin.height)<1&&!el('list').textContent.includes('差'),'shared funding');
    s.money=saved;
@@ -134,7 +135,7 @@ async function run(){
    test(!replay.offices[1].h.length&&el('list').querySelectorAll('.homeRow').length===1,'no gifted house');
    test(el('tabs').children.length===5&&el('tabs').querySelector('[data-act="tab:agents"].gated'),'local hire lock');
    click('buy:0:1');test(replay.offices[1].h[0].n===1,'local purchase');
-   replay.offices[1].earned=8e4;replay.stamp=Date.now();
+   replay.offices[1].earned=w.nextTier();replay.stamp=Date.now();
    click('house:0');click('close');test(el('list').querySelectorAll('.homeRow').length>=2,'local tier');
    click('tab:cities');click('visit:0');
    click('tab:album');click('odds');click('close');click('settings');test(!el('dialog').querySelector('a')&&!el('dialog').textContent.includes('玩家旅程'),'no dev guide');click('close');

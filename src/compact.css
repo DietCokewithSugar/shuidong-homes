@@ -402,7 +402,6 @@
  #list .homeRow .inherited{font-size:10px}
 }
 
-#lens #panorama{display:grid;place-items:center;color:var(--leaf);width:38px;min-width:38px;border-right:1px solid #c8ac76;border-radius:14px 0 0 14px}
+#lens #panorama{display:grid;place-items:center;color:var(--leaf);width:44px;min-width:44px;border-right:1px solid #c8ac76;border-radius:14px 0 0 14px}
 #lens #panorama[hidden]{display:none}
 #lens #panorama[aria-pressed=true]{color:#fff4ce;background:#17604a}
-@media(max-width:353px){#lens #panorama{min-width:32px;width:32px}#lens #zoomHome{min-width:40px}}

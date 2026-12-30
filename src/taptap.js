@@ -32,6 +32,10 @@ const RentTap=(()=>{
    active=null;clock.clearTimeout(job.timer);
    job.resolve(reason)
   }
+  function cancelLoad(){
+   if(!active||active.shown)return false;
+   finish(active,'cancelled');return true
+  }
   function watch(){
    if(!hasAd||stale||active)return Promise.resolve('unavailable');
    return new Promise(resolve=>{
@@ -136,7 +140,7 @@ const RentTap=(()=>{
     return Number.isFinite(y)&&y>0?Math.ceil(y):0
    }catch{return 0}
   }
-  return {get hasAd(){return hasAd&&!stale},hasRank:world||hasRank,world,watch,showBoard,menuBottom,publish,standings}
+  return {get hasAd(){return hasAd&&!stale},hasRank:world||hasRank,world,watch,cancelLoad,showBoard,menuBottom,publish,standings}
  }
  // A carried deed counts only when originally bought. Ignore malformed counters.
  function units(s){

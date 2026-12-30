@@ -56,7 +56,7 @@ test('普通领取后，迟到的广告回调不能给新的账单发奖',()=>{
 test('历轮购房套数包括中介购入并保留至重生之后，拒绝计数异常',()=>{
  const s=E.start(72,0);s.money=s.earned=1e12;
  for(let t=0;t<10;t++)E.buy(s,0,t);
- E.hire(s,0);E.advance(s,720);
+ s.runs=1;assert.ok(E.hire(s,0));E.advance(s,720);
  assert.ok(s.automatic>0);assert.equal(Tap.units(s),10+s.automatic);
  const a=E.rebirth(s,[1,0,0,0,0]);assert.equal(Tap.units(a),Tap.units(s));
  a.lifetime++;assert.equal(Tap.units(a),null)
