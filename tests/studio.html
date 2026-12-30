@@ -51,6 +51,8 @@ async function run(){
    click('house:1');test(el('dialog').querySelector('.carried')?.textContent.includes('本轮买入 1 套'),'carried rent');click('close');
    click('ledger');test(!el('dialog').querySelector('[data-act="settings"]'),'single settings');click('close');
    const gear=el('mapTools').firstElementChild.getBoundingClientRect(),wallet=el('wallet').getBoundingClientRect();
+   const avatar=el('landlord').getBoundingClientRect();
+   test(avatar.top===wallet.top&&avatar.bottom===wallet.bottom&&avatar.right+4<=wallet.left,'aligned profile and wallet');
    test(Math.abs(gear.top-wallet.top)<1&&gear.left>=wallet.right&&gear.right<=el('world').getBoundingClientRect().right,'safe settings');
    const s=w.scenario('start');check('start');
    const lensTest=()=>{

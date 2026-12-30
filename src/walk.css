@@ -3,7 +3,7 @@
 @media(min-width:830px),(min-width:600px) and (orientation:landscape){#walkIn{bottom:var(--base);left:calc(var(--side) + 155px)}}
 @media(max-width:619px) and (orientation:landscape){#play:has(.folded) #walkIn{bottom:88px}}
 #riverwalk{--w-pad:clamp(12px,2.5vw,32px);position:fixed;inset:0;z-index:7;overflow:hidden;background:#acd69c;isolation:isolate;user-select:none;color:#382c22;-webkit-user-select:none}
-.walking #wallet{visibility:hidden}.walking #play:has(~#veil:not([hidden]))+#wallet{visibility:visible}
+.walking #playerBar{visibility:hidden}.walking #play:has(~#veil:not([hidden]))+#playerBar{visibility:visible}
 .w-land,.w-sky,.w-motion{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
 .w-sky{background:linear-gradient(180deg,#29494920,transparent 17%,transparent 79%,#26322e25)}
 .snapHead,.snapDock{position:absolute;left:var(--w-pad);right:var(--w-pad);display:flex;align-items:center;justify-content:space-between;gap:9px}

@@ -1,6 +1,33 @@
 /* Enamel pin, stitched dark-green pass and the same miniature houses as the street. */
-#corner #landlord{isolation:isolate;flex:none;border-radius:50%;width:44px;height:44px;background:#fff5d4;box-shadow:0 2px #855827,0 4px 8px #37241230;border:1px solid #775737}
-#corner #landlord:after{display:none}
+/* The badge and wallet form one row, including when TapTap moves the safe area. */
+#playerBar{
+ --hud-height:48px;--hud-gap:6px;--tools-space:calc(48px + var(--hud-gap));
+ position:absolute;z-index:3;top:calc(var(--top) + var(--top-clearance,0px));left:var(--side);
+ display:grid;align-items:stretch;grid-template-columns:var(--hud-height) minmax(0,1fr);
+ height:var(--hud-height);gap:var(--hud-gap);width:calc(var(--hud-height) + var(--hud-gap) + clamp(212px,60vw,264px));
+ max-width:calc(100% - var(--rail,0px) - var(--side) - max(var(--side),env(safe-area-inset-right,0px)) - var(--tools-space))
+}
+#playerBar #wallet{position:relative;inset:auto;width:100%;max-width:none;min-width:0;container-type:inline-size}
+#playerBar #landlord{position:relative;isolation:isolate;border-radius:50%;width:100%;height:100%;background:#fff5d4;box-shadow:0 2px #855827,0 4px 8px #37241230;border:1px solid #775737}
+#mapTools button:first-child{width:48px;height:48px}
+@media(orientation:landscape) and (min-width:510px) and (max-width:645px){
+ #playerBar{--tools-space:0px}
+ #mapTools{top:calc(var(--top) + var(--top-clearance,0px) + 53px)}
+}
+@container (max-width:200px){
+ #wallet #cashIcon{padding:0}
+ #wallet #cashIcon svg{width:19px}
+ #wallet #cash,#wallet #rate{font-size:14px}
+}
+@container (max-width:174px){
+ #wallet button:first-child{padding-inline:1px}
+ #wallet #cashIcon{position:absolute;width:1px;visibility:hidden;left:25%}
+ #wallet button:first-child .fund{justify-items:center}
+ #wallet #cash,#wallet #rate{font-size:13px}
+}
+#wallet .fund{container-type:inline-size}
+#wallet .fund :is(#cash,#rate):has(>span:nth-child(7)){font-size:clamp(12px,17.5cqi,17px)}
+#wallet .fund :is(#cash,#rate):has(>span:nth-child(8)){font-size:clamp(11px,15.6cqi,16px)}
 .honorFace{position:relative;display:block;overflow:hidden;isolation:isolate;width:100%;height:100%;border-radius:50%;background:linear-gradient(150deg,#ffeb8f,#eeac45);border:2px solid #fff9e9}
 .honorFace .art,.honorFace img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .honorFace .art{transform:translateY(5%) scale(1.09)}

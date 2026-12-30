@@ -111,7 +111,7 @@ h2{gap:7px}h2 small{font-weight:700;font-size:14px;color:#84683f;letter-spacing:
 .stat span{color:var(--earth);font-weight:400}.stat b{text-align:right}.stat:last-child{border:0}
 .branches{gap:5px;justify-content:space-around}.branch{display:grid;gap:3px;justify-items:center;padding:7px 3px}
 #veil{position:fixed;inset:0;z-index:8;display:flex;justify-content:center;align-items:flex-end;padding:calc(var(--top) + 61px) 0 0;background:#25291977;backdrop-filter:blur(3px)}
-#play[inert]+#wallet{z-index:10}
+#play[inert]+#playerBar{z-index:10}
 #dialog{display:flex;flex-direction:column;background:var(--paper);max-height:100%;width:min(100%,464px);border:var(--line);border-radius:26px 26px 0 0;padding:0 var(--side) var(--base);animation:enter .2s ease-out;box-shadow:var(--shade);overflow:hidden}
 .title{justify-content:space-between;gap:10px;min-height:65px;border-bottom:1px solid #e2cfad}
 .title .round{height:44px;width:44px}

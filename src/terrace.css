@@ -228,7 +228,8 @@ body[data-city="5"]{--pine:#136869}
 @media(orientation:landscape) and (min-width:510px) and (max-height:670px),
  (orientation:landscape) and (min-width:600px) and (max-width:899px){
  :root{--side:max(8px,env(safe-area-inset-left));--top:calc(7px + env(safe-area-inset-top));--base:calc(9px + env(safe-area-inset-bottom))}
- #play{flex-direction:row;--rail:clamp(304px,48vw,418px)}
+ :root{--rail:clamp(304px,48vw,418px)}
+ #play{flex-direction:row}
  #world{height:100%;min-width:0}
  #deck{width:var(--rail);max-height:100%;padding:var(--top) max(8px,env(safe-area-inset-right)) var(--base) 0;margin:0;justify-content:flex-end;gap:10px}
  #menu{padding:5px 8px 7px;border:var(--line);border-radius:22px}
@@ -258,7 +259,7 @@ body[data-city="5"]{--pine:#136869}
  #mission,#mission[data-kind]{min-height:46px}
  #dialog.property{width:min(95vw,760px);max-height:100%;padding-bottom:6px}
  #veil:has(.property){align-items:center;padding:8px}
- #play[inert]:has(~ #veil .property)+#wallet{z-index:3}
+ #play[inert]:has(~ #veil .property)+#playerBar{z-index:3}
  #dialog.property .title{min-height:47px}
  #dialog.property .content{display:block;padding:6px 0 8px}
  #dialog.property .roomView{position:sticky;top:0;float:left;width:44%;margin:0 11px 0 0}
@@ -268,7 +269,7 @@ body[data-city="5"]{--pine:#136869}
  #dialog.property .propertyExtra{margin-left:46%}
 }
 @media(orientation:landscape) and (min-width:510px) and (max-width:645px){
- #play{--rail:300px}#deck{padding-right:6px}
+ :root{--rail:300px}#deck{padding-right:6px}
  #wallet button,#wallet button+button{padding:0 5px}
  #wallet strong,#wallet.compact strong,#wallet #rate,#wallet.compact #rate{font-size:15px}
  #location svg{display:none}

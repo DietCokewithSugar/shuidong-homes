@@ -492,7 +492,7 @@ function panel(name,title,body,foot='',wide=''){
  if(walk?.active())$('riverwalk').inert=true;
  page=name;const d=$('dialog');d.className=wide;
  d.innerHTML='<div class="title"><h1 id="title">'+title+'</h1>'+act('close',ico('close',23),'round',false,'aria-label="关闭"')+'</div><div class="content">'+body+'</div>'+(foot?'<div class="foot">'+foot+'</div>':'');
- $('veil').hidden=false;$('play').inert=true;$('wallet').inert=true;
+ $('veil').hidden=false;$('play').inert=true;$('playerBar').inert=true;
  models(d);affordable();paintMap();
  if(entering)d.querySelector('.title button').focus({preventScroll:true})
 }
@@ -503,7 +503,7 @@ function close(){
  if(page==='away')cancelOffer();
  if(page)Rewards.clear();
  if(page==='profile')profile.cancel();
- page='';$('veil').hidden=true;$('dialog').replaceChildren();$('play').inert=!!walk?.active();$('wallet').inert=!!walk?.active();$('riverwalk').inert=false;paintMap();
+ page='';$('veil').hidden=true;$('dialog').replaceChildren();$('play').inert=!!walk?.active();$('playerBar').inert=!!walk?.active();$('riverwalk').inert=false;paintMap();
  if(focusOrigin&&focusOrigin!==document.body){
   const back=focusOrigin.isConnected?focusOrigin:$('mission');
   back.focus({preventScroll:true})
@@ -1079,7 +1079,7 @@ function fitTopBar(){
   if(document.hidden||page||walk?.active()||!bar.offsetWidth)return;
   const box=bar.getBoundingClientRect(),top=box.top-inset;
   const stack=document.elementsFromPoint(box.right-22,top+22);
-  const cover=stack.find(el=>!el.closest('#play,#wallet,#veil,#riverwalk,#elsewhere,#toast,#saveWarning')&&
+  const cover=stack.find(el=>!el.closest('#play,#playerBar,#veil,#riverwalk,#elsewhere,#toast,#saveWarning')&&
     el!==root&&el!==document.body&&el.getBoundingClientRect().height<100);
   const next=cover?Math.max(0,Math.ceil(cover.getBoundingClientRect().bottom+6-top)):0;
   if(next!==inset){inset=next;root.style.setProperty('--top-clearance',next+'px')}
@@ -1114,7 +1114,7 @@ function launch(){
  settleOnLoad();
  redraw(true);
  walk=makeWalk({root:$('riverwalk'),s:()=>s,E,canWrite:current,sync,save,quiet,tone,toast,money,storeKey:key+'_walk_1',change:on=>{
-   $('play').inert=$('wallet').inert=on;Rewards.clear();paintMap(true);
+   $('play').inert=$('playerBar').inert=on;Rewards.clear();paintMap(true);
    if(!on)redraw()
   }});
  $('walkIn').innerHTML=token('album',20)+'拍风景';
@@ -1131,7 +1131,7 @@ function boot(){
  const pause=$('elsewhere');
  $('occupiedIcon').innerHTML=ico('home',64);
  function shield(on){
-  for(const id of ['play','wallet','riverwalk','veil'])$(id).inert=on;
+  for(const id of ['play','playerBar','riverwalk','veil'])$(id).inert=on;
   pause.hidden=!on;
   if(on)$('takeHere').focus({preventScroll:true})
  }

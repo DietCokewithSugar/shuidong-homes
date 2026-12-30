@@ -1,6 +1,6 @@
 # 收租街
 
-[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.35.0
+[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.35.1
 
 点左上角头像打开「房东主页」。买下第一套房可获得「初来乍到」。称号册有 60 枚成长、12 枚隐藏和 6 枚城市称号。所有已解锁加成自动叠加，重生后保留。一次可佩戴一枚，也可以摘下。老存档从现有记录补发可核实的称号。历史上没有记录的行为从更新后开始统计。
 
