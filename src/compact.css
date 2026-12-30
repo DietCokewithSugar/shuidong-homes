@@ -435,3 +435,66 @@
 @media(orientation:landscape) and (min-width:510px) and (max-width:645px){
  #streetTip{max-width:calc(100% - 2 * var(--side))}
 }
+
+/* Keep the two agency actions in sight even on the short, three-row deck. */
+#menu[data-tab=agents] #list .allocation{margin:0 0 4px;padding:0 4px;min-height:46px;line-height:1.25;font-size:15px}
+#menu .allocation .segments{padding:0;display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));width:clamp(148px,44vw,184px);background:#f7edcf;border-radius:13px}
+#menu .allocation .segments button{min-width:44px;min-height:44px;padding:0;font-size:14px;border-radius:12px}
+#menu .seatOffer,#menu .seatDone{display:flex;align-items:center;gap:5px;border-radius:13px;background:#f9edcf;margin-bottom:4px;color:#613d1c}
+#menu .seatOffer{justify-content:space-between;padding:4px 5px 5px 10px}
+#menu .seatOffer b,#menu .seatOffer small{display:block;line-height:1.4}
+#menu .seatOffer small{font-size:12px;font-weight:500;color:#74532a}
+#menu .seatOffer button{width:var(--column);min-height:44px;padding:0 4px;border-radius:12px;white-space:nowrap;font-size:14px}
+#menu .seatOffer button.watchSeat{background:linear-gradient(#338161,#175941);color:#fffbe7;border:1px solid #215640;box-shadow:inset 0 1px #ffffff50,0 2px #123e2b}
+#menu .seatOffer button.watchSeat:disabled{background:#576c61}
+#menu .seatDone{font-size:13px;background:#e4f1dc;color:#1d644a;padding:5px 8px}
+#menu[data-tab=agents] #list .grow small{white-space:normal;line-height:1.25}
+#menu[data-tab=agents] #head #work{padding-right:4px}
+#menu[data-tab=agents] #list .row{padding-inline:4px 5px}
+#corner #season{color:#59370d;font-size:13px;width:88px;font-variant-numeric:tabular-nums;gap:4px;white-space:nowrap;line-height:1;flex:none}
+#corner #season:after{background:linear-gradient(#fff0a1,#ffc34d);border-color:#915223;box-shadow:inset 0 1.5px #fff8cd,0 2px #8b5020,0 3px 6px #583e2c30}
+#corner #season[data-mode=live]{opacity:1;color:#fff2bd}
+#corner #season[data-mode=live] b{color:#ffd653}
+#corner #season[data-mode=live]:after{background:linear-gradient(#a74923,#7b291c);border-color:#ffe094}
+#corner #season svg{width:18px;height:18px}
+#menu .seatOffer svg,.runSeason svg{width:20px;height:20px}
+#corner #season:focus-visible,.seatOffer button:focus-visible,.allocation button:focus-visible{outline:2px solid #247353;outline-offset:1px}
+.highSeason #wallet button+button:after{background:linear-gradient(#6d391a,#412314);box-shadow:inset 0 0 0 1px #fbbc47}
+.highSeason #wallet #rate{color:#ffda55;text-shadow:0 1px #5f2f0b}
+.highSeason #wallet #rateCaption{color:#fff2bc}
+#dialog .seasonIntro{display:flex;align-items:center;justify-content:center;text-align:left;gap:10px;background:#faebc7;color:#724016;padding:12px 6px;border-radius:14px}
+#dialog .seasonIntro b,#dialog .seasonIntro small{display:block;line-height:1.55}
+#dialog .seasonIntro b{font-size:19px}
+#dialog .seasonIntro small{font-size:13px;color:#704616}
+#dialog .seasonIntro+p{line-height:1.6;margin:12px 4px 0}
+#dialog .runSeason{gap:7px;min-height:48px}
+@media(orientation:landscape) and (min-width:510px) and (max-width:580px){
+ #corner:has(#season:not([hidden])) .streetName{display:none}
+ #corner #season{width:79px;font-size:12px}
+ #corner #location{padding-inline:4px}
+}
+@media(max-width:350px),(max-height:380px){
+ #menu .seatOffer{padding-left:7px}
+ #menu[data-tab=agents] #list .grow small{font-size:12px}
+ #menu[data-tab=agents] #list .row .art{width:38px;height:42px}
+ #menu[data-tab=agents] #list .allocation{font-size:14px}
+}
+/* Reserve a full CJK line box for the rolling numerals. */
+#playerBar #wallet .fund strong{line-height:1.28}
+#playerBar #wallet .fund{row-gap:0}
+#playerBar #wallet .fund small{line-height:1.22}
+#play:has(#season:not([hidden]))~#toast{
+ top:calc(var(--top) + var(--top-clearance,0px) + 102px);
+ white-space:normal;text-align:center;width:max-content;max-width:min(80%,360px);font-size:13px;padding:7px 12px
+}
+@media(orientation:portrait) and (max-height:685px){
+ #deck:has(#menu[data-tab=agents]):not(.folded){max-height:max(53dvh,min(337px,60dvh))}
+}
+@media(orientation:landscape) and (min-width:510px) and (max-width:535px){
+ #play:not(:has(.folded)) #world #walkIn{left:var(--side);right:auto;bottom:auto}
+ #playerBar #wallet{grid-template-columns:1.08fr 1fr}
+ #playerBar #wallet .fund :is(#cash,#rate):has(>span:nth-child(7)){font-size:clamp(10px,17cqi,13px)}
+}
+@media(orientation:landscape) and (max-height:670px) and (min-width:510px){
+ #play:has(#season:not([hidden]))~#toast{top:calc(var(--top) + var(--top-clearance,0px) + 111px);max-width:48%;padding:6px 9px}
+}

@@ -387,7 +387,7 @@ const Avenue=(()=>{
  let base,ring,scene,raster,dirty=false,zoom,start=0,clock=0,stamp=0,timer=0,frame=0;
  const mask={};
  let safeW=1,safeH=1,framingY=0;
- let nextCoin=0,pulse=0,sequence=0,landed=-1,waiting=null,job=null;
+ let festival=false,nextCoin=0,pulse=0,sequence=0,landed=-1,waiting=null,job=null;
  const active=()=>width&&height&&city>=0&&!document.hidden&&!paused&&!quiet&&!media?.matches;
  function layer(kind){
   const el=document.createElement(kind);
@@ -504,11 +504,11 @@ const Avenue=(()=>{
   for(let i=0;i<pins.length;i++){
    const pin=pins[sequence++%pins.length];
    if(rise(pin,rates[pin.t]/counts[pin.t],false)){
-    if(clock>=nextCoin){celebrate('rent',position(pin));nextCoin=clock+4}
+    if(clock>=nextCoin){celebrate(festival?'fountain':'rent',position(pin));nextCoin=clock+(festival?1.4:4)}
     break
    }
   }
-  pulse=clock+(pins.length<4?3.35:2.28)
+  pulse=clock+(festival?1.6:pins.length<4?3.35:2.28)
  }
  // Ray-test orthographic triangles only under a tap. Depth, not house order,
  // chooses the visible facade where a tall roof overlaps another parcel.
@@ -613,6 +613,37 @@ const Avenue=(()=>{
   if(scene.fresh){scene.solid=combine(scene.solid,scene.fresh);scene.fresh=null;dirty=true}
   job=null;refocus()
  }
+ // Pennants use projected roof anchors, so they follow the same pan and zoom
+ // as their houses. No new meshes, hit targets or simulation random numbers.
+ const flagColors=['#fc6444','#ffce42','#38b998','#fff3bb','#f58954'];
+ function bunting(ctx){
+  if(!scene?.pins.length||bird)return;
+  ctx.save();ctx.scale(motion.width/width,motion.height/height);
+  const w=fullWidth(),time=active()?clock:0;
+  const span=clamp(view(width,height,n).scale*2.3,24,46),placed=[];
+  for(let i=0;i<scene.pins.length&&placed.length<8;i++){
+   const [x,y]=position(scene.pins[i]);
+   if(x<4||x>w-4||y<82||y>height-12||placed.some(([a,b])=>Math.abs(x-a)<span*1.8&&Math.abs(y-b)<31))continue;
+   placed.push([x,y]);
+   ctx.save();ctx.translate(x,y-8);ctx.rotate(i%2?-.24:.24);
+   const sag=span*.25;
+   ctx.strokeStyle='#653a29';ctx.lineWidth=1.25;ctx.beginPath();
+   ctx.moveTo(-span,10);ctx.lineTo(-span,-10);ctx.quadraticCurveTo(0,2*sag-10,span,-10);ctx.lineTo(span,10);ctx.stroke();
+   for(const k of [-1,1]){
+    ctx.fillStyle='#ffcf50';ctx.beginPath();ctx.arc(span*k,-10,2.5,0,2*PI);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#ff653c';ctx.beginPath();ctx.ellipse(span*k,-3.5,3.5,4.1,0,0,2*PI);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#ffdf63';ctx.fillRect(span*k-1,-6,2,5);ctx.fillRect(span*k-1,1,2,3)
+   }
+   for(let j=0;j<7;j++){
+    const u=(j-3)/3.6,a=u*span,b=sag*(1-u*u)-10,d=span*.12;
+    ctx.fillStyle=flagColors[(i+j)%5];ctx.lineWidth=.7;ctx.beginPath();
+    ctx.moveTo(a-d,b+u*d*.5);ctx.lineTo(a+d,b-u*d*.5);
+    ctx.lineTo(a+sin(time*4+i+j*.45)*1.9,b+d*2.3+1.4);ctx.closePath();ctx.fill();ctx.stroke()
+   }
+   ctx.restore()
+  }
+  ctx.restore()
+ }
  function draw(){
   if(job&&clock-start>=job.duration)settle();
   const sky=quiet||media?.matches?null:Regions.skyAt(city,clock);
@@ -631,6 +662,7 @@ const Avenue=(()=>{
    priorFx?.drawFX(ctx,clock,cars,1-blend);
    fx?.drawFX(ctx,clock,cars,blend)
   }
+  if(festival)bunting(ctx);
   if(job){
    const [x,y]=position(job.pin);
    SiteWork.accent(ctx,job,p,[x*motion.width/width,y*motion.height/height],k);
@@ -668,6 +700,9 @@ const Avenue=(()=>{
  function update(state){
   const next=state.counts,k=total(next),changed=Regions.configure(state.mapSeed)||city!==state.city;
   const enabled=active(),ev=state.event;
+  const festivalChanged=festival!==!!state.season;
+  festival=!!state.season;
+  if(festivalChanged){nextCoin=clock;pulse=clock+.65}
   quiet=!!state.quiet;paused=!!state.paused;
   if(paused||changed){touches.clear();drag=null}
   if(paused&&scene){
@@ -688,7 +723,7 @@ const Avenue=(()=>{
   waiting=null;
   rates=state.rates;
   if(!changed&&!decorated&&!newWork&&n===k&&next.every((x,i)=>counts[i]===x)){
-   if(enabled!==active())refresh();
+   if(festivalChanged||enabled!==active())refresh();
    return
   }
   const old=n,previous=types,previousScene=scene;
@@ -706,7 +741,7 @@ const Avenue=(()=>{
   appearance=keyStreet;tags=state.street?Frontage.tags(state.street,types):[];
   let stable=!dirty&&!changed&&!decorated&&scale===before&&fresh<0&&!repair&&types.length===previous.length;
   if(!show&&stable){
-   if(enabled!==active())refresh();
+   if(festivalChanged||enabled!==active())refresh();
    return
   }
   if(changed||ring!==(types.length>5)){

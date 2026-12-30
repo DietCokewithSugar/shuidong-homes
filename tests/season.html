@@ -1,0 +1,91 @@
+<!doctype html><html lang=zh><meta charset=utf-8><title>收租街 · 中介与旺季验收</title>
+<style>body{font:14px sans-serif;margin:0;background:#dfead8;color:#154637}header{display:flex;align-items:center;gap:14px;padding:5px}button{padding:6px}main{display:flex;align-items:start;gap:8px}iframe{border:0;flex:none}pre{white-space:pre-wrap;max-width:540px}</style>
+<header><button id="vertical">竖屏</button><button id="wide">横屏</button><button id="run">逐项验收</button><button id="live">开启庆典</button><a href="qa.html">常规竖屏</a><a href="qa.html?wide">常规横屏</a><span id="status">准备中</span></header>
+<main></main><script>
+const $=q=>document.querySelector(q),out=$('#status'),screenBox=$('main'),frames=()=>[...document.querySelectorAll('iframe')];
+const paint=()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+const errors=[];
+function create(x,y){
+ const f=document.createElement('iframe');f.width=x;f.height=y;
+ screenBox.append(f);f.src='season-test.html?'+x;
+ return new Promise(resolve=>{f.onload=async()=>{
+  const d=f.contentDocument,w=f.contentWindow;
+  w.addEventListener('error',e=>errors.push(e.message));
+  await d.fonts.ready;
+  for(let i=0;i<120&&!d.querySelector('#goalTitle').textContent;i++)await paint();
+  resolve(f)
+ }})
+}
+async function preview(wide=false){
+ out.textContent='准备中';screenBox.replaceChildren();
+ const dims=wide?[[568,320],[844,390]]:[[390,844],[360,640],[320,568]];
+ await Promise.all(dims.map(async([x,y],i)=>{
+  const f=await create(x,y);f.contentWindow.prepareSeason(i===1?3:0,4,5,i===1?32:0,true)
+ }));out.textContent='准备好'
+}
+$('#vertical').onclick=()=>preview();$('#wide').onclick=()=>preview(true);
+$('#live').onclick=async()=>{for(const f of frames()){
+ const d=f.contentDocument;d.querySelector('#season').click();d.querySelector('[data-act=startSeason]')?.click()
+}};
+$('#run').onclick=async()=>{
+ screenBox.replaceChildren();out.textContent='检查中';errors.length=0;
+ const f=await create(390,844),w=f.contentWindow,d=f.contentDocument;
+ const log=document.createElement('pre');screenBox.append(log);
+ const one=q=>d.querySelector(q),all=q=>[...d.querySelectorAll(q)],rect=q=>one(q).getBoundingClientRect();
+ let count=0,label;
+ const check=(v,msg)=>{count++;if(!v)errors.push(label+' '+msg)};
+ const click=k=>{const b=one('[data-act="'+k+'"]');if(!b||b.disabled)throw Error(label+' '+k);b.click()};
+ function geometry(){
+  const targets=all('#playerBar,#corner button,#mapTools button,#lens,#walkIn,#goals').filter(b=>b.offsetWidth);
+  const name=b=>b.id||b.dataset.act;
+  for(const [i,b] of targets.entries()){
+   const r=b.getBoundingClientRect();
+   check(r.left>=0&&r.top>=0&&r.right<=+f.width+1&&r.bottom<=+f.height+1,name(b)+' bounds');
+   for(const c of targets.slice(i+1)){
+    const p=c.getBoundingClientRect();
+    check(r.right<=p.left+.1||p.right<=r.left+.1||r.top>=p.bottom-.1||r.bottom<=p.top+.1,name(b)+' overlaps '+name(c))
+   }
+  }
+  for(const b of all('#corner button,#wallet strong,#head,#head button,#list button,.seatOffer,.allocation,.row .grow,.seatOffer small')){
+   if(!b.offsetWidth)continue;
+   check(b.scrollWidth<=b.clientWidth+2&&b.scrollHeight<=b.clientHeight+2,(name(b)||b.className)+' clipped '+[b.clientWidth,b.scrollWidth,b.clientHeight,b.scrollHeight]);
+   if(b.matches('button'))check(b.offsetWidth>=44&&b.offsetHeight>=44,name(b)+' hit size')
+  }
+ }
+ try{
+  for(const c of [0,5])for(const [x,y,top] of [[320,568,0],[360,640,32],[390,844,44],[568,320,0],[640,360,32],[844,390,44],[510,320,0],[412,915,30],[1280,760,0]]){
+   f.width=x;f.height=y;await paint();
+   {
+    label=x+'×'+y+' c'+c;
+    let s=w.prepareSeason(c,4,4,top);await paint();
+    check(one('#season').hidden,'too early');
+    s=w.prepareSeason(c,4,5,top);await paint();
+    check(!one('#season').hidden,'not offered');geometry();
+    check(rect('.allocation').bottom<=rect('.seatOffer').top&&rect('.seatOffer').bottom<=rect('.row').top,'order');
+    check(rect('[data-act=seat]').bottom<=rect('#list').bottom+1,'seat below fold');
+    click('share:90');check(s.offices[c].budget===90,'budget');
+    const views=w.adCount();
+    w.videoResult('skip');click('seat');await paint();check(s.adViews===4,'seat skip');
+    w.videoResult('error');click('seat');await paint();check(s.adViews===4,'seat error');
+    w.videoResult('ok');click('seat');await paint();check(s.adViews===5&&w.adCount()===views+2,'seat completion');
+    click('season');await paint();
+    check(rect('.runSeason').bottom<=y&&one('.runSeason').offsetHeight>=44,'offer');
+    w.videoResult('skip');click('startSeason');await paint();check(!s.season&&s.adViews===5,'skipped season');
+    w.videoResult('ok');const initial=w.seasonRate();click('startSeason');await paint();
+    check(s.adViews===6&&s.season?.left===300&&w.seasonRate()===2*initial,'double and 6th');
+    check(!!one('.seatDone')&&!one('[data-act=seat]')&&!!one('[data-act=hire]'),'seat unlocked');
+    check(one('#season').textContent.includes('05:00')&&d.body.classList.contains('highSeason'),'timer');geometry();
+    w.hideNative();s.stamp-=12000;w.showNative();
+    check(s.season.left===300&&s.season.wait[c]===1800,'paused in background');
+    w.seasonPass(300);check(one('#season').hidden&&!d.body.classList.contains('highSeason'),'expires');
+    w.seasonPass(1500);check(!one('#season').hidden&&!one('#season').disabled,'ready');
+    s.gift={amount:20,gross:20,away:70,seconds:70,cost:0,orders:0};w.seasonPass(.1);await paint();geometry()
+   }
+   log.textContent=x+'×'+y+' · '+count+' checks\n'+[...new Set(errors)].slice(0,20).join('\n')
+  }
+ }catch(e){errors.push(String(e))}
+ out.textContent=(errors.length?'失败 '+errors.length:'通过')+' · '+count;
+ log.textContent=[...new Set(errors)].slice(0,40).join('\n')||'全部通过'
+};
+preview()
+</script></html>

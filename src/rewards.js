@@ -176,6 +176,13 @@ const Rewards=(()=>{
  function play(kind,source,q=0,count=1,delay=0,target=null){
   if(!enabled()||!source)return;
   if(kind==='rent'){coin(source);return}
+  if(kind==='fountain'){
+   if(events.length||source[1]<92)return;
+   const [tx,ty]=center($('cashIcon'));
+   events.push({x:source[0],y:source[1],tx,ty,amount:7,target:$('cash'),color:'#ffca43',
+    r:42,local:true,at:performance.now(),life:1.08});
+   start();if(!frame)frame=requestAnimationFrame(draw);return
+  }
   const local=kind==='press'||kind==='node'||kind==='trait';
   const big=kind==='win'||kind==='rebirth'||kind==='open'||kind==='take';
   const mint=['build','renovate','open'].includes(kind);

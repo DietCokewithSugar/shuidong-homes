@@ -14,7 +14,7 @@ test('第六次视频结算经真实本机写锁保存，重开只记一次，�
  a.ok(E.valid(s)&&Tap.eligible(s));a.equal(E.capacity(s),0);
  let closeVideo,mode='skip';
  const ad=Tap.connect({createRewardedVideoAd(){return {onError(){},onClose(f){closeVideo=f},load(){return Promise.resolve()},show(){closeVideo({isEnded:mode==='complete'});closeVideo({isEnded:true});return Promise.resolve()}}}});
- const dummy=()=>{},ctx={s,E,rights:{agreed:true},bridge:ad,RentTap:Tap,adClaim:null,page:'away',document:{hidden:false},current:tab.v.owns,score:dummy,save:()=>tab.v.write(s),toast:dummy,away:dummy,close:dummy,tone:dummy,redraw:dummy,money:String,receiptLabel:String,bonusSeat:dummy};
+ const dummy=()=>{},ctx={s,E,rights:{agreed:true},bridge:ad,RentTap:Tap,adClaim:null,hostHidden:false,page:'away',document:{hidden:false},current:tab.v.owns,score:dummy,save:()=>tab.v.write(s),toast:dummy,away:dummy,close:dummy,tone:dummy,redraw:dummy,money:String,receiptLabel:String,bonusSeat:dummy};
  vm.runInNewContext(js.slice(js.indexOf('function finishAd()'),js.indexOf('function action(cmd')),ctx);
  await ctx.doubleRent();a.equal(s.money,before);a.equal(s.adViews,5);
  mode='complete';await ctx.doubleRent();await ctx.doubleRent();tab.close();

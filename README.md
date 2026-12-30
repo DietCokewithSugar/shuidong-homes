@@ -2,11 +2,15 @@
 
 <a href="art/shouzujie-logo.png"><img src="art/shouzujie-logo.webp" alt="收租街" width="280"></a>
 
-[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.36.6
+[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.36.7
+
+中介页顶部可选买房预算。TapTap 版在预算下方显示「看广告」和累计进度。看完 6 次可永久增加 1 个全公司席位。开启旺季和领取离线双倍的有效观看也算在内。
+
+每座城市买下 5 种房型后，点顶部「旺季 ×2」并看完广告，全部在线租金翻倍 5 分钟，新购房也有效。每城从开启时起独立计时，满 30 分钟可再次开启。切后台暂停两项计时。普通网页可查看规则，实际广告需在 TapTap 内播放。
 
 新手首次解锁功能时，街景上会出现简短提示。点「设置 → 房东小贴士」可随时查看全部 15 条说明。重生保留已读记录。买齐房型后若有未领取的离线租金，按目标条提示领取，再到天赋页重生。
 
-本次修正了拍照与缩放按钮重叠、待领账单挡住重生入口、自动精装后房产状态未刷新，以及离线租金与称号加成的显示精度。
+v0.36.6 修正了拍照与缩放按钮重叠、待领账单挡住重生入口、自动精装后房产状态未刷新，以及离线租金与称号加成的显示精度。
 
 首次启动可阅读用户协议与隐私政策，选择仅在本机玩，或在 TapTap 版分别开启自动云备份、全服排行、成就同步与平台头像。选择保存在当前设备，之后可在「设置 → 隐私与授权」修改。升级旧档也会先询问，不改变原经营进度。
 
