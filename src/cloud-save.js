@@ -11,7 +11,10 @@ const RentCloud=(()=>{
    check(!['__proto__','prototype','constructor'].includes(key));
    return value
   })}catch{throw error('invalid')}
-  const state=doc?.state,book=doc?.book;
+  let state=doc?.state;const book=doc?.book;
+  if(doc?.format===name&&state&&state.curve!==39){
+   try{state=(typeof Empire!=='undefined'?Empire:require('./empire.js')).restore(state)}catch{throw error('invalid')}
+  }
   check(doc?.format===name&&state?.version===17&&valid(state)&&Number.isSafeInteger(state.stamp)&&state.stamp>0);
   check(Array.isArray(book?.marks)&&book.marks.length===12&&book.marks.every(n=>[0,1,2].includes(n)));
   return {state,book}

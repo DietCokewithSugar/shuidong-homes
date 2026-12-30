@@ -1,17 +1,14 @@
 {
   "name": "rental-atlas-h5",
-  "version": "0.37.1",
+  "version": "0.39.1",
   "private": true,
   "scripts": {
     "build": "python3 build.py",
     "build:tap": "python3 build.py --taptap",
     "build:tap:street": "python3 build.py --taptap --boards l6kfheqdqtbxmedx3f hhgd216wisg66k2ktf ww3xrlp9oznj5cudss",
-    "test": "node --test tests/*.test.cjs",
-    "pace:curve": "node tests/journeys37.cjs normal,smart,explore,stack,idle,single,rebirth 12 work/curve",
-    "pace": "node tests/journeys37.cjs normal,smart,explore,stack,idle,single,rebirth 1 work/quick",
-    "pace:terrace": "node tests/terrace-runs.cjs 1000",
-    "check": "npm test && npm run pace && npm run pace:terrace && npm run build",
-    "pace:paired": "node tests/paired37.cjs work/curve 12",
-    "pace:extra": "node tests/extra37.cjs work/curve 3"
+    "test": "bash tests/verify39.sh",
+    "pace": "bash tests/runs39.sh work/curve 8",
+    "check": "npm test && npm run pace && npm run build && npm run build:tap:street",
+    "test:ui": "node tools/touch39.cjs dist/index.html 11"
   }
 }

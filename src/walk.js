@@ -43,7 +43,7 @@ function makeWalk({root,s,E,canWrite,sync,save,quiet,tone,toast,money,storeKey,c
  function refresh(){
   if(!active)return;
   $('.snapDock small').textContent=book.marks[subject]===2?'已获金印 · 更新照片':
-   '金印 +'+money(E.sealQuote(s(),subject))+' · 惠州租金 +1%'
+   '金印 +'+money(E.sealQuote(s(),subject))+' · 全城租金 +1%'
  }
  function open(){
   if(active||!canWrite()||sync())return;
@@ -73,7 +73,7 @@ function makeWalk({root,s,E,canWrite,sync,save,quiet,tone,toast,money,storeKey,c
   save();write();
   try{saveFrame(subject,V.photo())}catch{toast('相片未能保存')}
   next++;leave();tone(1);
-  toast(gift?'金印 +'+money(gift.amount)+' · 惠州房租永久 +1%':'照片已更新',2600)
+  toast(gift?'金印 +'+money(gift.amount)+' · 全城房租永久 +1%':'照片已更新',2600)
  }
  $('[data-w="leave"]').onclick=leave;
  $('[data-w="shoot"]').onclick=snap;

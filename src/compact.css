@@ -517,3 +517,19 @@
 #dialog .bulkLine{font-size:14px;color:#97501a;text-align:center;margin:6px 0;font-weight:700}
 #list .homeRow .pay :is(b,small){overflow-wrap:normal}
 #list .homeRow .pay.long b{font-size:13px}
+#head:has(.segments) h2{font-size:15px;white-space:nowrap;gap:3px}
+#head:has(.segments) h2 svg{display:none}
+#head:has(.segments) h2 small{font-size:11px;margin:0}
+#head .segments{flex:none}
+#head .segments button{padding:0 3px;min-width:clamp(32px,9.3vw,48px);height:42px;font-size:12px}
+#head .segments button:nth-child(4){min-width:39px}
+#head .segments button:last-child{min-width:36px}
+@media(max-width:359px){#head:has(.segments) h2{font-size:14px}#head:has(.segments) h2 small{display:none}}
+.cityYield{display:inline-block;margin-left:6px;font-size:11px;padding:3px 6px;border-radius:8px;background:#d8e9db;color:#145f45;font-style:normal;white-space:nowrap}
+.returnInfo,.agentPlan{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;margin:5px 0;border-radius:12px;background:#eaf1e3;color:#185840}
+.returnInfo small,.returnInfo b{display:block}
+.returnInfo div:last-child{text-align:right}
+.returnInfo b{font-size:15px}.returnInfo small{font-size:12px}
+.agentPlan{font-size:14px}.agentPlan select{font:inherit;color:inherit;border:1px solid #9ba794;background:#fffdf1;border-radius:9px;padding:8px}
+.exactLedger{padding:10px 8px;font-weight:600;line-height:1.5;color:var(--pine);font-size:13px}.exactLedger small{display:block;margin-top:8px}.exactLedger div{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.titleClaim{width:100%;margin:8px 0}

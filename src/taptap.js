@@ -4,6 +4,15 @@ const RentTap=(()=>{
  // and compress only late-game amounts, preserving 13 significant digits.
  const base=1e13,block=9e12;
  function encode(i,n){
+  if(typeof n==='string'&&i!==2){
+   if(!/^\d{1,300}(?:\.\d+)?$/.test(n))return null;
+   const [whole,part='']=n.split('.');
+   let v=BigInt(whole);
+   if(i===1)v=v*100n+BigInt((part+'000').slice(0,2))+BigInt((part[2]||'0')>='5');
+   const digits=String(v);
+   if(digits.length<=13)return Number(v);
+   return base+(digits.length-14)*block+Number(digits.slice(0,13))-1e12
+  }
   if(!Number.isFinite(n)||n<0)return null;
   if(i===2)return Number.isSafeInteger(n)?n:null;
   if(i===1)n=Math.round(n*100);

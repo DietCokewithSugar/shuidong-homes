@@ -56,7 +56,7 @@ function makeProfile({E,get,host,panel,act,art,models,money,tick,fmt,save,toast,
    const item=showing,kind=item.kind==='hidden'?'隐藏成就解锁':item.kind==='city'?'城市成就解锁':'成就解锁';
    news.innerHTML='<div class="honorPrize"><i class="prizePin">'+honorPin(item,70)+'</i>'+
     '<div class="prizeName"><small>'+kind+'</small><b>'+item.title+'</b></div>'+
-    '<div class="prizeBonus"><small>'+H.effects[item.effect]+'</small><b>+'+item.points/10+'%</b></div></div>';
+    '<div class="prizeBonus"><small>'+(item.effect?H.effects[item.effect]:'房租待领')+'</small><b>+'+item.points/10+'%</b></div></div>';
    if(!get().quiet)tone(3)
   }
   lastTick=now;news.hidden=false
@@ -99,7 +99,8 @@ function makeProfile({E,get,host,panel,act,art,models,money,tick,fmt,save,toast,
    action('all',t?honorPin(t,26)+t.title:'选择称号','wornTitle')+
    '<small>'+at+' · 第 '+(s.runs+1)+' 轮</small></div>'+
    '<div class="passRoof">'+art(roof,s.city)+'</div></div>'+
-   '<div class="powerRow">'+['全城房租','离线奖励','中介提速'].map((x,i)=>'<div><b>+'+b[i]/10+'%</b><small>'+x+'</small></div>').join('')+'</div>'+
+   '<div class="powerRow">'+['全城房租','离线奖励','中介提速'].map((x,i)=>'<div><b>+'+(i?b[i]:s.book.honor)/10+'%</b><small>'+x+'</small></div>').join('')+'</div>'+
+   (b[0]>s.book.honor?act('rentTitle','领取全城租金 +'+((b[0]-s.book.honor)/10)+'% · 重生自动领','gold titleClaim'):'')+
    '<div class="bioGrid">'+stats.map(([name,v])=>'<div><small>'+name+'</small><strong>'+v+'</strong></div>').join('')+'</div>'+
    '<div class="pinLabel">最近解锁 <small>图鉴 '+s.album.filter(Boolean).length+' / 60　金印 '+E.sealCount(s)+' / 12</small></div>'+
    (recent?'<div class="souvenirs">'+recent+'</div>':action('item:'+first.id,honorPin(first,42)+'买下第一套房，解锁「初来乍到」','pinTeaser')),
@@ -125,7 +126,7 @@ function makeProfile({E,get,host,panel,act,art,models,money,tick,fmt,save,toast,
   };
   const buttons=Object.entries(tabs).map(([k,label])=>action('tab:'+k,label,k===tab?'green':'plain','aria-pressed="'+(k===tab)+'"')).join('');
   show('称号册 · '+all.size+' / '+H.list.length,
-   '<div class="pinHead"><div class="pinTabs">'+buttons+'</div><small>解锁就加成，重生后保留。佩戴只换外观。</small></div>'+
+   '<div class="pinHead"><div class="pinTabs">'+buttons+'</div><small>房租加成在头像页领取，重生自动领取。</small></div>'+
    (entries.length?'<div class="pinGrid">'+entries.map(card).join('')+'</div>':'<div class="noPin">'+token('key',58)+'买下第一套房，拿到第一个称号。</div>'),back());
   $('dialog').querySelector('.content').scrollTop=scroll
  }
@@ -142,7 +143,7 @@ function makeProfile({E,get,host,panel,act,art,models,money,tick,fmt,save,toast,
     '<span>'+H.grades[t.rank]+(host&&H.tap.includes(t)?' · TapTap 成就':'')+'</span>'+
     '<h2>'+(secret?'神秘房东':t.title)+'</h2><b>'+t.reward+'</b>'+
     '<div>'+(secret?'线索 · '+t.hint:t.desc)+'</div>'+
-    (has?'<small>加成已生效，重生后保留</small>':secret?'':'<i class="pinMeter"><i style="width:'+Math.min(100,100*n/t.goal)+'%"></i></i><small>'+fmt(Math.floor(n))+' / '+fmt(t.goal)+'</small>')+'</div>',
+    (has?'<small>'+(t.effect===0?'到房东主页领取，重生自动领取':'加成已生效，重生后保留')+'</small>':secret?'':'<i class="pinMeter"><i style="width:'+Math.min(100,100*n/t.goal)+'%"></i></i><small>'+fmt(Math.floor(n))+' / '+fmt(t.goal)+'</small>')+'</div>',
     action('back','返回')+(has?action('wear',w?'取消佩戴':'佩戴称号','gold'):''))
  }
  function faces(){
