@@ -732,7 +732,7 @@ function settings(){
   act('privacy',ico('lock',25)+'<span>隐私与授权<small>查看协议和管理选择</small></span>'+ico('next',18),'tapRank')+
   (bridge.world?rankButton():'')+
   (cloud?act('cloud:refresh',ico('home',25)+'<span>云存档<small id="syncStatus">'+statusText()+'</small></span>'+ico('next',18),'tapRank'):'')+
-  '<div class="studioCredit"><div><b>小猴爱玩工作室</b><small>收租街 · v0.36.0 · '+(saveOK?'本机自动存档':'存档不可用')+'</small></div></div>',
+  '<div class="studioCredit"><div><b>小猴爱玩工作室</b><small>收租街 · v__STREET_VERSION__ · '+(saveOK?'本机自动存档':'存档不可用')+'</small></div></div>',
   act('close','继续经营','green'));
  $('dialog').querySelector('.studioCredit').prepend($('studioMark').content.cloneNode(true))
 }

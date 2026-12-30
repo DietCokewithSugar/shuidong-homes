@@ -92,6 +92,7 @@ assert ('rent_street_live_30' in web and 'rent_tap_h5_v1' not in web)
 assert ('rent_street_live_30' not in tap and 'rent_tap_h5_v1' in tap)
 for html in (tap,web):
     assert '<title>收租街</title>' in html
+    assert '收租街 · v' + json.loads((build.ROOT / 'package.json').read_text('utf8'))['version'] + ' · ' in html
     assert '"board": ""' in html and 'qa_street_' not in html and 'window.scenario' not in html
 try: build.pages(True, 'x<script>')
 except ValueError: pass
