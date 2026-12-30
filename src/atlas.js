@@ -226,10 +226,10 @@ const Atlas=(()=>{
    if(!lod)m.f('bf6f29',.91,a,b,[b[0],end-.09,b[2]],[a[0],end-.09,a[2]])
   }
  }
- function build(m,t,city=0,lod=false,level=0){
+ function build(m,t,city=0,lod=false,level=0,street=false){
   level=stage(level);
   if(city>=4)return Resorts.build(m,t,city,lod,level);
-  if(city>=1)return Venues.build(m,t,city,lod,level);
+  if(city>=1)return Venues.build(m,t,city,lod,level,street);
   const h=structure(m,t,city,lod,level);
   if(level)improve(m,t,lod,level);
   return h

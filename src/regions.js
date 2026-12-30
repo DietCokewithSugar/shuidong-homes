@@ -2,6 +2,7 @@
 // Roads, water and traffic share their centre lines. No simulation RNG here.
 const Regions=(()=>{
  const {sin,cos,min,max,floor,PI,abs}=Math;
+ const maps=[Dongjiang,Jinli,Imperial];
  const profiles=[
   {climate:'亚热带',terrain:'江湾丘陵',weather:'暖晴'},
   {climate:'湿润',terrain:'山麓水圳',weather:'细雨'},
@@ -96,7 +97,7 @@ const Regions=(()=>{
  // transverse avenues. Road crossings are bridges. Building footprints
  // are rejected near a bank, a crossing or a neighbouring arterial.
  function districts(c,cx,cy,reach){
-  if(c<2)return (c?Jinli:Dongjiang).district(seed,cx,cy,reach)
+  if(c<maps.length)return maps[c].district(seed,cx,cy,reach)
   const m=new District(c),[grass,road,water,dark,light,accent,roof]=palettes[c];
   const sea=c===5,ny=c===4,ice=c===2;
   const {river,radius}=plans[c];
@@ -227,7 +228,7 @@ const Regions=(()=>{
   }
  }
  const makeLayouts=()=>plans.map(({rows},city)=>{
-  if(city<2)return (city?Jinli:Dongjiang).sites();
+  if(city<maps.length)return maps[city].sites();
   const lots=[];
   function push(u,v,a){
    let [x,y]=bend(city,u,v);
@@ -1136,7 +1137,7 @@ const Regions=(()=>{
   }
  }
  function ground(city,ring,far=false){
-  if(city<2)return new Float32Array(0);
+  if(city<maps.length)return new Float32Array(0);
   const m=new District(city),ext=far?650:ring?126:64;
   if(city===5){lagoon(m,ring);village(m,city);return m.seal()}
   if(plans[city].river)waterway(m,city,ext);
@@ -1170,7 +1171,7 @@ const Regions=(()=>{
   return m.seal()
  }
  function meadow(m,city,x,y,i){
-  if(city<2)return (city?Jinli:Dongjiang).plot(m,i);
+  if(city<maps.length)return maps[city].plot(m,i);
   const isle=city===5;
   if(isle){
    // Empty plots are little natural cays until the first hotel is built.
@@ -1288,7 +1289,7 @@ const Regions=(()=>{
   if(c===4)b(0,0,1.15,.37,.656,.22,'fff6b8');
  }
  function traffic(city,wide,t,homes=0,rain=false,cars,box,high=false){
-  if(city<2)return (city?Jinli:Dongjiang).traffic(t,box,vehicle,cars,high);
+  if(city<maps.length)return maps[city].traffic(t,box,vehicle,cars,high);
   const m=new District(city),b=m.box.bind(m);
   const colors=['f9be33','dd5539','fffaec','4a99a1','f99359'];
   const reach=wide?84:47;
@@ -1383,11 +1384,11 @@ const Regions=(()=>{
   // Coordinates correspond to the modelled lantern cables, hutong gate,
   // river rail, park globes and channel markers. Deform with the street.
   return [lamps,Jinli.lights,
-   [-3,-1,1,3].map(i=>[-12+i*1.42,4.73,2.76+.041*i*i,2.2]),
+   Imperial.lights,
    [0,2,4,6,8].map(i=>[-6+i*1.29,-6.65,1.21,1.85]),
    [[-4.6,-7.64,3.42,2.45],[3.1,-7.64,3.42,2.45],[-7.43,3.37,2.15,2],[-7.43,5.89,2.15,2]],
    [[-6.3,-9.41,.32,1.85],[6.3,-9.41,.32,1.85]]
-  ].map((row,c)=>c>1?row.map(([x,y,z,r])=>[...bend(c,x,y),z,r]):row);
+  ].map((row,c)=>c>=maps.length?row.map(([x,y,z,r])=>[...bend(c,x,y),z,r]):row);
  }
  let nightLights=lampLocations();
  function skyAt(c,clock){
@@ -1398,6 +1399,6 @@ const Regions=(()=>{
    leaf:c===4&&phase!==3,lagoon:c===5,
    rain:c===0?current.rain:c===1&&current.phase!==2&&current.slot!==5}
  }
- function scenery(city,box){return Dongjiang.join(Object.values((city?Jinli:Dongjiang).layers(seed,box)))}
+ function scenery(city,box){return Dongjiang.join(Object.values(maps[city].layers(seed,box)))}
  return {scenery,configure,span,districts,profiles,ground,meadow,traffic,sites,get nightLights(){return nightLights},skyAt}
 })();

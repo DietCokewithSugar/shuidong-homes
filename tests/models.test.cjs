@@ -22,7 +22,7 @@ function kit(){
  const doc={createElement:element,addEventListener(){},hidden:false};
  const win={devicePixelRatio:1,addEventListener(){}};
  return Function('document','window','token','cancelAnimationFrame',
-  ['model','venues','resorts','atlas','frontage','dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','jinli-panda','jinli-creek','jinli-street','jinli','regions','site-work','walk-clock','quay','sunlight', 'avenue'].map(source).join('\n')+'\nreturn {Mini,Atlas,Avenue,Frontage,Regions,Quay,WalkClock}'
+  ['model','venues','resorts','atlas','frontage','dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','jinli-panda','jinli-creek','jinli-street','street-plan','jinli','axis-palace','axis-gates','axis-hutong','axis','regions','site-work','walk-clock','quay','sunlight', 'avenue'].map(source).join('\n')+'\nreturn {Mini,Atlas,Avenue,Frontage,Regions,Quay,WalkClock}'
  )(doc,win,()=>'',()=>{})
 }
 
@@ -154,7 +154,7 @@ test('首套真实施工、面板暂停、原地翻新、关闭特效终态与�
  let frame=null,time=0;
  const queue=cb=>{frame=cb;return 1},cancel=()=>frame=null;
  const {Mini,Avenue,SiteWork}=Function('document','window','token','cancelAnimationFrame','requestAnimationFrame','setTimeout','clearTimeout',
-  ['model','venues','resorts','atlas','frontage','dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','jinli-panda','jinli-creek','jinli-street','jinli','regions','site-work','walk-clock','quay','sunlight', 'avenue'].map(source).join('\n')+'\nreturn {Mini,Avenue,SiteWork}'
+  ['model','venues','resorts','atlas','frontage','dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','jinli-panda','jinli-creek','jinli-street','street-plan','jinli','axis-palace','axis-gates','axis-hutong','axis','regions','site-work','walk-clock','quay','sunlight', 'avenue'].map(source).join('\n')+'\nreturn {Mini,Avenue,SiteWork}'
  )(doc,win,()=>'',cancel,queue,queue,cancel);
  const root=Object.assign(element(),{clientWidth:320,clientHeight:320});
  const draws=[],jobs=[],paint=Mini.paint,work=SiteWork.mesh;
@@ -407,6 +407,15 @@ test('惠州全城地标同屏，点体育场拉近，返回与切城不会误�
  const [cx,cy]=screen(hill);
  assert.ok(Math.abs(cx-195)<1&&Math.abs(cy-267.5)<1);
  show(2,1);
+ Avenue.adjust('city');assert.equal(reports.at(-1),0);
+ for(const pt of [[39,-88],[125,34],[39,103],[-80,-82],[39,-166]]){
+  const [x,y]=screen(pt);assert.ok(x>5&&x<385&&y>80&&y<477)
+ }
+ const [gx,gy]=screen([39,-88]);events.click({clientX:gx,clientY:gy});
+ const [u,v]=screen([39,-88]);
+ assert.ok(Math.abs(u-195)<1&&Math.abs(v-267.5)<1);
+ assert.equal(reports.at(-1),100);
+ show(3,1);
  const last=views.at(-1);Avenue.adjust('city');assert.equal(views.at(-1),last)
 });
 
@@ -420,4 +429,23 @@ test('成都近景的熊猫与茶田叠瀑随时间运动，重复取同一帧�
   assert.equal(fingerprint(a),fingerprint(frame(0)));
   assert.notEqual(fingerprint(a),fingerprint(b));
  }
+});
+
+test('北京前门铛铛车沿轨道向前，与经营时间和静态几何分离',()=>{
+ const {Regions:R}=kit();
+ R.configure(271828);
+ const box={u:39,v:129.68,w:4,h:.3,k:11};
+ const x=t=>R.traffic(2,true,t,0,false,[],box);
+ const f=x(22);
+ assert.ok(f.length>0&&f.every(Number.isFinite));
+ assert.equal(fingerprint(x(22)),fingerprint(f));
+ assert.notEqual(fingerprint(x(22.45)),fingerprint(f));
+ const [a,b]=[Math.cos(.68),Math.sin(.68)];
+ let hits=0;
+ for(let i=0;i<f.length;i+=6){
+  const u=f[i]*a-f[i+1]*b,v=f[i]*b+f[i+1]*a;
+  if(v>128&&f[i+2]>3.6){assert.ok(Math.abs(v-129.68)<1.34&&Math.abs(u-39)<5.1);hits++}
+ }
+ assert.ok(hits>=6);
+ assert.deepEqual(R.sites(2).map(s=>[s.u,s.v]).slice(0,1),[[0,0]])
 });

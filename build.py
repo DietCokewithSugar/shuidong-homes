@@ -30,7 +30,7 @@ def pages(h5=False, board='', boards=None):
     arrival = source('welcome.css').replace('<!--TOWN-->', webp('welcome-huizhou.webp'))
     style = '\n'.join((font, source('numbers.css'), source('studio.css'), source('walk.css'), source('interiors.css'), source('terrace.css'), source('compact.css'), source('taptap.css'), source('profile.css'), arrival))
     art = '\n;'.join((source('model.js'), source('venues.js'), source('resorts.js'), source('atlas.js'), source('frontage.js')))
-    scripts = ('tokens', 'dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','jinli-panda','jinli-creek','jinli-street','jinli','regions', 'site-work', 'sunlight', 'avenue', 'numbers', 'lodging', 'tenancies', 'exchange', 'tower', 'business', 'honors', 'empire', 'rewards', 'rental-goals', 'walk-clock', 'quay', 'walk-view', 'walk', 'vault', 'interiors', 'taptap', 'cloud-save', 'medals', 'honor-tap', 'profile', 'consent', 'welcome', 'studio')
+    scripts = ('tokens', 'dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','jinli-panda','jinli-creek','jinli-street','street-plan','jinli','axis-palace','axis-gates','axis-hutong','axis','regions', 'site-work', 'sunlight', 'avenue', 'numbers', 'lodging', 'tenancies', 'exchange', 'tower', 'business', 'honors', 'empire', 'rewards', 'rental-goals', 'walk-clock', 'quay', 'walk-view', 'walk', 'vault', 'interiors', 'taptap', 'cloud-save', 'medals', 'honor-tap', 'profile', 'consent', 'welcome', 'studio')
     logic = '\n;'.join([channel, art] + [source(name + '.js') for name in scripts])
     if h5:
         save_key = "const key='rent_street_live_30';"

@@ -2,7 +2,7 @@
 
 <a href="art/shouzujie-logo.png"><img src="art/shouzujie-logo.webp" alt="收租街" width="280"></a>
 
-[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.36.0
+[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.36.1
 
 首次启动可阅读用户协议与隐私政策，选择仅在本机玩，或在 TapTap 版分别开启自动云备份、全服排行、成就同步与平台头像。选择保存在当前设备，之后可在「设置 → 隐私与授权」修改。升级旧档也会先询问，不改变原经营进度。
 
@@ -29,6 +29,12 @@ v0.30.1 沿用原存档。主地图按日照方向投影，车灯、窗光、雨
 玉林路向西通往茶田叠瀑，向北到熊猫馆与栈道，向南到熊猫花园。运行 `python3 tools/chengdu.py` 可在 work 目录生成独立的成都试玩 HTML，使用单独的存档键。首次进入时从成都全景、2640 元、零房产开始。点熊猫馆、茶田或戏院进入近景，点缩放条的地图图标再看全城。普通构建仍从惠州开始。
 
 运行 `node tools/city-model.cjs chengdu` 导出包含十种房型的静态 GLB 模型。熊猫吃竹、溪水和车流动画由游戏驱动，需在试玩页面查看。
+
+## 北京 · 中轴皇城
+
+金秋银杏中轴北接宫城，南到正阳门与铛铛车，东西两侧布置天坛、五道营、北海和四合院。下雪时按表面坡度计算积雪。点缩放条上的地图图标进入全景，点选地标拉近，点百分比回到经营街区。
+
+从根目录执行 `python3 tools/beijing.py` 生成北京独立试玩版，专用存档首次从北京、42,240 元、零房产开局。普通构建仍从惠州开始。使用 `node tools/city-model.cjs beijing` 导出展示全部十种房型的静态 GLB，再运行 `node tools/export.cjs work/北京_中轴皇城.glb` 核验。车流和光影动画由游戏驱动。
 
 ## 慢慢经营
 

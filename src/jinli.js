@@ -1,8 +1,8 @@
 // Chengdu · Panda Valley. Plan axes are screen-right and downstream.
 // Landmarks and the 36 playable plots keep their addresses between runs.
 const Jinli=(()=>{
- const {sin,cos,atan2,hypot,PI,abs,max,min,round,floor}=Math;
- const {world,place,join,curve,path,strip,move,closest,hill}=Dongjiang;
+ const {sin,cos,hypot,PI,abs,max,min,floor}=Math;
+ const {world,place,join,move,hill}=Dongjiang;
  const yaw=.68,ang=-.48,block=(x,y)=>move(0,0,ang,x,y);
  const districtA=[-80,-94,.08,1.2],districtB=[-132,22,.17,1.04];
  const theatre=[...block(30,-23.7),ang,1.06];
@@ -14,12 +14,7 @@ const Jinli=(()=>{
   old(-24,0),old(-24,-18),old(24,0),old(36,0),old(-36,0),
   old(-36,-18),old(-48,0),old(-48,-18),old(48,0),old(60,0),
   old(-22,19),old(-10,19),old(2,19),old(14,19),old(26,19)];
- const roads=[];
- function road(ps,w=5,bend=4){
-  const shape=path(bend?curve(ps,bend):ps);
-  const us=shape.ps.map(p=>p[0]),vs=shape.ps.map(p=>p[1]);
-  roads.push({...shape,w,L:min(...us)-w/2,R:max(...us)+w/2,T:min(...vs)-w/2,B:max(...vs)+w/2})
- }
+ const {road,roads,dist,pave,carsOnRoads}=StreetPlan();
  // Loop round Yulin. The walks in the old quarter follow the same bearings as the arcades.
  const west=block(-62,10),east=block(74,10),upper=block(73,-40);
  const lane=block(74,32),lowerLeft=block(-53,32);
@@ -49,14 +44,6 @@ const Jinli=(()=>{
  road([[-100,129],[-86,115],[-78,94]],3.5);
  road([[-170,-35],[-179,-72],[-166,-122],[-122,-147],[-75,-159],[-18,-148]],4.61);
  road([[28,54],[45,34],[61,37],[93,40],[120,40]],3.8);
- function dist(x,y){
-  let d=Infinity;
-  for(let p of roads){
-   if(x<p.L-d||x>p.R+d||y<p.T-d||y>p.B+d)continue;
-   d=min(d,closest(x,y,p.ps)-p.w*.5)
-  }
-  return d
- }
  const footprints=[];
  function reserve(x,y,a,w,d){footprints.push([x,y,cos(a),sin(a),w,d])}
  function free(x,y,r){
@@ -195,25 +182,10 @@ const Jinli=(()=>{
    place(m,x,y,.085,.98,a);JinliHomes.court(m,i,false)
   }
  }
- // Solve crossings once. Cars use the same splines as the kerbs and centre lines.
- const junctions=[];
- for(let [i,p] of roads.entries())for(let j=1;j<p.ps.length;j++){
-  let [ax,ay]=p.ps[j-1],[bx,by]=p.ps[j],A=bx-ax,B=by-ay;
-  for(let q of roads.slice(0,i))for(let n=1;n<q.ps.length;n++){
-   let [cx,cy]=q.ps[n-1],[dx,dy]=q.ps[n],U=dx-cx,V=dy-cy,D=A*V-B*U;
-   if(abs(D)<.0001)continue;
-   const t=((cx-ax)*V-(cy-ay)*U)/D,f=((cx-ax)*B-(cy-ay)*A)/D;
-   if(t<0||t>1||f<0||f>1)continue;
-   const x=ax+A*t,y=ay+B*t;
-   if(junctions.some(b=>hypot(b.x-x,b.y-y)<3))continue;
-   junctions.push({x,y,r:max(p.w,q.w)*.55,ways:[[atan2(B,A),p.w,q.w],[atan2(V,U),q.w,p.w]]})
-  }
- }
  function layers(seed,box){
   plan(seed);
   const {u=0,v=0,w=64,h=65,k=4,quality=false,edge}=box;
   const see=(x,y,r=0)=>abs(x-u)<=w+r&&abs(y-v)<=h+r;
-  const visible=(p,q)=>see((p[0]+q[0])/2,(p[1]+q[1])/2,5+hypot(q[0]-p[0],q[1]-p[1])/2);
   const near=(x,y,r=0)=>quality||(k>7&&see(x,y,r-7));
   let parts={},m=new Mini.Mesh();
   function save(name){if(m.data.length)parts[name]=m.seal();m=new Mini.Mesh()}
@@ -224,31 +196,7 @@ const Jinli=(()=>{
    hill(m,i,r,z)
   }
   save('龙门山与林地');
-  for(let p of roads){
-   const r=p.w/2,ps=p.ps;
-   if(p.L>u+w+3||p.R<u-w-3||p.T>v+h+3||p.B<v-h-3)continue;
-   place(m,0,0);
-   strip(m,ps,-r-1,r+1,.062,'f8dda9',visible);
-   strip(m,ps,-r,r,p.w<3.5?.104:.107,p.w<3.5?'deb986':'e79270',visible);
-   if(p.w<3.5)continue;
-   for(let side of [-1,1])strip(m,ps,side*r,side*(r-.116),.111,'fff2c6',visible);
-   for(let z=.74;z<p.l;z+=3.69){
-    const [x,y,a]=p.at(z);
-    if(!see(x,y,2))continue;
-    place(m,x,y,.117,1,a);
-    m.box(0,0,0,1.7,.133,0,'ffedc1')
-   }
-  }
-  for(let {x,y,r,ways} of junctions)if(see(x,y,7)){
-   place(m,x,y,.12);
-   m.disk(0,0,0,r,r,'df9474',10);
-   for(let [a,d,e] of ways){
-    if(d<3.8||e<3.7)continue;
-    place(m,x,y,.126,1,a);
-    for(let sign of [-1,1])for(let j=-2;j<=2;j++)
-     m.box(sign*(e*.57+.94),j*d*.166,0,1.18,d*.085,0,'fff4d3')
-   }
-  }
+  pave(m,{u,v,w,h},see);
   place(m,0,0);
   const gate=move(-80,-94,.08,0,33.1*1.2);
   m.stripe(...gate,-82,-46.3,.086,4.34,'fce1ad');
@@ -299,19 +247,7 @@ const Jinli=(()=>{
  function traffic(t,box,vehicle,cars,quality=false){
   const {u=0,v=0,w=128,h=128,k=4}=box||{},m=new Mini.Mesh();
   const inside=(x,y,r=7)=>abs(x-u)<w+r&&abs(y-v)<h+r;
-  const colors=['eb5e46','ffefbe','51a6bd','ffeac9','e15a23','318f78','f6b133'];
-  for(let [i,r] of roads.entries()){
-   if(r.w<4||r.R<u-w-6||r.L>u+w+6||r.T>v+h+6||r.B<v-h-6)continue;
-   const count=max(1,round(r.l/52));
-   for(let j=0;j<count;j++)for(let s of [-1,1]){
-    const [x,y,a]=r.at(((.321*i+j/count+s*(6.1+i%4*.47)*t/r.l+1024)%1)*r.l,s*r.w*.215);
-    if(!inside(x,y))continue;
-    const d=a+(s<0?PI:0),[wx,wy]=world(x,y);
-    place(m,x,y,.14,.895,d);
-    vehicle(m,colors[(i*37+j+2*s+9)%colors.length],1,!quality&&k<7);
-    cars?.push({x:wx,y:wy,u:cos(d-yaw),v:sin(d-yaw)})
-   }
-  }
+  carsOnRoads(m,t,{u,v,w,h,k},vehicle,cars,quality,inside);
   if(k>7&&!quality&&inside(districtA[0],districtA[1],53)){
    const [px,py,pa,pk]=districtA;
    place(m,px,py,.062,pk,pa);PandaPark.feed(m,t)

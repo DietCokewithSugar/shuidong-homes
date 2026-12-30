@@ -5,9 +5,9 @@ const Venues=(()=>{
  const cream='fff1cf',gold='ffc454',snow='f4fafc',wood='8c4b30',clay='c57943',iron='33404d',black='262431';
  const jade='247968',lime='97bd47',pine='386c57',scarlet='ea392d',red='a3222b',pink='ff94a3',lake='426b78',peach='ffbc77';
  const sides=[-1,1],z0=.4;
- function build(m,t,c,lod=false,level=0){
+ function build(m,t,c,lod=false,level=0,street=false){
   const start=m.data.length,face=m.f.bind(m),leaf=m.leaf.bind(m),disk=m.disk.bind(m),full=!lod;
-  const winter=c===2,light=level?'ffd677':c===3?'3b7081':c===1?'ffc866':'7298aa';
+  const winter=c===2&&!street,light=level?'ffd677':c===3?'3b7081':c===1?'ffc866':'7298aa';
   const edge=level>=4?gold:winter?iron:c===3?'ebc487':'994429';
   // Omit invisible back walls. A detail drawn as a flush veneer only costs a quad.
   function box(x,y,z,w,d,h,color){
@@ -174,14 +174,14 @@ const Venues=(()=>{
     if(full)round((r+l)/2,y+d+.01,z-.89,w/n*.496,.15,k,7)
    }
   }
-  // Layered eaves bend at the corners. Beijing keeps a cap of fresh snow.
+  // Layered eaves bend at the corners. The collectible keeps its snowy finish. The street changes with the weather.
   function roof(x,y,z,w,d,h,col,along=false,ornate=false){
    const ridge=max(.34,w-d*.58),r=ornate?.27:.12;
    const v=(a,b,k)=>[x+(along?b:a),y+(along?a:b),z+k];
    for(const s of sides){
     const a=v(-w/2,d/2*s,r),b=v(w/2,d/2*s,r),p=v(-ridge/2,0,h),q=v(ridge/2,0,h);
     const A=v(-w*.34,d*.33*s,r+.2*h),B=v(w*.34,d*.33*s,r+.2*h);
-    const tone=winter?snow:col;
+    const tone=winter?snow:c===2&&col!==gold?'48505d':col;
     face(tone,s>0?1.02:.83,a,b,B,A);face(tone,s>0?.956:.79,A,B,q,p);
     const u=v(w/2*s,-d/2,r),j=v(w/2*s,d/2,r),l=v(w*.34*s,-d*.33,r+.2*h),k=v(w*.34*s,d*.33,r+.2*h);
     face(tone,.78,u,j,k,l);face(tone,.86,k,l,v(s*ridge/2,0,h));
@@ -409,7 +409,7 @@ const Venues=(()=>{
      disk(.07,.95,1.145,.62,.62,'75ccdb')
     }
     box(-.02,3.05,.4,8.53,.4,1.32,wall);box(-.02,3.05,1.73,8.73,.51,.25,iron);
-    box(-.02,3.05,1.98,8.78,.54,.13,snow);
+    box(-.02,3.05,1.98,8.78,.54,.13,winter?snow:'565967');
     gate(3.15,2.41,red,royal?3.18:2.31)
    }else if(t===1){
     block(.11,-1.02,.4,6.26,4.76,3.23,'e6bc92',red,3,true);

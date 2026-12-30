@@ -48,7 +48,7 @@ const Avenue=(()=>{
   const id=[city,t,+lod,min(5,level),a,tag,variant].join('/');
   if(!parcels.has(id)){
    const m=new Mini.Mesh(),k=t===9?.85:1;
-   m.locate(0,0,.073,k,a);const h=tag?Frontage.build(m,t,city,lod,level,tag):Atlas.build(m,t,city,lod,level);
+   m.locate(0,0,.073,k,a);const h=tag?Frontage.build(m,t,city,lod,level,tag):Atlas.build(m,t,city,lod,level,true);
    if(starter)terrace(m,variant,lod,level);
    const mesh=m.seal();
    // The crane can extend beyond the roof height. Cache its actual projected
@@ -177,10 +177,10 @@ const Avenue=(()=>{
    const {x,y,a=0}=sites[i],t=types[i];
    // Keep every pin selectable, but do not upload entire offscreen streets.
    // Use the terrain bounds so a drag inside the cached cell never reveals a hole.
-   const covered=city>1||!coverage||i===arriving||(
+   const covered=city>2||!coverage||i===arriving||(
     Math.abs(sites[i].u-coverage.u)<coverage.w+10&&
     sites[i].v>coverage.v-coverage.h-10&&sites[i].v<coverage.v+coverage.h+36);
-   if(city>1&&t==null&&(x*x+y*y)>1350&&types.length<3)continue;
+   if(city>2&&t==null&&(x*x+y*y)>1350&&types.length<3)continue;
    if(i>0&&t==null){
     if(!covered)continue;
     if(!parks.has(i)){
@@ -193,7 +193,7 @@ const Avenue=(()=>{
     lot(m,x,y,a);pins.push({t:0,x,y,h:1,a,slot:i});continue
    }
    m.locate(x,y,0,1,a);
-   m.box(.26,-.24,.05,10.26,10.21,0,['93ac6d','789e54','beced6','8cb19a','909853','26afaa'][city]);
+   m.box(.26,-.24,.05,10.26,10.21,0,['93ac6d','789e54','c9ad7b','8cb19a','909853','26afaa'][city]);
    const {h,mesh,top}=parcel(t,city,types.length>5&&!focus.includes(i),levels[t],a,tags[i],i);
    if(top<0)skylineTop=project(x,y)[1]+top;
    pins.push({t,x,y,h,a,slot:i,mesh});
@@ -244,7 +244,7 @@ const Avenue=(()=>{
  }
  function adjust(step){
   if(paused)return;
-  if(step==='city'&&city>1)return;
+  if(step==='city'&&city>2)return;
   if(step==='city'||bird){
    settle();
    bird=step==='city'&&!bird;
@@ -302,9 +302,9 @@ const Avenue=(()=>{
 
  function view(width,height,n){
   // The angle is constant; only the orthographic field of view changes.
-  if(bird&&city<2){
-   const w=width*(1-sidebarRatio),scale=min(w/(city?366:341),height/(city?298:262));
-   return {yaw,pitch,mid:1.65,scale,dx:(city?0:42)*scale-width*sidebarRatio/2,dy:-(city?8:19)*Q*scale+height*(liftY+.04)}
+  if(bird&&city<3){
+   const w=width*(1-sidebarRatio),scale=min(w/[341,366,378][city],height/[262,298,287][city]);
+   return {yaw,pitch,mid:1.65,scale,dx:[42,0,-39][city]*scale-width*sidebarRatio/2,dy:-[19,8,-4][city]*Q*scale+height*(liftY+.04)}
   }
   if(n<=5){
    // Frame the first homes together, accounting for the wallet and the
@@ -316,7 +316,7 @@ const Avenue=(()=>{
    }
    const w=width*(1-sidebarRatio),h=height;
    const headroom=city===4&&scene?.skylineTop!=null?max(0,(t+b)/2-scene.skylineTop+.55):0;
-   const k=min(w/(city<2?max(44,r-l+27):n<=1?27.3:r-l+22),h/(n<=1?22.5:b-t+16),
+   const k=min(w/(city<3?max(44,r-l+27):n<=1?27.3:r-l+22),h/(n<=1?22.5:b-t+16),
     w*safeW/(r-l+15.6),h*safeH/max(b-t+12.8,2*headroom));
    return {yaw,pitch,mid:1.65,scale:k*lens,dx:w*shiftX-width*sidebarRatio/2-(l+r)*.5*k,dy:h*(shiftY+framingY)-(t+b)*.5*k}
   }
@@ -344,7 +344,7 @@ const Avenue=(()=>{
  let core,farBase,tile='';
  function surroundings(){
   if(!core||!width||!height)return false;
-  if(city<2){
+  if(city<3){
    const {scale:k,dx,dy,mid}=view(width,height,n);
    // Snap coverage, not the camera. Retain neighbouring trees and tower tops.
    const u=round((-dx-width*sidebarRatio*.5)/k/16)*16;
@@ -724,7 +724,7 @@ const Avenue=(()=>{
   const same=previous[landed]===t&&!changed;
   // A new plot can lie on the opposite bank. For a deliberate purchase
   // keep construction in the visible area, without tracking automated deals.
-  if(city<2&&ev?.priority&&landed>=0&&!visible(landed)&&width&&height){
+  if(city<3&&ev?.priority&&landed>=0&&!visible(landed)&&width&&height){
    const [x,y]=position({...sites[landed],h:2.8});
    shiftX+=.5-x/fullWidth();shiftY+=.52-y/height;
    stable=false;surroundings()

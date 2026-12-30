@@ -97,7 +97,7 @@ function paintMap(force=false){
  if(!force&&!event&&key===mapKey)return;
  if(event)mapEvent=null;
  mapKey=key;
- $('panorama').hidden=c>1;
+ $('panorama').hidden=c>2;
  Avenue.update({city:c,mapSeed:s.mapSeed,street,counts:E.names.map((_,i)=>(h[i]?.n||0)+(carried(c,i)?1:0)),rates:E.names.map((_,i)=>E.income(s,c,i)),levels,quiet:quiet(),paused,event})
 }
 function header(){

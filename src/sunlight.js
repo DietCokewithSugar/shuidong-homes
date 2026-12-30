@@ -35,14 +35,33 @@ function expose(staticMap,ctx,solid,v,mask,sky){
  // Only vertical window faces may emit light. Roof tiles, horizontal
  // awnings, trees, the river and the hotpot rim must keep their albedo.
  function litSurfaces(mesh){
-  if(!(sky.rain||sky.night||sky.evening))return mesh;
+  const dust=city===2&&sky.snow;
+  if(!(sky.rain||sky.night||sky.evening||dust))return mesh;
   const cache=windows.get(mesh);
-  if(cache?.night===sky.night&&cache.city===city)return cache.data;
+  if(cache?.night===sky.night&&cache.city===city&&cache.dust===dust)return cache.data;
   const data=mesh.slice();
   for(let j=0;j<data.length;j+=18){
    const x=data[j],y=data[j+1],z=data[j+2],r=data[j+3],g=data[j+4],b=data[j+5];
    const a=data[j+6]-x,d=data[j+7]-y,c=data[j+12]-x,e=data[j+13]-y;
    const height=max(abs(z-data[j+8]),abs(z-data[j+14]));
+   if(dust){
+    // Compare the true triangle slope to the snow's resting angle.
+    // Keep facades, jade canals, tram rails and cleared streets exposed.
+    const g1=data[j+8]-z,g2=data[j+14]-z,up=a*e-c*d;
+    const nz=up*up/(up*up+(d*g2-e*g1)**2+(c*g1-a*g2)**2+1e-14);
+    const turf=g>b*1.26&&g>r*.94;
+    if(nz>.43&&((z>1.1&&r+g+b>118)||turf&&z<.28)){
+     const alpha=(turf?.86:(r>g*1.05&&b<125?.54:.84))*sat((nz-.43)*2.95);
+     const tint=.82+.137*nz+.04*sat((r+g+b)/615);
+     for(let t=j;t<j+18;t+=6){
+      data[t+3]=lerp(r,239*tint,alpha);
+      data[t+4]=lerp(g,247*tint,alpha);
+      data[t+5]=lerp(b,255*tint,alpha)
+     }
+     continue
+    }
+    if(!sky.evening&&!sky.night)continue
+   }
    if(z<.38||height<.15||height>3.2||abs(a*e-c*d)>.0005||max(abs(a),abs(d),abs(c),abs(e))>4.4)continue;
    const glass=city===0?((r===78&&g===123&&b===142)||(r===65&&g===103&&b===118)||(r>=70&&r<=106&&g>r&&b>g&&b<198&&height>.71)):b>g&&g>r*1.16&&r>32&&r<164&&g>76&&b<200;
    const lamp=r>162&&g>121&&b<145&&g>b*1.38&&r>g*1.07&&r<g*1.48;
@@ -51,7 +70,7 @@ function expose(staticMap,ctx,solid,v,mask,sky){
    if(glass&&Math.abs(floor(X*.55)+floor(Y*.51)*2+floor(min(z,data[j+8],data[j+14])*.28)*7)%(sky.night?5:4)>=(sky.night?4:1))continue;
    for(let t=j;t<j+18;t+=6){data[t+3]=1;data[t+4]=2;data[t+5]=lamp?3:4}
   }
-  windows.set(mesh,{city,night:sky.night,data});
+  windows.set(mesh,{city,night:sky.night,dust,data});
   return data;
  }
  function paintStatic(){
