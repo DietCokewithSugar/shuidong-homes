@@ -88,6 +88,7 @@ function paintMap(force=false){
  if(!force&&!event&&key===mapKey)return;
  if(event)mapEvent=null;
  mapKey=key;
+ $('panorama').hidden=c!==0;
  Avenue.update({city:c,mapSeed:s.mapSeed,street,counts:E.names.map((_,i)=>(h[i]?.n||0)+(carried(c,i)?1:0)),rates:E.names.map((_,i)=>E.income(s,c,i)),levels,quiet:quiet(),paused,event})
 }
 function header(){
@@ -667,7 +668,7 @@ function settings(){
   stat('动态特效',act('quiet',s.quiet?'已关闭':'已开启',s.quiet?'plain':'green'))+
   (bridge.world?rankButton():'')+
   (cloud?act('cloud:refresh',ico('home',25)+'<span>云存档<small id="syncStatus">'+statusText()+'</small></span>'+ico('next',18),'tapRank'):'')+
-  '<div class="studioCredit"><div><b>小猴爱玩工作室</b><small>收租街 · v0.33.0 · '+(saveOK?'本机自动存档':'存档不可用')+'</small></div></div>',
+  '<div class="studioCredit"><div><b>小猴爱玩工作室</b><small>收租街 · v0.33.1 · '+(saveOK?'本机自动存档':'存档不可用')+'</small></div></div>',
   act('close','继续经营','green'));
  $('dialog').querySelector('.studioCredit').prepend($('studioMark').content.cloneNode(true))
 }
@@ -1062,10 +1063,12 @@ function launch(){
  if(bridge.world){
   $('mapTools').firstElementChild.insertAdjacentHTML('afterend',act('ranking',ico('crown',25),'worldButton',false,'aria-label="全服排行榜"'))
  }
- for(const [id,step] of [['zoomOut',-25],['zoomIn',25],['zoomHome',0]])
+ for(const [id,step] of [['panorama','city'],['zoomOut',-25],['zoomIn',25],['zoomHome',0]])
   $(id).onclick=()=>Avenue.adjust(step);
  Avenue.init($('avenue'),inspectLot,(pct,low,high)=>{
-  $('zoomHome').textContent=pct+'%';$('zoomOut').disabled=low;$('zoomIn').disabled=high
+  $('panorama').setAttribute('aria-pressed',String(!pct));
+  $('panorama').setAttribute('aria-label',pct?'俯瞰惠州全城':'返回街区');
+  $('zoomHome').textContent=pct?pct+'%':'全城';$('zoomOut').disabled=low||!pct;$('zoomIn').disabled=high
  },Rewards.play);
  matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',effects);
  settleOnLoad();

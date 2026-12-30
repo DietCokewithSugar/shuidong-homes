@@ -1,12 +1,18 @@
 # 收租街
 
-[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.33.0
+[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.33.1
 
 TapTap 版默认自动备份。进入「设置 → 云存档」可手动备份、换机恢复或找回上次本机进度。点地图皇冠查看全服总收益榜、秒租榜和广告观看榜。玩家确认参与后自动上报成绩。构建三榜自测包请运行 `npm run build:tap:street`。普通网页继续本机自动保存。设置页使用小猴爱玩工作室提供的原图。网页与 TapTap 渠道独立存档。见 [TapTap H5 构建与验收](docs/TapTap.md)。
 
 v0.30 正式版启用独立本地存档。首次从惠州、165 元、零房产开始。之后打开游戏会继续上次的正式进度。旧版和试玩版的存档仍在原位置。
 
 v0.30.1 沿用原存档。主地图按日照方向投影，车灯、窗光、雨天路面与水面反射随时段变化。关闭动态特效时沿用静态日景。
+
+## 惠州 · 东江两岸
+
+在地图缩放条点地图图标俯瞰全城。点选街区就能拉近，点百分比回到房产。主河道、三座桥、体育场、合江楼、学校和货运码头位置固定，周边建筑及林地由存档的地图种子决定。
+
+使用 `python3 tools/preview.py` 生成独立试玩文件。网页版与试玩版分开存档。安装 Node.js 后，在项目根目录执行 `node tools/city-model.cjs` 可导出带十种房型的 3D 展示模型。导出脚本只读取建模代码，不会读写玩家存档。
 
 ## 慢慢经营
 

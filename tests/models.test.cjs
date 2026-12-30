@@ -22,7 +22,7 @@ function kit(){
  const doc={createElement:element,addEventListener(){},hidden:false};
  const win={devicePixelRatio:1,addEventListener(){}};
  return Function('document','window','token','cancelAnimationFrame',
-  ['model','venues','resorts','atlas','frontage','regions','site-work','walk-clock','quay','sunlight', 'avenue'].map(source).join('\n')+'\nreturn {Mini,Atlas,Avenue,Frontage,Regions,Quay,WalkClock}'
+  ['model','venues','resorts','atlas','frontage','dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','regions','site-work','walk-clock','quay','sunlight', 'avenue'].map(source).join('\n')+'\nreturn {Mini,Atlas,Avenue,Frontage,Regions,Quay,WalkClock}'
  )(doc,win,()=>'',()=>{})
 }
 
@@ -154,7 +154,7 @@ test('首套真实施工、面板暂停、原地翻新、关闭特效终态与�
  let frame=null,time=0;
  const queue=cb=>{frame=cb;return 1},cancel=()=>frame=null;
  const {Mini,Avenue,SiteWork}=Function('document','window','token','cancelAnimationFrame','requestAnimationFrame','setTimeout','clearTimeout',
-  ['model','venues','resorts','atlas','frontage','regions','site-work','walk-clock','quay','sunlight', 'avenue'].map(source).join('\n')+'\nreturn {Mini,Avenue,SiteWork}'
+  ['model','venues','resorts','atlas','frontage','dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','regions','site-work','walk-clock','quay','sunlight', 'avenue'].map(source).join('\n')+'\nreturn {Mini,Avenue,SiteWork}'
  )(doc,win,()=>'',cancel,queue,queue,cancel);
  const root=Object.assign(element(),{clientWidth:320,clientHeight:320});
  const draws=[],jobs=[],paint=Mini.paint,work=SiteWork.mesh;
@@ -187,7 +187,7 @@ test('首套真实施工、面板暂停、原地翻新、关闭特效终态与�
 });
 
 test('缩放始终使用固定角度，手动和自动镜头共享点选，切城重新取景',()=>{
- const {Mini,Avenue}=kit(),views=[],reports=[];
+ const {Mini,Avenue,Regions}=kit(),views=[],reports=[];
  const paint=Mini.paint;
  Mini.paint=(canvas,data,view)=>{views.push(view);paint(canvas,data,view)};
  const root=Object.assign(element(),{clientWidth:360,clientHeight:340});
@@ -197,7 +197,8 @@ test('缩放始终使用固定角度，手动和自动镜头共享点选，切�
  show(0);const start=views.at(-1);
  // Reproject an actual off-centre building. A fixed 22 px tap margin in
  // the road next to a building must not grow with the camera.
- const b=Avenue.pick(224,199);
+ const anchor=Regions.sites(0)[1];
+ const b=Avenue.pick(180+start.scale*anchor.u,170+start.scale*(anchor.v*Math.sin(start.pitch)+(start.mid-1.2)*Math.cos(start.pitch)));
  assert.equal(b.slot,1);
  const {yaw,pitch,scale,mid}=start;
  const x=180+scale*(b.x*Math.cos(yaw)-b.y*Math.sin(yaw));
@@ -366,4 +367,39 @@ test('六城扩展面积、地块与地形种子稳定，切换区块不消耗�
  }
  assert.equal(s.seed,4913);
  const t=E.start(4913,0);assert.deepEqual(E.buy(s,0,0,3),E.buy(t,0,0,3))
+});
+
+test('惠州全城地标同屏，点体育场拉近，返回与切城不会误购或残留全城镜头',()=>{
+ const {Mini,Avenue}=kit(),events={},views=[],reports=[];
+ const root=Object.assign(element(),{clientWidth:390,clientHeight:535,addEventListener(k,f){events[k]=f}});
+ const paint=Mini.paint;
+ Mini.paint=(canvas,mesh,v)=>{views.push(v);return paint(canvas,mesh,v)};
+ Avenue.init(root,()=>assert.fail('全城点选只移动镜头'),pct=>reports.push(pct));
+ const stage=root.children[0],marker=stage.children.at(-1);
+ stage.getBoundingClientRect=()=>({left:0,top:0,width:390,height:535});
+ const show=(city,n)=>Avenue.update({city,counts:[n,...Array(9).fill(0)],rates:Array(10).fill(1),quiet:true,mapSeed:271828});
+ const screen=([x,y])=>{
+  const {pitch,scale,mid,dx,dy}=views.at(-1);
+  return [195+dx+scale*x,267.5+dy+scale*(y*Math.sin(pitch)+mid*Math.cos(pitch))]
+ };
+ show(0,0);
+ const block=views.at(-1);
+ assert.equal(marker.style.display,'grid');
+ Avenue.adjust('city');
+ assert.equal(marker.style.display,'none');assert.equal(reports.at(-1),0);
+ for(const site of [[-137,126],[35,99],[-26,-73],[-35,-.3],[-149,34],[78,-42],[-58,64]]){
+  const [x,y]=screen(site);
+  assert.ok(x>10&&x<380&&y>94&&y<475)
+ }
+ const arena=[-26,-73],[clientX,clientY]=screen(arena);
+ events.click({clientX,clientY});
+ const [x,y]=screen(arena);
+ assert.ok(Math.abs(x-195)<1&&Math.abs(y-267.5)<1);
+ assert.equal(reports.at(-1),100);
+ Avenue.adjust(0);assert.equal(views.at(-1).dx,block.dx);
+ Avenue.adjust('city');show(0,1);
+ assert.equal(reports.at(-1),100);assert.equal(marker.style.display,'none');
+ Avenue.adjust('city');show(1,1);
+ assert.equal(reports.at(-1),100);
+ const last=views.at(-1);Avenue.adjust('city');assert.equal(views.at(-1),last)
 });

@@ -104,8 +104,8 @@ const Avenue=(()=>{
    for(let j=0;j<6;j++)box(.32+j*.44,-1.82,5.1,.31,2.08,.13,j%2?shade:ivory)
   }
  }
- function lot(m,x,y){
-  m.locate(x,y);
+ function lot(m,x,y,a){
+  m.locate(x,y,0,1,a);
   const b=m.box.bind(m),paper='fff3c5',gold='ffb63f',wood='a76640';
   b(.4,-.24,.06,10.63,10.53,0,'83ad63');
   b(0,0,.08,10,10,.31,'bc8b65');b(0,0,.39,9.98,9.98,.16,paper);
@@ -170,13 +170,19 @@ const Avenue=(()=>{
   staging.set(cars);staging.set(structure,cars.length);staging.set(tools,cars.length+structure.length);
   return staging.subarray(0,size)
  }
- function blocks(city,types,arriving,base,focus){
+ function blocks(city,types,arriving,base,focus,coverage){
   const m=new Mini.Mesh(),pins=[],parts=[];
   let fresh,size=base.length,skylineTop=null;
   for(let i=0;i<sites.length;i++){
    const {x,y,a=0}=sites[i],t=types[i];
-   if(t==null&&(x*x+y*y)>1350&&types.length<3)continue;
+   // Keep every pin selectable, but do not upload entire offscreen streets.
+   // Use the terrain bounds so a drag inside the cached cell never reveals a hole.
+   const covered=city||!coverage||i===arriving||(
+    Math.abs(sites[i].u-coverage.u)<coverage.w+10&&
+    sites[i].v>coverage.v-coverage.h-10&&sites[i].v<coverage.v+coverage.h+36);
+   if(city&&t==null&&(x*x+y*y)>1350&&types.length<3)continue;
    if(i>0&&t==null){
+    if(!covered)continue;
     if(!parks.has(i)){
      const park=new Mini.Mesh();meadow(park,city,x,y,i);parks.set(i,park.seal())
     }
@@ -184,13 +190,14 @@ const Avenue=(()=>{
     parts.push({mesh,x:0,y:0});size+=mesh.length;continue
    }
    if(t==null){
-    lot(m,x,y);pins.push({t:0,x,y,h:1,slot:i});continue
+    lot(m,x,y,a);pins.push({t:0,x,y,h:1,a,slot:i});continue
    }
    m.locate(x,y,0,1,a);
    m.box(.26,-.24,.05,10.26,10.21,0,['93ac6d','789e54','beced6','8cb19a','909853','26afaa'][city]);
    const {h,mesh,top}=parcel(t,city,types.length>5&&!focus.includes(i),levels[t],a,tags[i],i);
    if(top<0)skylineTop=project(x,y)[1]+top;
    pins.push({t,x,y,h,a,slot:i,mesh});
+   if(!covered)continue;
    if(i===arriving){
     fresh=new Float32Array(mesh.length);offset(fresh,0,mesh,x,y)
    }else{parts.push({mesh,x,y});size+=mesh.length}
@@ -204,6 +211,7 @@ const Avenue=(()=>{
  let sidebarRatio=0,liftY=0;
  // Offsets are fractions of the usable map, so the same lens works on both
  // canvas resolutions, when the drawer changes height and on screen rotation.
+ let bird=false,riverBox;
  let lens=1,shiftX=0,shiftY=0,report=()=>{},celebrate=()=>{};
  const clamp=(x,a,b)=>min(b,max(a,x));
  const limits=[.5,3],touches=new Map();
@@ -236,6 +244,13 @@ const Avenue=(()=>{
  }
  function adjust(step){
   if(paused)return;
+  if(step==='city'&&city!==0)return;
+  if(step==='city'||bird){
+   settle();
+   bird=step==='city'&&!bird;
+   lens=1;shiftX=shiftY=0;dirty=true;
+   report(bird?0:100,false,false);refresh();return
+  }
   const z=step?clamp((round(lens*100)+step)/100,...limits):1;
   applyLens(z,step?shiftX*z/lens:0,step?shiftY*z/lens:0)
  }
@@ -251,7 +266,7 @@ const Avenue=(()=>{
  }
  function camera(){
   root.addEventListener('wheel',e=>{
-   if(paused||!e.deltaY||e.ctrlKey)return;
+   if(paused||bird||!e.deltaY||e.ctrlKey)return;
    e.preventDefault();
    const [x,y]=point(e.clientX,e.clientY);
    const k=clamp(lens*Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-160,160)*.0017),...limits);
@@ -268,7 +283,7 @@ const Avenue=(()=>{
    if(touches.size>1)blocked=true
   });
   root.addEventListener('pointermove',e=>{
-   if(!touches.has(e.pointerId)||!drag||paused)return;
+   if(bird||!touches.has(e.pointerId)||!drag||paused)return;
    touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
    const {x,y,d}=gesture(),a=drag;
    if(!blocked&&Math.hypot((x-a.x)*fullWidth(),(y-a.y)*height)<7)return;
@@ -287,6 +302,10 @@ const Avenue=(()=>{
 
  function view(width,height,n){
   // The angle is constant; only the orthographic field of view changes.
+  if(bird&&city===0){
+   const w=width*(1-sidebarRatio),scale=min(w/341,height/262);
+   return {yaw,pitch,mid:1.65,scale,dx:42*scale-width*sidebarRatio/2,dy:-19*Q*scale+height*(liftY+.04)}
+  }
   if(n<=5){
    // Frame the first homes together, accounting for the wallet and the
    // floating goal above the drawer. The centre stays put during a pinch.
@@ -297,7 +316,7 @@ const Avenue=(()=>{
    }
    const w=width*(1-sidebarRatio),h=height;
    const headroom=city===4&&scene?.skylineTop!=null?max(0,(t+b)/2-scene.skylineTop+.55):0;
-   const k=min(w/(n<=1?27.3:r-l+22),h/(n<=1?22.5:b-t+16),
+   const k=min(w/(city===0?max(44,r-l+27):n<=1?27.3:r-l+22),h/(n<=1?22.5:b-t+16),
     w*safeW/(r-l+15.6),h*safeH/max(b-t+12.8,2*headroom));
    return {yaw,pitch,mid:1.65,scale:k*lens,dx:w*shiftX-width*sidebarRatio/2-(l+r)*.5*k,dy:h*(shiftY+framingY)-(t+b)*.5*k}
   }
@@ -325,6 +344,21 @@ const Avenue=(()=>{
  let core,farBase,tile='';
  function surroundings(){
   if(!core||!width||!height)return false;
+  if(city===0){
+   const {scale:k,dx,dy,mid}=view(width,height,n);
+   // Snap coverage, not the camera. Retain neighbouring trees and tower tops.
+   const u=round((-dx-width*sidebarRatio*.5)/k/16)*16;
+   const v=round((-dy-mid*P*k)/(k*Q*16))*16;
+   const w=16*Math.ceil(fullWidth()/(32*k))+10,h=16*Math.ceil(height/(32*Q*k))+10;
+   const id=[u,v,w,h,+!!(k>7)].join('/');
+   if(tile===id)return false;
+   if(tile!=='core'&&riverBox&&(k>7)===(riverBox.k>7)&&
+      Math.abs(u-riverBox.u)+w<=riverBox.w&&Math.abs(v-riverBox.v)+h<=riverBox.h&&
+      riverBox.w<=w*2.25&&riverBox.h<=h*2.25)return false;
+   tile=id;riverBox={u,v,w,h,k};
+   base=Regions.riverTerrain(riverBox);
+   return true
+  }
   const {scale}=view(width,height,n),u=-shiftX*fullWidth()/scale,v=-shiftY*height/(scale*Q);
   const radius=Math.hypot(fullWidth(),height/Q)*.5/scale;
   const x=round((u*C+v*S)/48)*48,y=round((v*C-u*S)/48)*48;
@@ -344,7 +378,7 @@ const Avenue=(()=>{
   const nearby=surroundings();
   const focus=detail();
   if(!nearby&&focus.join(',')===scene.focus.join(','))return;
-  scene=blocks(city,types,-1,base,focus);dirty=true
+  scene=blocks(city,types,-1,base,focus,riverBox);dirty=true
  }
  // Two canvas layers share a projection and a depth mask. Only traffic is
  // redrawn while idle. Stable layouts at the cap can reuse the entire depth mask.
@@ -369,6 +403,18 @@ const Avenue=(()=>{
   if(select)root.addEventListener('click',event=>{
    if(paused||!scene||event.defaultPrevented||touches.size||blocked&&event.detail)return;
    const r=stage.getBoundingClientRect();
+   if(bird){
+    const old=view(width,height,n);
+    const x=((event.clientX-r.left)*width/r.width-width/2-old.dx)/old.scale;
+    const y=((event.clientY-r.top)*height/r.height-height/2-old.dy)/old.scale;
+    bird=false;dirty=true;
+    const fresh=view(width,height,n);
+    const aim=n<=5?1:clamp(round(fullWidth()/(44*fresh.scale)*4)*.25,1,3);
+    report(100,false,false);
+    applyLens(aim,(-x*fresh.scale*aim-fresh.dx-width*sidebarRatio/2)/fullWidth(),(-y*fresh.scale*aim-fresh.dy)/height);
+    if(dirty)refresh();
+    return
+   }
    const pin=pick((event.clientX-r.left)*width/r.width,(event.clientY-r.top)*height/r.height);
    if(pin){select(pin.t,pin.slot)}
   });
@@ -418,8 +464,8 @@ const Avenue=(()=>{
  }
  function marker(){
   key.getAnimations?.().forEach(a=>a.cancel());
-  key.style.display=n?'none':'grid';
-  if(n||!scene)return;
+  key.style.display=n||bird?'none':'grid';
+  if(n||bird||!scene)return;
   const [x,y]=position(scene.pins[0]);
   key.style.left=x+'px';key.style.top=y+'px';
   if(active())key.animate?.([{transform:'translate(-50%,-74%)'},{transform:'translate(-50%,-86%)'}],{duration:1200,direction:'alternate',iterations:Infinity,easing:'ease-in-out'})
@@ -570,7 +616,7 @@ const Avenue=(()=>{
   sunlight(sky);
   bake();
   cars.length=0;
-  let mesh=traffic(city,ring,clock+4,n,sky?.rain,cars);
+  let mesh=traffic(city,ring,clock+4,n,sky?.rain,cars,riverBox);
   const p=job?min(1,(clock-start)/job.duration):0;
   if(job){
    const [structure,worksite]=SiteWork.mesh(job,p);
@@ -607,7 +653,7 @@ const Avenue=(()=>{
   if(waiting&&(!job||clock-start>=.61)){
    const order=waiting;waiting=null;update(order);
   }else draw();
-  if(n&&!job&&clock>pulse)collect();
+  if(n&&!bird&&!job&&clock>pulse)collect();
   schedule()
  }
  function refresh(){
@@ -643,8 +689,8 @@ const Avenue=(()=>{
    return
   }
   const old=n,previous=types,previousScene=scene;
-  if(changed||k<old||(newWork&&(Math.abs(shiftX)>.42||Math.abs(shiftY)>.42)&&ev?.priority)){
-   lens=1;shiftX=shiftY=0;report(100,false,false)
+  if(changed||bird&&newWork||k<old||(newWork&&(Math.abs(shiftX)>.42||Math.abs(shiftY)>.42)&&ev?.priority)){
+   dirty=true;bird=false;lens=1;shiftX=shiftY=0;report(100,false,false)
   }
   n=k;city=state.city;counts=next.slice();levels=incoming.slice();
   sites=Regions.sites(city);
@@ -655,7 +701,7 @@ const Avenue=(()=>{
   // A full city has a fixed sample. Show an addition on a visible matching
   // building even if its representative slot didn't change this purchase.
   appearance=keyStreet;tags=state.street?Frontage.tags(state.street,types):[];
-  const stable=!changed&&!decorated&&scale===before&&fresh<0&&!repair&&types.length===previous.length;
+  let stable=!dirty&&!changed&&!decorated&&scale===before&&fresh<0&&!repair&&types.length===previous.length;
   if(!show&&stable){
    if(enabled!==active())refresh();
    return
@@ -676,6 +722,13 @@ const Avenue=(()=>{
      ??possible.find(visible)??possible[0];
   landed=show?(candidate??fresh):-1;
   const same=previous[landed]===t&&!changed;
+  // A new plot can lie on the opposite bank. For a deliberate purchase
+  // keep construction in the visible area, without tracking automated deals.
+  if(!city&&ev?.priority&&landed>=0&&!visible(landed)&&width&&height){
+   const [x,y]=position({...sites[landed],h:2.8});
+   shiftX+=.5-x/fullWidth();shiftY+=.52-y/height;
+   stable=false;surroundings()
+  }
   const reward={kind:ev?.kind,volume:ev?.volume||1,quality:ev?.quality||0,gain:ev?.gain};
   // At the cap, unchanged facades stay in the static buffer. Draw just the
   // scaffold above the existing parcel without uploading the whole city again.
@@ -686,7 +739,7 @@ const Avenue=(()=>{
    start=clock;pulse=clock+2.45;draw();schedule();return
   }
   job=null;
-  scene=blocks(city,types,landed,base,detail());dirty=true;
+  scene=blocks(city,types,landed,base,detail(),riverBox);dirty=true;
   if(scene.fresh){
    const pin=scene.pins.find(p=>p.slot===landed);
    let prior;

@@ -17,7 +17,7 @@ function kit(ratio=1,animated=false){
  const doc={createElement:node,addEventListener(){},hidden:false};
  const win={devicePixelRatio:ratio,addEventListener(){},matchMedia:()=>({matches:!animated})};
  return Function('setTimeout','document','window','token','cancelAnimationFrame','devicePixelRatio',
-  ['model','venues','resorts','atlas','frontage','regions','site-work','walk-clock','quay','sunlight', 'avenue','walk-view'].map(source).join('\n')+
+  ['model','venues','resorts','atlas','frontage','dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','regions','site-work','walk-clock','quay','sunlight', 'avenue','walk-view'].map(source).join('\n')+
   '\nreturn {Mini,Avenue,Quay,WalkClock,walkView,Regions}')(()=>0,doc,win,()=>'',()=>{},ratio)
 }
 const homes=n=>[n,...Array(9).fill(0)];

@@ -96,6 +96,7 @@ const Regions=(()=>{
  // transverse avenues. Road crossings are bridges. Building footprints
  // are rejected near a bank, a crossing or a neighbouring arterial.
  function districts(c,cx,cy,reach){
+  if(!c)return Dongjiang.district(seed,cx,cy,reach)
   const m=new District(c),[grass,road,water,dark,light,accent,roof]=palettes[c];
   const sea=c===5,ny=c===4,ice=c===2;
   const {river,radius}=plans[c];
@@ -226,6 +227,7 @@ const Regions=(()=>{
   }
  }
  const makeLayouts=()=>plans.map(({rows},city)=>{
+  if(!city)return Dongjiang.sites();
   const lots=[];
   function push(u,v,a){
    let [x,y]=bend(city,u,v);
@@ -1134,6 +1136,7 @@ const Regions=(()=>{
   }
  }
  function ground(city,ring,far=false){
+  if(!city)return new Float32Array(0);
   const m=new District(city),ext=far?650:ring?126:64;
   if(city===5){lagoon(m,ring);village(m,city);return m.seal()}
   if(plans[city].river)waterway(m,city,ext);
@@ -1167,6 +1170,7 @@ const Regions=(()=>{
   return m.seal()
  }
  function meadow(m,city,x,y,i){
+  if(!city)return Dongjiang.plot(m,i);
   const isle=city===5;
   if(isle){
    // Empty plots are little natural cays until the first hotel is built.
@@ -1246,12 +1250,15 @@ const Regions=(()=>{
   m.box(.4,0,1.96,.42,.49,.045,cream)
  }
  function carBody(m,tone,c,axis,sign,u,v,cars,wide){
-  const b=m.box.bind(m);
   let px=axis?u:v,py=axis?v:u;
   const [x,y]=bend(c,px,py),[fx,fy]=bend(c,px+(axis?sign:0),py+(axis?0:sign));
   const yaw=Math.atan2(fy-y,fx-x);
   m.pose(px,py,.126,.95,yaw);
   cars?.push({x,y,u:cos(yaw),v:sin(yaw)});
+  vehicle(m,tone,c,wide)
+ }
+ function vehicle(m,tone,c,wide){
+  const b=m.box.bind(m);
   if(wide){
    b(0,0,0,2.65,1.32,0,'564b43');
    b(0,0,.15,2.55,1.22,.48,tone);b(-.17,0,.63,1.58,1.07,.51,ink);
@@ -1280,7 +1287,8 @@ const Regions=(()=>{
   b(1.29,0,.223,.055,.54,.15,'23394a');b(-1.3,0,.274,.04,.341,.14,'fff5ce');
   if(c===4)b(0,0,1.15,.37,.656,.22,'fff6b8');
  }
- function traffic(city,wide,t,homes=0,rain=false,cars){
+ function traffic(city,wide,t,homes=0,rain=false,cars,box,high=false){
+  if(!city)return Dongjiang.traffic(t,box,vehicle,cars,high);
   const m=new District(city),b=m.box.bind(m);
   const colors=['f9be33','dd5539','fffaec','4a99a1','f99359'];
   const reach=wide?84:47;
@@ -1371,9 +1379,7 @@ const Regions=(()=>{
  }
 
  function lampLocations(){
-  const lamps=[[-10.48,-10.18,2.7,2.1],[-5.32,-10.18,2.7,2.1],
-   [-.65,-7.18,1.93,1.68],[-2.6,-7.18,1.93,1.68],[5.55,5.52,2.98,2.44],
-   [12.45,5.52,2.98,2.44]].map(([x,y,z,r])=>[...bend(0,x,y),z,r]);
+  const lamps=Dongjiang.lights;
   // Coordinates correspond to the modelled lantern cables, hutong gate,
   // river rail, park globes and channel markers. Deform with the street.
   return [lamps,
@@ -1393,5 +1399,6 @@ const Regions=(()=>{
    leaf:c===4&&phase!==3,lagoon:c===5,
    rain:c===0?current.rain:c===1&&current.phase!==2&&current.slot!==5}
  }
- return {configure,span,districts,profiles,ground,meadow,traffic,sites,get nightLights(){return nightLights},skyAt}
+ function riverTerrain(box){return Dongjiang.join(Object.values(Dongjiang.layers(seed,box)))}
+ return {riverTerrain,configure,span,districts,profiles,ground,meadow,traffic,sites,get nightLights(){return nightLights},skyAt}
 })();

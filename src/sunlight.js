@@ -90,7 +90,7 @@ function expose(staticMap,ctx,solid,v,mask,sky){
     }
     let l=1-sc*shadeMax-oc,variation=ground?sin(.53*wx+.32*wy)+.6*sin(1.3*wy-.33*wx):0;
     if(asphalt){
-     if(!city){r=193;g=143;b=119}
+     if(!city){r=224;g=145;b=115}
      if(city===1){r=131;g=132;b=119}
      l*=wet?.745+.069*variation:.983+.009*variation;
     }
@@ -110,6 +110,14 @@ function expose(staticMap,ctx,solid,v,mask,sky){
      let sparkle=sat(sin((x+3*wy)/13+sin(y*.60))*.45+.58*sin(y*1.64+x*.051)+.11*sin(y*.45-x*.11)-.56);
      let color=night?[18,62,89]:mist?[79,143,164]:rain?[41,119,128]:dusk?[40,148,148]:early?[68,182,176]:city===5?[19,188,196]:[41,165,172];
      if(city===5&&!night){color=[20,173,185];if(z>-1.33)color=[76,212,209]}
+     // On the broad Dongjiang, long bands of current replace the terrain
+     // noise, which formed a crosshatch at high camera altitudes.
+     if(!city){
+      const bend=sin(.14*u+sin(.12*m));
+      variation=.37*sin(.16*m+bend*.76+u*.026)+.16*sin(1.74*m+bend+u*.23);
+      if(!night&&!rain&&!dusk&&!early)color=[36,174,179];
+      if(z> -1.38)color=[color[0]+43,color[1]+24,color[2]+10]
+     }
      const scale=sat(.88+.04*variation-.16*sc-.07*oc);
      let sun=(dusk?.77:early?.43:.29)*ray*(.37+sparkle*1.42)*(1-sc*.94),sh=sin(y*1.11+x*.038)*3+variation*4;
      R=lerp(color[0]*scale+sh,dusk?255:night?123:207,sun);
