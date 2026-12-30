@@ -2,7 +2,7 @@
 // Roads, water and traffic share their centre lines. No simulation RNG here.
 const Regions=(()=>{
  const {sin,cos,min,max,floor,PI,abs}=Math;
- const maps=[Dongjiang,Jinli,Imperial,Pujiang];
+ const maps=[Dongjiang,Jinli,Imperial,Pujiang,Manhattan];
  const profiles=[
   {climate:'亚热带',terrain:'江湾丘陵',weather:'暖晴'},
   {climate:'湿润',terrain:'山麓水圳',weather:'细雨'},
@@ -1386,7 +1386,7 @@ const Regions=(()=>{
   return [lamps,Jinli.lights,
    Imperial.lights,
    Pujiang.lights,
-   [[-4.6,-7.64,3.42,2.45],[3.1,-7.64,3.42,2.45],[-7.43,3.37,2.15,2],[-7.43,5.89,2.15,2]],
+   Manhattan.lights,
    [[-6.3,-9.41,.32,1.85],[6.3,-9.41,.32,1.85]]
   ].map((row,c)=>c>=maps.length?row.map(([x,y,z,r])=>[...bend(c,x,y),z,r]):row);
  }

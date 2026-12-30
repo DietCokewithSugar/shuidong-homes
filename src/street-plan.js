@@ -1,6 +1,6 @@
 // Screen-space road survey shared by the two inland cities.
 // Bake curbs and junctions once per map, then move vehicles on the same splines.
-function StreetPlan(){
+function StreetPlan(asphalt='e79270',crossing='df9474'){
  const {sin,cos,PI,hypot,atan2,round,max,min,abs}=Math;
  const {world,place,curve,path,strip,closest}=Dongjiang;
  const yaw=.68;
@@ -44,7 +44,7 @@ function StreetPlan(){
    if(p.L>u+w+3||p.R<u-w-3||p.T>v+h+3||p.B<v-h-3)continue;
    place(m,0,0);
    strip(m,ps,-r-1,r+1,.062,'f8dda9',visible);
-   strip(m,ps,-r,r,p.w<3.5?.104:.107,p.w<3.5?'deb986':'e79270',visible);
+   strip(m,ps,-r,r,p.w<3.5?.104:.107,p.w<3.5?'deb986':asphalt,visible);
    if(p.w<3.5)continue;
    for(let side of [-1,1])strip(m,ps,side*r,side*(r-.116),.111,'fff2c6',visible);
    for(let z=.74;z<p.l;z+=3.69){
@@ -56,7 +56,7 @@ function StreetPlan(){
   }
   for(let {x,y,r,ways} of junctions)if(see(x,y,7)){
    place(m,x,y,.12);
-   m.disk(0,0,0,r,r,'df9474',10);
+   m.disk(0,0,0,r,r,crossing,10);
    for(let [a,d,e] of ways){
     if(d<3.8||e<3.7)continue;
     place(m,x,y,.126,1,a);

@@ -2,7 +2,7 @@
 
 <a href="art/shouzujie-logo.png"><img src="art/shouzujie-logo.webp" alt="收租街" width="280"></a>
 
-[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.36.2
+[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.36.3
 
 首次启动可阅读用户协议与隐私政策，选择仅在本机玩，或在 TapTap 版分别开启自动云备份、全服排行、成就同步与平台头像。选择保存在当前设备，之后可在「设置 → 隐私与授权」修改。升级旧档也会先询问，不改变原经营进度。
 
@@ -43,6 +43,14 @@ v0.36.2 加入浦江两岸地图，保留首次启动授权和版本显示。运
 `src/pujiang.js` 定义河道、36 处经营地块、街网和灯光。外滩建筑、浦东高楼、桥梁、巴士与游船分别在 `pu-bund.js`、`pu-sky.js`、`pu-ferry.js`。地图沿用固定视角，地标位置恒定，街区细节随地图种子变化。全城中选中高楼会居中显示楼身，普通街区按经营视角拉近。
 
 运行 `node tools/city-model.cjs shanghai` 导出十种房型的静态展示场景，运行 `node tools/export.cjs work/上海_浦江两岸.glb` 检查。游船、车流、天气和昼夜光影由游戏驱动。运行 `npm test` 检查经营逻辑、地图视角和模型。
+
+## 曼哈顿 · 中央公园金秋
+
+v0.36.3 加入曼哈顿中央公园地图。执行 `python3 tools/manhattan.py` 后，在浏览器打开 `work/收租街_曼哈顿中央公园金秋试玩.html`。首次进入可以选「不同意，仅在本机玩」。每次首次读入无离线收益的曼哈顿存档，镜头从全城开始。点地图拉近，点百分比回经营街区，点地图按钮看全城。初始资金 10,813,440 元，首套车库办公室 2,097,152 元。此试玩使用专用本机存档，普通构建保留线上存档键和惠州新手开局。
+
+`src/manhattan.js` 管理中央公园、湖面、36 处经营地块与外围街网。`park-avenue.js` 建造圣雷莫双塔、大都会艺术博物馆、褐石联排与公寓。`park-terrace.js` 建造贝塞斯达露台、天使喷泉、弓桥和手划船。`park-life.js` 绘制秋树、出租车、野餐和路灯。可从空地开始经营至十种办公楼。地图不改变价格、租金和城市解锁条件。
+
+执行 `node tools/city-model.cjs manhattan` 导出含十种办公楼和公园地标的静态场景，再用 `node tools/export.cjs work/曼哈顿_中央公园金秋.glb` 校验。模型把游船、车流、喷泉固定在展示瞬间，动态效果和四段昼夜光照由游戏运行。执行 `npm run check` 运行测试、经营模拟并构建。
 
 ## 慢慢经营
 

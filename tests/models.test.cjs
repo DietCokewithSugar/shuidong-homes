@@ -22,7 +22,7 @@ function kit(){
  const doc={createElement:element,addEventListener(){},hidden:false};
  const win={devicePixelRatio:1,addEventListener(){}};
  return Function('document','window','token','cancelAnimationFrame',
-  ['model','venues','resorts','atlas','frontage','dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','jinli-panda','jinli-creek','jinli-street','street-plan','jinli','axis-palace','axis-gates','axis-hutong','axis','pu-sky','pu-bund','pu-ferry','pujiang','regions','site-work','walk-clock','quay','sunlight', 'avenue'].map(source).join('\n')+'\nreturn {Mini,Atlas,Avenue,Frontage,Regions,Quay,WalkClock}'
+  ['model','venues','resorts','atlas','frontage','dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','jinli-panda','jinli-creek','jinli-street','street-plan','jinli','axis-palace','axis-gates','axis-hutong','axis','pu-sky','pu-bund','pu-ferry','pujiang','park-avenue','park-terrace','park-life','manhattan','regions','site-work','walk-clock','quay','sunlight', 'avenue'].map(source).join('\n')+'\nreturn {Mini,Atlas,Avenue,Frontage,Regions,Quay,WalkClock}'
  )(doc,win,()=>'',()=>{})
 }
 
@@ -154,7 +154,7 @@ test('首套真实施工、面板暂停、原地翻新、关闭特效终态与�
  let frame=null,time=0;
  const queue=cb=>{frame=cb;return 1},cancel=()=>frame=null;
  const {Mini,Avenue,SiteWork}=Function('document','window','token','cancelAnimationFrame','requestAnimationFrame','setTimeout','clearTimeout',
-  ['model','venues','resorts','atlas','frontage','dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','jinli-panda','jinli-creek','jinli-street','street-plan','jinli','axis-palace','axis-gates','axis-hutong','axis','pu-sky','pu-bund','pu-ferry','pujiang','regions','site-work','walk-clock','quay','sunlight', 'avenue'].map(source).join('\n')+'\nreturn {Mini,Avenue,SiteWork}'
+  ['model','venues','resorts','atlas','frontage','dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','jinli-panda','jinli-creek','jinli-street','street-plan','jinli','axis-palace','axis-gates','axis-hutong','axis','pu-sky','pu-bund','pu-ferry','pujiang','park-avenue','park-terrace','park-life','manhattan','regions','site-work','walk-clock','quay','sunlight', 'avenue'].map(source).join('\n')+'\nreturn {Mini,Avenue,SiteWork}'
  )(doc,win,()=>'',cancel,queue,queue,cancel);
  const root=Object.assign(element(),{clientWidth:320,clientHeight:320});
  const draws=[],jobs=[],paint=Mini.paint,work=SiteWork.mesh;
@@ -430,7 +430,14 @@ test('惠州全城地标同屏，点体育场拉近，返回与切城不会误�
  const [bx,by]=screen([12,-25]);events.click({clientX:bx,clientY:by});
  assert.equal(reports.at(-1),100);
  assert.ok(Math.abs(screen([12,-25])[1]-267.5)<1);
- show(4,1);
+ show(4,1);Avenue.adjust('city');assert.equal(reports.at(-1),0);
+ for(const pt of [[-127,-92],[-110,8],[0,-105],[34,-60]]){
+  const [x,y]=screen(pt);assert.ok(x>5&&x<385&&y>80&&y<477)
+ }
+ const [ax,ay]=screen([-110,8]);events.click({clientX:ax,clientY:ay});
+ assert.equal(reports.at(-1),100);
+ assert.ok(Math.abs(screen([-110,8])[1]-267.5)<1);
+ show(5,1);
  const last=views.at(-1);Avenue.adjust('city');assert.equal(views.at(-1),last)
 });
 
@@ -494,4 +501,40 @@ test('上海全景的东方明珠与三座高楼完整，江上游船与车流�
  for(let [i,a] of lots.entries())for(let b of lots.slice(i+1))assert.ok(Math.hypot(a.u-b.u,a.v-b.v)>10.4);
  assert.equal(R.skyAt(3,0).mist,true);
  assert.ok(!R.skyAt(3,45).mist)
+})
+
+test('中央公园不占经营地块，双塔与湖面同屏，黄昏后落叶停歇',()=>{
+ const {Regions:R}=kit();R.configure(271828);
+ const lots=R.sites(4);
+ assert.equal(lots.length,36);assert.ok(lots[0].d===0);
+ const c=Math.cos(.645),s=Math.sin(.645);
+ for(const [i,a] of lots.entries()){
+  assert.ok(a.u*s+a.v*c>-.001);
+  for(const b of lots.slice(i+1))assert.ok(Math.hypot(a.u-b.u,a.v-b.v)>10.4)
+ }
+ const box={u:-45,v:-65,w:186,h:220,k:1};
+ const all=R.scenery(4,box);assert.ok(all.every(Number.isFinite)&&all.length/18<160000);
+ let west=0,east=0,water=0;
+ for(let i=0;i<all.length;i+=6){
+  const u=all[i]*Math.cos(.68)-all[i+1]*Math.sin(.68),v=all[i]*Math.sin(.68)+all[i+1]*Math.cos(.68);
+  const x=u*c-v*s,y=u*s+v*c,z=all[i+2];
+  if(Math.abs(y+155)<9&&Math.abs(x+41)<22){
+   if(x<-41)west=Math.max(west,z);else east=Math.max(east,z)
+  }
+  if(z< -1.24&&x>1&&x<123&&Math.abs(y+87)<32)water++
+ }
+ assert.ok(west>59&&east>59&&water>300);
+ assert.equal(R.skyAt(4,45).leaf,true);assert.equal(R.skyAt(4,135).leaf,false)
+});
+
+test('中央公园喷泉、湖上划船与第五大道车流分别运动，同一时间可复现',()=>{
+ const {Regions:R}=kit();
+ for(const [x,y,w,h] of [[-99,-60,4,4],[62,-87,25,18],[4,-11,33,30]]){
+  const c=Math.cos(.645),s=Math.sin(.645),box={u:x*c+y*s,v:y*c-x*s,w,h,k:10};
+  const frame=t=>R.traffic(4,true,t,0,false,[],box);
+  const a=frame(0),b=frame(1.25);
+  assert.ok(a.length&&a.every(Number.isFinite)&&b.every(Number.isFinite));
+  assert.equal(fingerprint(a),fingerprint(frame(0)));
+  assert.notEqual(fingerprint(a),fingerprint(b))
+ }
 })

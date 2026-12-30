@@ -142,10 +142,11 @@ function expose(staticMap,ctx,solid,v,mask,sky){
      if(city===5&&!night){color=[20,173,185];if(z>-1.33)color=[76,212,209]}
      // On the broad Dongjiang, long bands of current replace the terrain
      // noise, which formed a crosshatch at high camera altitudes.
-     if(!city||city===3){
+     if(!city||city===3||city===4){
       const bend=sin(.14*u+sin(.12*m));
       variation=.37*sin(.16*m+bend*.76+u*.026)+.16*sin(1.74*m+bend+u*.23);
       if(!night&&!rain&&!dusk&&!early)color=[36,174,179];
+      if(city===4&&!night&&!dusk)color=[29,146,151];
       if(city===3){
        if(!night&&!mist&&!dusk&&!early)color=[19,154,166];
        const roll=sin(2.78*m+1.47*sin(.68*u+m*.21))*.18+sin(.52*m+u*.27)*.21;
