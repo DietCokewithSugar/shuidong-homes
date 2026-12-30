@@ -16,7 +16,6 @@ const Empire=(()=>{
  const oldPrices=[32,425,5200,56000,620000,6100000,57000000,515000000,4680000000,42500000000];
  const rent=[1,8,60,360,2100,12000,68000,385000,2200000,12500000];
  const prices=[32,425,3840,25920,168000,1056000,6528000,40040000,246400000,1500000000];
- const unlock=prices.map((n,t)=>Math.ceil(n*[0,115/425,0.45,0.62,.85,1,1.25,1.45,1.65,1.85][t]));
  const cities=['惠州','成都','北京','上海','曼哈顿','马尔代夫'],streets=['水东街','玉林路','五道营','滨江大道','第五大道','珊瑚湾'];
  const ranks=['实习生','初级经纪人','中级经纪人','高级经纪人','门店经理','区域总监','副总裁','总裁'];
  const pay=[220,850,3800,19000,137000,1600000,21000000,240000000];
@@ -66,7 +65,7 @@ const Empire=(()=>{
   const share=depth===1?first[c]:depth===2?second[c]:later[c]+Math.min(depth-3,6)*.008;
   return Math.ceil(market[c][9]*share)
  }
- // City changes currency scale only. Replay discounts apply to completed cities.
+ // Pre-35 saves keep their original quotes through the current run.
  const scale=c=>16**c;
  const replayPrice=.37;
  const replay=(s,c)=>c<frontier(s)?replayPrice:1;
@@ -161,24 +160,10 @@ const Empire=(()=>{
   s.album=pages;s.version=17;
   return s
  }
- const milestones=cities.map((_,c)=>[replayPrice,c?26+c*4:1].map(discount=>unlock.map(n=>Math.ceil(n*scale(c)*discount))));
- // Keep v0.34 discovery goals for cities already in progress. Revisited
- // cities keep the original 63% discount and their much shorter goals.
- const discovery=milestones.map((row,c)=>row[1].map(n=>n*[1,4,6,13,17,21][c]));
- const cityGoals=[1,180,250,285,345,420];
- const tierGoals=[1,7,5,3.5,2.5,1.7,1.25,1,.79,.64];
- const targets=cities.map((_,c)=>unlock.map((n,t)=>Math.ceil(n*scale(c)*cityGoals[c]*(c?tierGoals[t]:1))));
- function levelsFor(s,c){
-  if(classic(s))return steps[c];
-  if(s.offices[c]?.discovery)return s.curve===35?targets[c]:discovery[c];
-  return milestones[c][c<frontier(s)?0:1]
- }
- function maxType(s,c=0){return modern(s)&&s.offices[c]?9:tier(localEarned(s,c),levelsFor(s,c))}
- function progress(s,c=0){
-  if(modern(s))return {earned:localEarned(s,c),next:Infinity};
-  const earned=localEarned(s,c),levels=levelsFor(s,c);
-  return {earned,next:levels[tier(earned,levels)+1]??Infinity}
- }
+ // Open cities share the same catalogue rule for every save format.
+ // Historic rent counters are accounting data only.
+ function maxType(s,c=0){return s.offices[c]&&catalog[c]?catalog[c].length-1:-1}
+ function progress(s,c=0){return {earned:localEarned(s,c),next:Infinity}}
  function baseFactor(s){
   const current=(s.curve===35||s.curve===37)&&!classic(s);
   const wealth=1+(s.skills[0]>=1?(current?.15:.35):0)+(s.skills[0]>=4?(current?.25:.75):0);
@@ -226,7 +211,7 @@ const Empire=(()=>{
  function kept(s,t){return s.kept.find(k=>k.t===t)}
  function inheritedUnits(s,c,t){
   const k=c===0&&kept(s,t);
-  return k&&(modern(s)||localEarned(s,0)>=levelsFor(s,0)[t])?k.power*bonus(s,k.q)*(s.skills[4]>=4?2:1):0
+  return k?k.power*bonus(s,k.q)*(s.skills[4]>=4?2:1):0
  }
  function units(s,c,t){
   return (s.offices[c].h[t]?.units||0)+inheritedUnits(s,c,t)
@@ -544,31 +529,21 @@ const Empire=(()=>{
    rates??=s.offices.map((_,i)=>normalLocal(s,i));
    const normal=sum(rates),factor=online?seasonFactor(s):1,per=normal*factor;
    if(s.bestRate!==undefined&&normal>s.bestRate)s.bestRate=normal;
-   let gap=active?1-s.frac:dt,threshold=null;
+   let gap=active?1-s.frac:dt;
    if(factor===2)gap=Math.min(gap,s.season.left);
    if(trading)gap=Math.min(gap,B.next(s));
-   // Income from a kept home starts only at its type unlock, never retroactively.
-   if(!modern(s))for(const item of s.kept){
-    const left=levelsFor(s,0)[item.t]-s.offices[0].earned;
-    const homeRate=rates[0]*factor;
-    if(left>0&&homeRate>0&&left/homeRate<=gap){gap=left/homeRate;threshold=levelsFor(s,0)[item.t]}
-   }
    const n=Math.min(dt,gap),value=n*per;
    s.money+=value;s.earned+=value;s.time+=n;dt-=n;
    for(let c=0;c<s.offices.length;c++){
     const o=s.offices[c];
     o.earned+=n*rates[c]*factor;
     if(!online)o.absent=(o.absent||0)+n;
-    if(c===0&&threshold!==null&&n===gap){
-     o.earned=threshold;
-     if(s.offices.length===1)s.earned=threshold
-    }
     if(active&&o.on&&o.team.length&&o.budget>0){
      o.credit+=n*rates[c]*factor*o.budget/100;
      for(let i=0;i<o.team.length;i++)o.cycles[i]=Math.min(1,(o.cycles[i]||0)+n/period(s,o.team[i]))
     }
    }
-   if(trading&&B.advance(s,s.time-n,report)||threshold!==null)rates=null;
+   if(trading&&B.advance(s,s.time-n,report))rates=null;
    if(!online)continue;
    if(s.season)runSeason(s,n);
    s.frac+=n;
@@ -699,6 +674,6 @@ const Empire=(()=>{
  }
  const make=typeof createBusiness==='function'?createBusiness:require('./business.js');
  const B=make({basePrice,boost:normalBoost,baseFactor});
- return {advice,pick,order,milestone,multiplier,capital,marginal,modern,seasonSeconds,seasonInterval,seasonReady,seasonFactor,videoReward,honors:H,totalIncome,peakRate,types,complete,canRebirth,frontier,retire,carriedRent,sealCount,sealQuote,redeemSeals,finishOffer,finish,portfolio,business:B,catalog,label,amenities,albumId,agentNeed,period,opening,promotionCost,names,rent,unlock,prices,cities,streets,ranks,pay,qual,mult,tags,trees,autoLabels,sum,owned,count,maxType,progress,migrate,capacity,baseFactor,boost,rate,local,income,price,quote,step,upgrade,improve,odds,buy,hireCost,hire,canHire,hired,slots,viewGoal,offlineLimit,transfer,promote,agentOpen,unitSpeed,workSpeed,open,assign,candidate,advance,settle,collect,collectVideo,award,start,initial,retain,rebirth,valid}
+ return {advice,pick,order,milestone,multiplier,capital,marginal,modern,seasonSeconds,seasonInterval,seasonReady,seasonFactor,videoReward,honors:H,totalIncome,peakRate,types,complete,canRebirth,frontier,retire,carriedRent,sealCount,sealQuote,redeemSeals,finishOffer,finish,portfolio,business:B,catalog,label,amenities,albumId,agentNeed,period,opening,promotionCost,names,rent,prices,cities,streets,ranks,pay,qual,mult,tags,trees,autoLabels,sum,owned,count,maxType,progress,migrate,capacity,baseFactor,boost,rate,local,income,price,quote,step,upgrade,improve,odds,buy,hireCost,hire,canHire,hired,slots,viewGoal,offlineLimit,transfer,promote,agentOpen,unitSpeed,workSpeed,open,assign,candidate,advance,settle,collect,collectVideo,award,start,initial,retain,rebirth,valid}
 })();
 if(typeof module!=='undefined')module.exports=Empire;

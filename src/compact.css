@@ -72,10 +72,6 @@
 #list .row .pay small,#list .row .pay em,#dialog .pay small,#dialog .pay em{font-size:12px}
 #list .renovate{height:47px;border-radius:12px}
 #list .renovate svg{width:19px;height:19px}
-#list .row.nextHouse{min-height:54px;padding-block:3px;gap:7px}
-#list .nextHouse .art{height:44px;width:44px}
-#list .nextHouse b{font-size:14px}
-#list .nextHouse small,#list #tierDue{font-size:12px}
 #list .staffSummary,#list .legacy,#list .lite{padding:6px 9px;margin-bottom:6px;font-size:14px;border-radius:14px}
 #list .album{gap:6px}
 #list .slot{padding:5px 2px;gap:1px;border-radius:14px}
@@ -154,7 +150,7 @@
 #menu:is([data-tab=houses],[data-tab=agents],[data-tab=cities]){--plate:54px;--row:66px;--column:clamp(110px,30vw,122px)}
 #menu:is([data-tab=houses],[data-tab=agents],[data-tab=cities]) #head{height:46px}
 #menu.starter[data-tab=houses] #list{padding-bottom:0;height:calc(2 * var(--row) + 10px)}
-#menu[data-tab=houses] #list :is(.row.homeRow,.row.nextHouse){height:var(--row);min-height:var(--row);position:relative}
+#menu[data-tab=houses] #list .row.homeRow{height:var(--row);min-height:var(--row);position:relative}
 #menu:is([data-tab=houses],[data-tab=agents],[data-tab=cities]) #list .row .purchase{
  position:relative;isolation:isolate;overflow:hidden;flex:0 0 var(--column);min-width:var(--column);
  height:var(--plate);min-height:var(--plate);padding-inline:2px;letter-spacing:-.03em
@@ -242,12 +238,11 @@
 }
 #head button.plain{border:0;box-shadow:none;background:none;color:var(--leaf);padding-inline:6px}
 #head .positionCount.enough{background:#f9eabd;color:#744818}
-#list .homeRow,#list .row:not(.nextHouse,.legacy),#dialog .row.cityRow{
+#list .homeRow,#list .row:not(.legacy),#dialog .row.cityRow{
  background:none;border:0;border-bottom:1px solid var(--rule);box-shadow:none;border-radius:0
 }
-#list .row:not(.nextHouse),#dialog .row.cityRow{padding-inline:0 3px}
+#list .row,#dialog .row.cityRow{padding-inline:0 3px}
 #list .row:not(.legacy){margin-bottom:2px}
-#list .row.nextHouse{background:#f3eddc;border:0;box-shadow:none;border-radius:var(--small-radius);padding-left:4px}
 #list .homeRow .parcelArt{width:54px;display:grid;place-items:center}
 #list .homeRow .details{gap:6px}
 #list .homeRow .details>span{display:flex;flex-wrap:wrap;align-items:center;gap:1px 5px;line-height:1.26}

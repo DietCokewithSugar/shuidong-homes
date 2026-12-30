@@ -89,7 +89,7 @@ test('带入房契的明细租金立即计入，不影响买价和普通套数',
  s.skills[4]=4;s.kept=[{t:1,c:3,power:3.2,q:2,traits:[]}];
  const cost=E.price(s,0,1);
  assert.ok(E.carriedRent(s,1)>0);
- s.earned=E.unlock[1];s.money=10000;
+ s.earned=0;s.money=10000;
  assert.equal(E.carriedRent(s,1),E.income(s,0,1));
  assert.equal(E.price(s,0,1),cost);assert.equal(E.owned(s),0);
  const carried=E.carriedRent(s,1);E.buy(s,0,1);

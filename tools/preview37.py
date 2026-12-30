@@ -4,6 +4,7 @@ from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root))
 from build import pages
+version=json.loads((root/'package.json').read_text())['version']
 source=pages()['index.html']
 assert source.count("const key='rent_street_live_30';")==1
 text=source.replace("const key='rent_street_live_30';","const key='rent_trial_037';")
@@ -33,7 +34,8 @@ css="""
 @media(max-height:650px){#pickRun .routeWrap img{width:154px}#pickRun button{min-height:52px;padding:6px 10px}}
 @media(orientation:landscape) and (max-height:560px){#pickRun .routeWrap img{display:none}#pickRun .routeWrap{width:min(96%,660px);padding:7px}#pickRun #routeBtns{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}#pickRun .routeList{padding:10px 12px}#pickRun h2{margin-bottom:0}}
 """
-picker="""<dialog id="pickRun" aria-label="选择试玩进度"><div class="routeWrap"><img id="trialBrand" alt="收租街"><div class="routeList"><h2>选择试玩进度<span class="version">经济试玩 · v0.37.0</span></h2><div id="routeBtns"></div><p>各进度独立保存 · 在设置里可切换</p></div></div></dialog>"""
+picker="""<dialog id="pickRun" aria-label="选择试玩进度"><div class="routeWrap"><img id="trialBrand" alt="收租街"><div class="routeList"><h2>选择试玩进度<span class="version">经济试玩 · v__STREET_VERSION__</span></h2><div id="routeBtns"></div><p>各进度独立保存 · 在设置里可切换</p></div></div></dialog>"""
+picker=picker.replace('__STREET_VERSION__',version)
 js="""
 (()=>{
  const saves=SEED_DATA;
@@ -62,7 +64,7 @@ js="""
  }
 })();
 """.replace('SEED_DATA',json.dumps(saves,ensure_ascii=False,separators=(',',':')).replace('</','<\\/'))
-studio=(root/'src/studio.js').read_text().replace('__STREET_VERSION__','0.37.0').replace("const key='rent_street_live_30';","const key='rent_trial_037';")
+studio=(root/'src/studio.js').read_text().replace('__STREET_VERSION__',version).replace("const key='rent_street_live_30';","const key='rent_trial_037';")
 assert text.count(studio)==1
 trial=studio.replace("const key='rent_trial_037';","const key=saveName;").replace("const fresh=()=>E.start(","const fresh=()=>checkpoint?{...JSON.parse(JSON.stringify(checkpoint)),stamp:Date.now()}:E.start(")
 trial=trial.replace("  act('tips',ico('home',25)", """  act('trialPicker',ico('city',25)+'<span>切换试玩进度<small>本机保存，互不覆盖</small></span>'+ico('next',18),'tapRank')+

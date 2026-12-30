@@ -58,15 +58,12 @@ h2{gap:7px}h2 small{font-weight:700;font-size:14px;color:#84683f;letter-spacing:
 .row:last-child{margin-bottom:1px}
 .art{display:block;width:76px;height:76px;aspect-ratio:1;flex:none;object-fit:contain;pointer-events:none}
 .details{flex:1;text-align:left;justify-content:flex-start;gap:6px;min-width:0}
-.details span,.grow,.nextHouse>div,.staffSummary>div,.hint>div{min-width:0;display:grid;gap:3px}
-.details span,.grow,.nextHouse>div{flex:1}
+.details span,.grow,.staffSummary>div,.hint>div{min-width:0;display:grid;gap:3px}
+.details span,.grow{flex:1}
 .row b,.details b{font-size:17px;letter-spacing:-.03em}
 .row small,.details small{color:var(--leaf);font-weight:700;letter-spacing:-.02em}
 .details small{font-size:13px;line-height:1.35}
-.vacant small,.nextHouse small{color:#836d57;font-weight:400}
-.nextHouse{background:#f2e9d5;border:1px dashed #c7b388;box-shadow:none;min-height:70px;padding:5px 16px 5px 9px;gap:12px}
-.nextHouse .art{width:64px;height:64px;filter:grayscale(.8) sepia(.16);opacity:.66}
-.nextHouse b{display:flex;align-items:center;gap:5px;color:#745f45;font-size:15px}
+.vacant small{color:#836d57;font-weight:400}
 .green,.plain,.gold,.danger,.orders,.segments,.renovate{border:var(--line);background:#fff9e9;padding:7px 13px;box-shadow:0 2px 0 #574324;letter-spacing:-.02em}
 .gold,.green,.danger{border-radius:15px;padding:9px 14px;background:#ffdb64;box-shadow:inset 0 3px 0 #fff2ac,inset 0 -4px 0 #f0a934,0 3px 0 #54361c}
 .green{background:#357859;color:#fffbe7;box-shadow:inset 0 2px #66a07b,inset 0 -3px #28553f,0 2px 0 #3e3220}
@@ -217,11 +214,10 @@ input[type=range]{appearance:auto;accent-color:#246446;background:none;padding:0
  #tabs{margin-top:3px;padding-top:4px}#tabs button{min-height:49px;font-size:12px}#tabs button svg{width:23px;height:23px}
  .row{min-height:70px;gap:4px;padding:4px 6px 6px 4px;margin-bottom:6px}
  .details{gap:4px}.row b,.details b{font-size:15px}.row small,.details small{font-size:12px}
- .art,.nextHouse .art{width:57px;height:57px}
+ .art{width:57px;height:57px}
  .homeRow:has(.renovate) .art{width:44px;height:44px}
  .row .pay{min-width:89px;min-height:55px;padding:6px 7px 7px}
  .row .pay b{font-size:14px}.row .pay small,.row .pay em{font-size:11px}
- .nextHouse{min-height:62px}
  .title{min-height:54px}
  .content{padding:7px 0}
  .foot button,.plain{font-size:14px;padding-inline:8px}

@@ -70,10 +70,6 @@ body[data-city="5"]{--pine:#136869}
 .parcelArt{position:relative;display:block;flex:none;border-radius:50%;background:radial-gradient(ellipse at 48% 72%,#dfc7a7 0 18%,#ebd5ac88 28%,transparent 53%)}
 .homeRow .parcelArt .art{width:78px;height:78px;filter:drop-shadow(0 3px 0 #74481220)}
 .parcelArt em{position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);white-space:nowrap;line-height:1.35;background:#32735a;color:#fffbd5;padding:1px 6px;border-radius:8px;font-size:12px}
-.row.nextHouse{background:#f6eaccaa;border:1.5px dashed #cfb27a;border-radius:19px;gap:10px;box-shadow:none}
-.nextHouse .art{filter:sepia(.4) saturate(.7);opacity:.74}
-.nextHouse b{color:#71553c}
-#tierDue{font-size:13px;color:#7a5c3e}
 .gold,.green,.plain,.danger{border:1.7px solid #714524}
 .gold{background:linear-gradient(#ffea92,#ffd354 56%,#ffc140 61%,#ffca54);color:#553215;box-shadow:inset 0 3px #fff6b2,inset 0 -4px #ed9b29,0 3px #88521f}
 .green{background:linear-gradient(#307959,#1f6049);box-shadow:inset 0 2px #84bd8a,inset 0 -3px #1f6049,0 2px #63492d}
@@ -134,7 +130,6 @@ body[data-city="5"]{--pine:#136869}
  .homeRow:has(.renovate) .details{gap:4px}
  .homeRow:has(.renovate) .details b{font-size:16px}
  .homeRow:has(.renovate) .details small{font-size:13px}
- .row.nextHouse{min-height:76px}
  #menu[data-empty="true"] .homeRow .art{width:90px;height:90px}
  #menu[data-empty="true"] .homeRow{min-height:114px}
  #menu[data-empty="true"] .homeRow .pay{min-height:76px;min-width:125px}
@@ -168,8 +163,6 @@ body[data-city="5"]{--pine:#136869}
  .homeRow .pay{min-width:102px;min-height:62px;padding:6px 7px 8px;gap:1px}
  .homeRow .pay b{font-size:15px}
  .homeRow .pay small,.homeRow .pay em{font-size:12px}
- .row.nextHouse{min-height:62px;padding:4px 7px;gap:8px}
- .nextHouse .art{height:52px;width:52px}
  #tabs{padding-top:4px;margin-top:4px}
  #tabs button{min-height:51px;font-size:13px}
  #tabs button svg{width:25px;height:25px}
@@ -193,8 +186,6 @@ body[data-city="5"]{--pine:#136869}
  .homeRow:has(.renovate) .parcelArt .art{width:42px;height:42px}
  .homeRow .pay small,.homeRow .pay em{font-size:12px}
  .parcelArt em{padding:1px 3px;font-size:12px}
- .row.nextHouse small{font-size:12px}
- .row.nextHouse{gap:6px}.nextHouse .art{width:44px;height:44px}
  #head:has(.segments) h2 svg{display:none}
  .property .foot button{padding-inline:5px}
  .property .foot b{font-size:14px}
@@ -204,7 +195,6 @@ body[data-city="5"]{--pine:#136869}
  .fork>span{letter-spacing:-.02em}
  #tabs button{min-height:46px;font-size:12px}
  #tabs button svg{width:22px;height:22px}
- #tierDue{font-size:12px}
 }
 @media(max-height:670px) and (orientation:portrait){
  #deck{max-height:55dvh;gap:10px}
@@ -213,7 +203,6 @@ body[data-city="5"]{--pine:#136869}
  #mission,#mission[data-kind]{min-height:46px}
  .homeRow .pay{min-height:58px}
  .row.homeRow{min-height:70px}
- .row.nextHouse{min-height:55px}
  #walkIn{padding-inline:9px}
 }
 /* Compact landscapes switch as soon as the vertical drawer would lose a row. */

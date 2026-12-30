@@ -1,6 +1,5 @@
 // Injected only in work/qa, never part of a release build or the production save namespace.
 window.inspectLot=inspectLot;
-window.nextTier=()=>E.progress(s,s.city).next;
 window.parcelCenter=i=>Avenue.parcelCenter(i);
 const realNow=Date.now;
 function ownAll(a){
@@ -10,7 +9,7 @@ function ownAll(a){
 function scenarioState(scenario){
  const a=E.start(921451);
  if(scenario==='revisit'){
-  a.runs=1;a.frontier=1;ownAll(a);a.money=1000000;return a
+  a.runs=1;a.frontier=1;ownAll(a);a.money=1e10;return a
  }
  if(scenario==='inherit'){
   // A real rebirth, with a carried deed and ordinary purchases of both types.
@@ -70,7 +69,7 @@ window.scenario=k=>{
 window.terraceSetup=k=>{
  if(!playing())return false;
  if(walk?.active())walk.leave();
- close();if(folded)setFolded(false);tab='houses';mode=1;unlockFlash=null;
+ close();if(folded)setFolded(false);tab='houses';mode=1;
  const now=realNow();Date.now=()=>now;s=E.start(51,now);s.quiet=true;
  if(k==='ledger')E.buy(s,0,0,3);
  if(k==='legacy'){

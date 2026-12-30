@@ -147,7 +147,7 @@ test('管理只增加名额，达到本城门槛仍需手动雇佣',()=>{
  assert.ok(E.buy(s,1,0,E.agentNeed[1]-2));assert.deepEqual(o.team,[]);
  assert.ok(E.buy(s,1,0));assert.deepEqual(o.team,[]);assert.ok(E.hire(s,1));assert.deepEqual(o.team,[0]);reload(s)
 });
-test('两种旧档按原有档位换算，保留资金、房产、岗位和各城最佳，不能带入超速库存',()=>{
+test('两种旧档开放所有房型，保留资金、房产、岗位和各城最佳，不能带入超速库存',()=>{
  for(const shared of [false,true]){
   const s=developed(),o=s.offices[1];
   s.points=8;s.skills=[2,1,1,3,1];s.runs=4;
@@ -158,10 +158,10 @@ test('两种旧档按原有档位换算，保留资金、房产、岗位和各�
   for(const a of s.offices){delete a.cycles;delete a.opened;a.work=599;if(shared)delete a.earned}
   if(shared)s.earned=4700000;
   const old=reload(s),copy=structuredClone(old);
-  assert.equal(E.maxType(old,1),5);
+  assert.equal(E.maxType(old,1),9);
   const rate=E.rate(old);assert.equal(E.migrate(old),old);assert.equal(old.version,17);
-  assert.equal(E.maxType(old,1),5);assert.equal(E.rate(old),rate);
-  assert.ok(E.progress(old,1).next>old.offices[1].earned);
+  assert.equal(E.maxType(old,1),9);assert.equal(E.rate(old),rate);
+  assert.equal(E.progress(old,1).next,Infinity);
   for(const k of ['skills','points','money','earned','seed','lifetime'])assert.deepEqual(old[k],copy[k]);
   assert.deepEqual(old.offices[1].h,copy.offices[1].h);assert.equal(old.offices[1].target,5);
   assert.equal(old.album[15].power,o.h[5].top.power);assert.deepEqual(old.offices[1].cycles,[0]);
@@ -312,22 +312,17 @@ test('新曲线开局立即收到收藏租金，无需跨过累计门槛',()=>{
   E.advance(s,70);near(s.earned,70*r);near(E.rate(s),r)
  }
 });
-test('分公司收入不能提前激活总部珍藏房，跨门槛时全局与本城分别结算',()=>{
+test('旧档继承房在本城零收入时直接计租，各分公司独立记账',()=>{
  const s=start();s.points=s.skills[4]=1;s.runs=1;
  assert.ok(E.buy(s,0,0));
  permit(s,1);assert.ok(E.open(s,1));E.buy(s,1,0);
  delete s.frontier;delete s.mapSeed;s.offices[0].h.length=1;s.offices[0].earned=s.earned=0;
- const t=E.maxType(s)+1;
+ const t=9;
  s.kept=[{t,q:2,power:2,c:0,traits:[[0,5]]}];
- const first=E.local(s,0),other=E.local(s,1),from=s.earned;
- const wait=(E.progress(s).next-from)/first;
- const b=structuredClone(s);
- E.advance(s,wait*.9);assert.ok(s.earned>E.unlock[t]);
- assert.equal(E.income(s,0,t),0);
- E.advance(s,wait*.1+1);assert.ok(E.income(s,0,t)>0);
- E.advance(b,wait+1);
- near(E.progress(s).earned,E.unlock[t]+E.local(s,0));
- near(E.progress(s,1).earned,other*(wait+1));
+ assert.ok(E.income(s,0,t)>0);
+ const first=E.local(s,0),other=E.local(s,1),b=structuredClone(s);
+ E.advance(s,7);E.advance(s,13);E.advance(b,20);
+ near(E.progress(s).earned,first*20);near(E.progress(s,1).earned,other*20);
  near(s.earned,E.progress(s).earned+E.progress(s,1).earned);
  near(s.earned,b.earned);near(s.money,b.money);reload(s)
 });
@@ -372,7 +367,7 @@ test('短离线直接结算，长离线每次最多 20 分钟，未领取账单�
 
 test('后期高额租金结算与钱包使用不同数量级，离线回归仍能读档',()=>{
  const a=start(92);
- a.money=a.earned=E.unlock.at(-1)*2048;
+ a.money=a.earned=E.price(a,0,9)*4096;
  assert.ok(E.buy(a,0,E.names.length-1,8)&&E.buy(a,0,0));
  a.money=a.earned/5;
  for(let ms=0;ms<32;ms++){

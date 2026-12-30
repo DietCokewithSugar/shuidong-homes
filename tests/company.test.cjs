@@ -50,7 +50,7 @@ test('旧存档一次性退扩岗和超额人员费用，原有房型与称号�
  delete s.company;delete s.curve;
  const [o,b]=s.offices;s.auto[1]=true;
  o.level=1;o.team=[1,2];o.cycles=[.1,.2];b.team=[3];b.cycles=[.3];
- E.buy(s,1,0,8);b.earned=E.progress(s,1).next;a.ok(E.buy(s,1,1));
+ E.buy(s,1,0,8);a.equal(b.earned,0);a.ok(E.buy(s,1,1));
  s.money=100;s.earned=1e12;
  const old=E.progress(s,1),income=E.totalIncome(s),before=E.rate(s),m=roundTrip(s);
  a.equal(m.money,100+1650+220+594+850*2+3800);a.equal(E.totalIncome(m),income);

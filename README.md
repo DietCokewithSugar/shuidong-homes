@@ -2,11 +2,11 @@
 
 <a href="art/shouzujie-logo.png"><img src="art/shouzujie-logo.webp" alt="收租街" width="280"></a>
 
-[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.37.0
+[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.37.1
 
-## v0.37.0 六城经营与重生
+## v0.37.1 六城经营与重生
 
-已开放城市的十种房型均可直接购买。取消本城累计租金门槛，调整连续购房的涨价和整批增租规则。正式包保留网页与 TapTap 各自的进度。五进度本地试玩入口仅用于开发验证。
+新旧存档的每座已开城市都有十种房型，现金足够即可购买。继承房立即起租，公司页从开局就能查看。正式包保留网页与 TapTap 各自的进度。五进度本地试玩入口仅用于开发验证。
 
 中介页顶部可选买房预算。TapTap 版在预算下方显示「看广告」和累计进度。看完 6 次可永久增加 1 个全公司席位。开启旺季和领取离线双倍的有效观看也算在内。
 
@@ -28,7 +28,7 @@ TapTap 版点皇冠查看总收益、秒租或广告观看榜。每行显示名�
 
 新档在每座已开放城市可购买全部十种房型。买齐十种后进入下一城，集齐最远城市后可重生。按顺序首通需经历六轮、五次重生、21 段城市经营。买房按钮显示整笔订单的保底增租，含 5、10、25、50、100、200、500 套的整类加成。点开详情可翻新或精装。继承的房产产生租金，带「本轮待购」的房型需在本轮再买一次。
 
-同房型逐段涨价，达到 120 套后改为线性加价。已完成城市回访时仅结算一笔启动金，不计入收租成绩。各城使用同一重生加成。副总裁和总裁优选模式可跨城买房，受派出城市的预算与全公司预留现金限制。v0.36.8 的 35 号曲线在载入时迁移，按房型保住原有秒租下限，现金和历史收租不追补。更早的经典存档在重生时切换。
+同房型逐段涨价，达到 120 套后改为线性加价。已完成城市回访时仅结算一笔启动金，不计入收租成绩。各城使用同一重生加成。副总裁和总裁优选模式可跨城买房，受派出城市的预算与全公司预留现金限制。v0.36.8 的 35 号曲线在载入时迁移，按房型保住原有秒租下限，现金和历史收租不追补。更早的存档保留当轮房价，房型从载入时全部开放。
 
 TapTap 版启用云存档后自动备份。进入「设置 → 云存档」可手动备份、换机恢复或找回上次本机进度。点地图皇冠查看全服总收益榜、秒租榜和广告观看榜。玩家确认参与后自动上报成绩。构建三榜自测包请运行 `npm run build:tap:street`。普通网页继续本机自动保存。设置页使用小猴爱玩工作室提供的原图。网页与 TapTap 渠道独立存档。见 [TapTap H5 构建与验收](docs/TapTap.md)。
 
@@ -109,11 +109,14 @@ python3 -m http.server 8080 --directory dist
 ```sh
 npm run check
 npm run pace:curve
+npm run build:tap:street
 python3 tools/layout.py
 python3 -m http.server 8081 --directory work/qa
 ```
 
 `npm run check` 依次运行单元测试、六城模拟、开局模拟并构建发布包。当前使用 tests/journeys37.cjs 和 tests/player37.cjs 进行每次重生后的逐城经营。npm run pace:curve 跑七类路线，各 12 个种子，每局完成十次重生。另跑 npm run pace:paired 对照相同存档下的连续投资，npm run pace:extra 加入天赋、千套囤房和托管测试。旧版本 runs.cjs 和 curve.cjs 只作历史参考。
+
+使用 Playwright 与本机 Chromium 时，指定 CHROMIUM_PATH 后运行 node tools/catalogue-qa.cjs，检查网页和 TapTap 两种包载入旧档后的买房、读档与公司入口。
 
 要重建本地五进度版，先将基线 v0.36.8 的 src 目录放在 work/old 下，使 work/old/empire.js 可读取。运行 node tests/replay37.cjs 和 python3 tools/preview37.py --slots。安装 Playwright 并指定 CHROMIUM_PATH 后执行 node tools/slots37.cjs 与 node tools/touch37.cjs。后者从独立单进度版的空档开始，按前台时钟加速，逐次操作界面。
 

@@ -30,7 +30,7 @@ test('首次购房自动佩戴，离线只加一次，佩戴和卸下不影响�
  assert.equal(E.collect(s),null);assert.equal(s.honors.nights,1);assert.equal(s.money,before+gross);
  assert.deepEqual(H.refresh(s,E),[]);assert.equal(s.honors.wear,'')
 });
-test('旧档按真实记录补发，不改变旧城门槛，自动买房和翻新跨重生累计',()=>{
+test('旧档按真实记录补发，全部房型可直接购买，自动买房和翻新跨重生累计',()=>{
  const s=E.start(45,1);fill(s);s.automatic=3;
  E.buy(s,0,0,6);E.improve(s,0,0);E.finish(s,0,0);
  const before=E.rate(s);assert.ok(E.valid(s));
