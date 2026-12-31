@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),out=path.join(root,'work/qa/bar');
 fs.mkdirSync(out,{recursive:true});
-const sizes=[[320,568],[360,640],[390,844],[568,320],[640,360],[667,320],[740,360],[844,390],[1024,768]];
+const sizes=[[320,568],[360,640],[390,844],[568,320],[609,320],[610,320],[620,320],[640,360],[667,320],[740,360],[844,390],[1024,768]];
 function measure(){
  const find=q=>document.querySelector(q), box=q=>find(q).getBoundingClientRect();
  const fail=[];
@@ -14,7 +14,7 @@ function measure(){
    check(a.top===b.top&&a.bottom===b.bottom&&a.height>=44,'alignment');
    check(a.right+4<=b.left&&d.top>=a.bottom&&b.right<=m.right,'bounds');
    check(c.left>=b.right+3||c.top>=b.bottom&&c.left>d.right,'settings');
-   for(const q of ['#landlord','#wallet button:first-child','#wallet button:last-child','#location','#mapTools button']){
+   for(const q of ['#landlord','#wallet button:first-child','#wallet button:last-child','#location','#garageButton','#mapTools button']){
     const r=box(q),target=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
     check(target?.closest('button')===find(q),'target '+q)
    }

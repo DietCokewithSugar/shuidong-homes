@@ -15,9 +15,9 @@ def source(name):
 
 def pages(h5=False, board='', boards=None):
     if boards is not None:
-        if (not h5 or board or len(boards) != 3 or len(set(boards)) != 3 or
+        if (not h5 or board or len(boards) not in (3, 4) or len(set(boards)) != len(boards) or
                 not all(re.fullmatch(r'[a-z0-9]{18}', item) for item in boards)):
-            raise ValueError('Expected three unique TapTap public IDs: income, rent, ads.')
+            raise ValueError('Expected unique TapTap public IDs in order: income, rent, ads, optionally cars.')
     if board and (not h5 or not re.fullmatch(r'[a-z0-9]{18}', board)):
         raise ValueError('Pass the 18-character TapTap leaderboard ID only with --taptap.')
     channel = 'const RentChannel=' + json.dumps({'h5': h5, 'board': boards or board})
@@ -28,9 +28,9 @@ def pages(h5=False, board='', boards=None):
         return base64.b64encode((ROOT / 'art' / filename).read_bytes()).decode('ascii')
     welcome = source('welcome.html').replace('<!--LOGO-->', webp('shouzujie-logo.webp'))
     arrival = source('welcome.css').replace('<!--TOWN-->', webp('welcome-huizhou.webp'))
-    style = '\n'.join((font, source('numbers.css'), source('studio.css'), source('walk.css'), source('interiors.css'), source('terrace.css'), source('compact.css'), source('taptap.css'), source('profile.css'), arrival))
+    style = '\n'.join((font, source('numbers.css'), source('studio.css'), source('walk.css'), source('interiors.css'), source('terrace.css'), source('compact.css'), source('taptap.css'), source('profile.css'), source('garage.css'), source('reveal.css'), arrival))
     art = '\n;'.join((source('model.js'), source('venues.js'), source('resorts.js'), source('atlas.js'), source('frontage.js')))
-    scripts = ('tokens', 'dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','jinli-panda','jinli-creek','jinli-street','street-plan','jinli','axis-palace','axis-gates','axis-hutong','axis','pu-sky','pu-bund','pu-ferry','pujiang','park-avenue','park-terrace','park-life','manhattan','regions', 'site-work', 'sunlight', 'avenue', 'numbers', 'lodging', 'tenancies', 'exchange', 'tower', 'business', 'honors', 'empire', 'ledger-import', 'rewards', 'rental-goals', 'walk-clock', 'quay', 'walk-view', 'walk', 'vault', 'interiors', 'taptap', 'cloud-save', 'medals', 'honor-tap', 'profile', 'consent', 'welcome', 'studio')
+    scripts = ('tokens', 'motor', 'dongjiang-bridges','dongjiang-civic','dongjiang-homes','dongjiang','jinli-panda','jinli-creek','jinli-street','street-plan','jinli','axis-palace','axis-gates','axis-hutong','axis','pu-sky','pu-bund','pu-ferry','pujiang','park-avenue','park-terrace','park-life','manhattan','regions', 'site-work', 'sunlight', 'avenue', 'numbers', 'lodging', 'tenancies', 'exchange', 'tower', 'business', 'garage', 'honors', 'empire', 'ledger-import', 'rewards', 'rental-goals', 'walk-clock', 'quay', 'walk-view', 'walk', 'vault', 'interiors', 'taptap', 'cloud-save', 'medals', 'honor-tap', 'profile', 'consent', 'welcome', 'reveal', 'garage-ui', 'studio')
     version = json.loads((ROOT / 'package.json').read_text('utf8'))['version']
     if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version):
         raise ValueError('Expected a numeric game version.')
@@ -54,7 +54,7 @@ def main():
     cli.add_argument('--web', type=Path, metavar='DIRECTORY', help='Write web pages only')
     cli.add_argument('--taptap', action='store_true', help='Build a portrait TapTap H5 channel package')
     cli.add_argument('--board-id', default='', help='Public TapTap leaderboard ID. Omit to hide the board.')
-    cli.add_argument('--boards', nargs=3, metavar=('INCOME','RATE','ADS'), help='Three public leaderboard IDs')
+    cli.add_argument('--boards', nargs='+', metavar='ID', help='Public leaderboard IDs in order: income, rate, ads, optionally cars')
     args = cli.parse_args()
     out = args.web or ROOT / ('tap-dist' if args.taptap else 'dist')
     out.mkdir(exist_ok=True, parents=True)

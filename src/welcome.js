@@ -3,7 +3,7 @@ function makeWelcome({$,host,rights,cloud,bridge,profile,autoEnabled}){
  const list=$('gateList'),prefs=$('preferences'),doc=$('gateDoc');
  const options=[
   [cloud,'cloud','home','自动云备份','进度存到 TapTap，换机可恢复'],
-  [bridge.hasRank,'rank','crown','参与全服排行',bridge.world?'展示头像、昵称和三榜成绩':'公开昵称和累计购房数'],
+  [bridge.hasRank,'rank','crown','参与全服排行',bridge.carBoard?'公开头像、昵称和四榜成绩（含藏车分）':bridge.world?'展示头像、昵称和三榜成绩':'公开昵称和累计购房数'],
   [host?.createAchievementManager,'honors','trophy','同步成就','将已解锁的成就同步到 TapTap'],
   [host?.getUserInfo,'avatar','agents','使用 TapTap 头像','房东主页展示头像和昵称']
  ].filter(([available])=>available);

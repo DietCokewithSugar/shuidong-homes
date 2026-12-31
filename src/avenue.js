@@ -164,10 +164,12 @@ const Avenue=(()=>{
  // Stage traffic, structure and scaffolding together, without copying
  // the entire model into two intermediate arrays for every work frame.
  let staging=new Float32Array(0),colors=new Float32Array(0);
- function moving(cars,structure,tools){
-  const size=cars.length+structure.length+tools.length;
+ const noParts=new Float32Array(0);
+ function moving(cars,structure,tools,ride=noParts){
+  const size=cars.length+structure.length+tools.length+ride.length;
   if(staging.length<size)staging=new Float32Array(Math.ceil(size/16384)*16384);
   staging.set(cars);staging.set(structure,cars.length);staging.set(tools,cars.length+structure.length);
+  if(ride.length)staging.set(ride,size-ride.length);
   return staging.subarray(0,size)
  }
  function blocks(city,types,arriving,base,focus,coverage){
@@ -644,6 +646,15 @@ const Avenue=(()=>{
   }
   ctx.restore()
  }
+ // Keep a new car on the same depth-tested layer as traffic. The camera,
+ // skyline mask and income state are unaffected by a change in the garage.
+ let rideId=-1,drive=null,arrivalTime=0;
+ function setCar(id){
+  const next=typeof Motor!=='undefined'&&Motor.valid(id)?id:-1;
+  if(next===rideId)return;
+  rideId=next;drive=next<0?null:Motor.arrival(next);arrivalTime=clock;
+  if(!paused&&width&&height&&!document.hidden&&scene){draw();schedule()}
+ }
  function draw(){
   if(job&&clock-start>=job.duration)settle();
   const sky=quiet||media?.matches?null:Regions.skyAt(city,clock);
@@ -651,11 +662,12 @@ const Avenue=(()=>{
   bake();
   cars.length=0;
   let mesh=traffic(city,ring,clock+4,n,sky?.rain,cars,cityBox);
+  const ride=drive&&!bird?drive(city,sites[0],active()?clock-arrivalTime:2):noParts;
   const p=job?min(1,(clock-start)/job.duration):0;
   if(job){
    const [structure,worksite]=SiteWork.mesh(job,p);
-   mesh=moving(mesh,structure,worksite)
-  }
+   mesh=moving(mesh,structure,worksite,ride)
+  }else if(ride.length)mesh=moving(mesh,noParts,noParts,ride)
   raster(tinted(mesh));
   const ctx=motion.getContext('2d'),{scale:k}=view(motion.width,motion.height,n);
   if(active()){
@@ -732,6 +744,7 @@ const Avenue=(()=>{
   }
   n=k;city=state.city;counts=next.slice();levels=incoming.slice();
   sites=Regions.sites(city);
+  if(changed)arrivalTime=clock;
   types=samples(counts,changed||n<old?[]:previous);
   const scale=view(width,height,n).scale,before=view(width,height,old).scale;
   const fresh=types.findIndex((t,i)=>t!==previous[i]);
@@ -796,5 +809,5 @@ const Avenue=(()=>{
   if(show&&!changed&&lens===1&&scale<before)zoom=stage.animate?.([{transform:'scale('+min(1.33,before/scale)+')'},{transform:'scale(1)'}],{duration:360,easing:'cubic-bezier(.18,.77,.31,1)'});
   schedule()
  }
- return {init,update,pick,adjust}
+ return {init,update,pick,adjust,setCar}
 })();

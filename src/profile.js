@@ -31,7 +31,7 @@ function makeProfile({E,get,host,panel,act,art,models,money,tick,fmt,save,toast,
   if(!showing&&!pending.length)return;
   const now=performance.now();
   if(document.hidden||page()||$('play').inert||!owned()||
-     (!$('season').hidden&&$('toast').classList.contains('on'))){
+     $('toast').classList.contains('on')){
    news.hidden=true;lastTick=0;return
   }
   if(lastTick)left-=Math.min(500,now-lastTick);
@@ -53,7 +53,7 @@ function makeProfile({E,get,host,panel,act,art,models,money,tick,fmt,save,toast,
   news.classList.toggle('compact',compact);
   if(!showing){
    showing=pending.shift();left=pending.length?2400:3300;
-   const item=showing,kind=item.kind==='hidden'?'隐藏成就解锁':item.kind==='city'?'城市成就解锁':'成就解锁';
+   const item=showing,kind=item.kind==='hidden'?'隐藏成就解锁':item.kind==='city'?'城市成就解锁':item.kind==='garage'?'跑车成就解锁':'成就解锁';
    news.innerHTML='<div class="honorPrize"><i class="prizePin">'+honorPin(item,70)+'</i>'+
     '<div class="prizeName"><small>'+kind+'</small><b>'+item.title+'</b></div>'+
     '<div class="prizeBonus"><small>'+(item.effect?H.effects[item.effect]:'房租待领')+'</small><b>+'+item.points/10+'%</b></div></div>';
@@ -99,7 +99,8 @@ function makeProfile({E,get,host,panel,act,art,models,money,tick,fmt,save,toast,
    action('all',t?honorPin(t,26)+t.title:'选择称号','wornTitle')+
    '<small>'+at+' · 第 '+(s.runs+1)+' 轮</small></div>'+
    '<div class="passRoof">'+art(roof,s.city)+'</div></div>'+
-   '<div class="powerRow">'+['全城房租','离线奖励','中介提速'].map((x,i)=>'<div><b>+'+(i?b[i]:s.book.honor)/10+'%</b><small>'+x+'</small></div>').join('')+'</div>'+
+   GarageUI.profile(s,act)+
+   '<div class="powerRow">'+['称号加租','离线加成','中介提速'].map((x,i)=>'<div><b>+'+(i?b[i]:s.book.honor)/10+'%</b><small>'+x+'</small></div>').join('')+'</div>'+
    (b[0]>s.book.honor?act('rentTitle','领取全城租金 +'+((b[0]-s.book.honor)/10)+'% · 重生自动领','gold titleClaim'):'')+
    '<div class="bioGrid">'+stats.map(([name,v])=>'<div><small>'+name+'</small><strong>'+v+'</strong></div>').join('')+'</div>'+
    '<div class="pinLabel">最近解锁 <small>图鉴 '+s.album.filter(Boolean).length+' / 60　金印 '+E.sealCount(s)+' / 12</small></div>'+
@@ -108,7 +109,7 @@ function makeProfile({E,get,host,panel,act,art,models,money,tick,fmt,save,toast,
   $('landName').textContent=user?.name||'小房东';
   paintPhoto($('dialog').querySelector('.honorFace'))
  }
- const tabs={growth:'成长',city:'城市',hidden:'隐藏',owned:'已获得'};
+ const tabs={growth:'成长',city:'城市',garage:'跑车',hidden:'隐藏',owned:'已获得'};
  function book(key=tab,scroll=0){
   if(!Object.hasOwn(tabs,key))return;
   tab=key;view='book';

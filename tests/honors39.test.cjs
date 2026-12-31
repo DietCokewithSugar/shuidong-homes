@@ -3,10 +3,10 @@ const E=require('../src/empire.js'),H=E.honors,T=require('../src/honor-tap.js'),
 const {fill}=require('./funds39.cjs');
 const fresh=()=>{const s=E.start(7821,1);H.refresh(s,E);return s};
 const clone=x=>JSON.parse(JSON.stringify(x));
-test('称号簿 60 + 12 + 6，20 项平台映射，无重名、空图标或超额收益',()=>{
- assert.equal(H.list.length,78);
- assert.equal(H.byId.size,78);assert.equal(new Set(H.list.map(t=>t.title)).size,78);
- assert.deepEqual(['growth','hidden','city'].map(k=>H.list.filter(t=>t.kind===k).length),[60,12,6]);
+test('称号簿 60 + 12 + 6 + 7，20 项平台映射，无重名、空图标或超额收益',()=>{
+ assert.equal(H.list.length,85);
+ assert.equal(H.byId.size,85);assert.equal(new Set(H.list.map(t=>t.title)).size,85);
+ assert.deepEqual(['growth','hidden','city','garage'].map(k=>H.list.filter(t=>t.kind===k).length),[60,12,6,7]);
  assert.equal(H.tap.length,20);
  const s=fresh(),all=H.list.map(t=>t.id);
  const data=fs.readFileSync(require.resolve('../src/tokens.js'),'utf8')+';'+fs.readFileSync(require.resolve('../src/medals.js'),'utf8');
@@ -16,7 +16,7 @@ test('称号簿 60 + 12 + 6，20 项平台映射，无重名、空图标或超�
   assert.doesNotMatch(pin(t),/undefined|NaN/);
   if(t.kind==='hidden')assert.ok(t.hint)
  }
- s.honors.got=all;assert.deepEqual(H.bonus(s),[80,231,164]);assert.ok(E.valid(s));
+ s.honors.got=all;assert.deepEqual(H.bonus(s),[93,255,180]);assert.ok(E.valid(s));
  assert.equal(E.period(s,7),20);assert.ok(E.period(s,0)<360)
 });
 test('首次购房自动佩戴，离线只加一次，佩戴和卸下不影响收益',()=>{

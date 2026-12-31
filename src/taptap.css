@@ -25,8 +25,8 @@
 .archiveRow span{display:block;font-size:14px;margin-top:3px}
 #dialog .archiveHint,#archiveWait{font-size:13px;margin:10px 1px;line-height:1.55}
 #dialog .archiveUndo{width:100%;min-height:44px}
-#dialog .boardTabs{display:grid;grid-template-columns:1fr .89fr 1.1fr;gap:6px;padding-bottom:10px}
-#dialog .boardTabs button{padding:0 2px;font-size:14px;min-height:44px}
+#dialog .boardTabs{display:grid;grid-template-columns:1.1fr .9fr 1.3fr .9fr;gap:4px;padding-bottom:10px}
+#dialog .boardTabs button{padding:0 1px;font-size:clamp(12px,3.9vw,14px);min-height:44px;white-space:nowrap}
 #dialog.worldRanks .content{display:flex;flex-direction:column;overflow:hidden}
 .worldRanks .myResult{background:#e8f4e4;border:1px solid #adc8a3;border-radius:14px;padding:9px 11px;color:var(--pine)}
 .worldRanks .myResult small{font-size:12px;margin-top:5px;display:block}
@@ -37,6 +37,8 @@
 #rankingList{overflow:auto;overscroll-behavior:contain;min-height:0;margin-top:8px;text-align:center;font-size:14px;color:var(--ink);padding-bottom:5px}
 #rankingList ol{margin:0;padding:0;list-style:none}
 #rankingList li{min-height:57px;padding:6px 2px;border-bottom:1px solid #634e3120}
+#dialog.localCars #rankingList li>.art{width:100%;height:auto;aspect-ratio:1}
+#dialog.localCars #rankingList [data-rank="0"]>.art{opacity:.6}
 #rankingList .rankMe{background:#e8f4e4;border-radius:10px}
 #rankingList b{text-align:center;line-height:27px;color:#796343}
 #rankingList [data-rank="1"] b{border-radius:10px;background:#ffd369;color:#563215}

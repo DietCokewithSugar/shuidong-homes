@@ -1,5 +1,6 @@
 // Incremental mode. Every money change, including offline rent, goes through this module.
 const Empire=(()=>{
+ const G=typeof Garage!=='undefined'?Garage:require('./garage.js');
  const H=typeof Honors!=='undefined'?Honors:require('./honors.js');
  const catalog=[
   ['毛坯房','老破小','西湖公寓','学区小楼','荔枝大平层','东江豪宅','巽寮湾别墅','骑楼商厦','云海大厦','水东之巅'],
@@ -54,10 +55,11 @@ const Empire=(()=>{
  const spend=(s,x)=>{if(x<0n||x>cash(s))return false;post(s,cash(s)-x);return true};
  const rb=r=>1000+200*Math.min(r,5)+100*Math.min(15,Math.max(0,r-5))+50*Math.min(30,Math.max(0,r-20))+20*Math.min(50,Math.max(0,r-50));
  const sealCount=s=>s.seals?.filter(Boolean).length||0;
- function globalX(s){
+ function baseX(s){
   return BigInt(rb(s.runs))*BigInt(1000+(s.skills[0]>=1?100:0)+(s.skills[0]>=4?200:0))*
    BigInt(1000+10*sealCount(s))*BigInt(1000+s.book.honor)*1000000n
  }
+ const globalX=s=>baseX(s)*BigInt(100+(G.active(s)?.rent||0))/100n;
  const baseFactor=s=>Number(globalX(s))/1e18;
  const discount=s=>s.skills[1]>=4?90n:s.skills[1]>=1?95n:100n;
  const base=(c,t)=>BigInt(scales[c]*prices[t])*100n;
@@ -101,9 +103,17 @@ const Empire=(()=>{
  const unscaled=h=>h?BigInt(h.raw)*BigInt(10000+bands[h.top.t]+bonus(h))+BigInt(h.extra)+BigInt(h.welcome||0):0n;
  const kept=(s,t)=>s.kept.find(h=>h.t===t);
  const carry=(s,t)=>low(BigInt(kept(s,t)?.weight||0),gross(0,t,0,1)*5000000000n*100n*BigInt(10000+bands[t]+1000))*BigInt(s.skills[4]===4?2:1)*BigInt(s.skills[4]>=2?105:100)/100n;
- const typeX=(s,c,t)=>unscaled(s.offices[c].h[t])+(!c?carry(s,t):0n);
- const localX=(s,c)=>BigInt(s.offices[c].subtotal||0)+(c===0?BigInt(s.book.carry):0n);
- const principalX=s=>s.offices.reduce((n,o)=>n+BigInt(o.subtotal||0),BigInt(s.book.carry));
+ // Only active contracts qualify for special rent. The ledger always keeps
+ // the original basis, so changing cars can never compound the multiplier.
+ const special=(s,t,h)=>t<5?G.perk(s,4)||((h?.finish||0)>0?G.perk(s,5):0):(h?.finish||0)>0?G.perk(s,5):0;
+ const tuned=(s,t,h,w)=>w*BigInt(100+special(s,t,h))/100n;
+ const typeX=(s,c,t)=>tuned(s,t,s.offices[c].h[t],unscaled(s.offices[c].h[t]))+(!c?carry(s,t):0n);
+ function localX(s,c){
+  const o=s.offices[c];let x=BigInt(o.subtotal||0)+(c===0?BigInt(s.book.carry):0n);
+  if(G.active(s)?.skill>=4)o.h.forEach((h,t)=>{if(h)x+=unscaled(h)*BigInt(special(s,t,h))/100n});
+  return x
+ }
+ const principalX=s=>s.offices.reduce((n,o,c)=>n+localX(s,c),0n);
  const normalX=s=>s.starter?0n:principalX(s)*globalX(s);
  const rateX=s=>normalX(s)*BigInt(seasonFactor(s));
  const income=(s,c,t)=>s.starter?0:yuan(typeX(s,c,t)*globalX(s)*BigInt(seasonFactor(s)));
@@ -114,7 +124,7 @@ const Empire=(()=>{
  const totalIncome=s=>yuan(BigInt(s.book.prior)+BigInt(s.book.earned));
  function marginal(s,c,t,n=1){
   const raw=segment(BigInt(s.book.principal),gross(c,t,qty(s,c,t),n),!s.runs);
-  return yuan(raw*BigInt(yields[c])*BigInt(10000+bands[t]+bonus(s.offices[c].h[t]))*globalX(s)*BigInt(seasonFactor(s)))
+  return yuan(tuned(s,t,s.offices[c].h[t],raw*BigInt(yields[c])*BigInt(10000+bands[t]+bonus(s.offices[c].h[t])))*globalX(s)*BigInt(seasonFactor(s)))
  }
  const boost=(s,c,t)=>marginal(s,c,t);
  function portfolio(s,c){
@@ -124,13 +134,17 @@ const Empire=(()=>{
  const seasonSeconds=300,seasonInterval=1800;
  const seasonFactor=s=>s.season?.left>0?2:1;
  const seasonReady=(s,c=s.city)=>types(s,c)>=5&&seasonFactor(s)===1&&!(s.season?.wait[c]>0);
- function videoReward(s,kind,c){
+ function videoReward(s,kind,c,ticket,now=Date.now()){
   if(c!==s.city||!s.offices[c]||!Number.isSafeInteger((s.adViews||0)+1))return false;
   if(kind==='season'){
    if(!seasonReady(s,c))return false;
    const wait=s.season?.wait.slice()||zeros(cities.length);
    wait[c]=seasonInterval;
    s.season={left:seasonSeconds,wait}
+  }else if(kind==='keys'){
+   if(!G.daily(s,true,now))return false
+  }else if(kind==='refreshKeys'){
+   if(!G.refreshJobs(s,ticket,now,'ad'))return false
   }else if(kind!=='seat'||!agentOpen(s,c)||s.adViews>=viewGoal)return false;
   s.adViews=(s.adViews||0)+1;
   return true
@@ -223,13 +237,16 @@ const Empire=(()=>{
   if(better(a,prev))s.album[id]=a;
   if(free&&s.skills[0]>=2)h.welcome=String(unscaled(h)*4n);
   const delta=unscaled(h)-old;o.subtotal=String(BigInt(o.subtotal||0)+delta);
-  const gain=yuan(delta*globalX(s)*BigInt(seasonFactor(s)));
-  return {best:{...a,gain,record:!!prev&&better(a,prev)},gain,n,cost:yuan(cost),paid:String(cost),achieved:1}
+  const gain=yuan(tuned(s,t,h,delta)*globalX(s)*BigInt(seasonFactor(s)));
+  const awarded=G.credit(s),dailyKeys=G.progress(s,'homes',n,Date.now(),id);
+  return {awarded,dailyKeys,best:{...a,gain,record:!!prev&&better(a,prev)},gain,n,cost:yuan(cost),paid:String(cost),achieved:1}
  }
  function work(s,c,t,f=false){
   const h=s.offices[c]?.h[t],stage=(f?h?.finish:h?.lv)||0;
-  const delta=BigInt(h?.raw||0)*BigInt(f?25:50)*globalX(s);
-  const fee=delta*BigInt(f?70:s.skills[0]>=3?72:90);
+  const raw=BigInt(h?.raw||0)*BigInt(f?25:50);
+  const firstFit=f&&!h?.finish&&G.perk(s,5);
+  const delta=(tuned(s,t,firstFit?{finish:1}:h,raw)+(firstFit?unscaled(h)*BigInt(firstFit)/100n:0n))*globalX(s);
+  const fee=raw*baseX(s)*BigInt(f?70:s.skills[0]>=3?72:90)*BigInt(100-G.perk(s,f?2:0))/100n;
   return {need:step(stage),stage:stage+1,cost:yuan(fee),fee:String(fee),gain:yuan(delta*BigInt(seasonFactor(s)))}
  }
  const upgrade=(s,c,t)=>work(s,c,t),finishOffer=(s,c,t)=>{
@@ -239,7 +256,7 @@ const Empire=(()=>{
   const o=s.offices[c],h=o?.h[t],w=f?finishOffer(s,c,t):upgrade(s,c,t);
   if(!h||!w||(!f&&h.n<w.need)||!spend(s,BigInt(w.fee)))return false;
   const old=unscaled(h);if(f)h.finish++;else h.lv++;
-  o.subtotal=String(BigInt(o.subtotal)+unscaled(h)-old);return true
+  o.subtotal=String(BigInt(o.subtotal)+unscaled(h)-old);G.credit(s);G.progress(s,'upgrades',1);return true
  }
  const improve=(s,c,t)=>apply(s,c,t,false),finish=(s,c,t)=>apply(s,c,t,true);
  const agentOpen=(s,c=s.city)=>s.runs>0&&!!s.offices[c]&&(s.offices[c].team.length>0||count(s,c)>=agentNeed[c]);
@@ -254,7 +271,7 @@ const Empire=(()=>{
   const o=s.offices[c],r=o?.team[i];if(!(r>=0&&r<7)||!spend(s,BigInt(promotionCost(c,r))*S))return false;
   o.team[i]++;return true
  }
- const period=(s,r)=>r===7?20:20+Math.ceil((periods[r]-20)/(1+(s.skills[2]>=4?.5:s.skills[2]?0.2:0)+H.bonus(s)[2]/1000));
+ const period=(s,r)=>r===7?20:20+Math.ceil((periods[r]-20)/(1+(s.skills[2]>=4?.5:s.skills[2]?0.2:0)+(H.bonus(s)[2]+10*G.perk(s,3))/1000));
  function transfer(s,from,i,to){
   const src=s.offices[from],dest=s.offices[to];
   if(from===to||!Number.isInteger(i)||!Number.isInteger(from)||!Number.isInteger(to)||
@@ -382,7 +399,8 @@ const Empire=(()=>{
   const v=advanceMs(s,d,false),base=BigInt(g.raw)+v;
   if(!base)return;
   g.away+=ms/1000;g.seconds=(elapsed+d)/1000;
-  const extra=low(BigInt(g.value)-BigInt(g.raw)+v*BigInt(H.bonus(s)[1])/1000n,base*BigInt(1200000-elapsed-d)/BigInt(elapsed+d));
+  const extra=low(BigInt(g.value)-BigInt(g.raw)+v*BigInt(H.bonus(s)[1]+10*G.perk(s,1))/1000n,base*BigInt(1200000-elapsed-d)/BigInt(elapsed+d));
+  if(G.perk(s,1))g.hasCarBonus=true;
   g.raw=String(base);g.value=String(base+extra);g.amount=g.gross=yuan(g.value);g.honorCash=yuan(extra);
   s.gift=g;if(ms>=60000)return g
  }
@@ -414,7 +432,7 @@ const Empire=(()=>{
  }
  const award=s=>canRebirth(s)?Math.min(20-s.points,4):0;
  function start(seed,now=Date.now()){
-  const s={version:17,company:true,curve:39,frontier:0,mapSeed:seed>>>0||731,seed:seed>>>0||731,stamp:now,city:0,money:165,earned:0,elapsed:0,time:0,frac:0,dry:0,myth:0,automatic:0,offices:[office()],reserve:0,auto:zeros(4).map(Boolean),
+  const s={garage:G.empty(),version:17,company:true,curve:39,frontier:0,mapSeed:seed>>>0||731,seed:seed>>>0||731,stamp:now,city:0,money:165,earned:0,elapsed:0,time:0,frac:0,dry:0,myth:0,automatic:0,offices:[office()],reserve:0,auto:zeros(4).map(Boolean),
    book:{honor:0,cash:String(165n*S),earned:'0',peak:'0',principal:'0',prior:'0',carry:'0'},
    runs:0,points:0,skills:zeros(5),album:[],totalGrades:zeros(5),lifetime:0,kept:[],quiet:false,sound:true,seen:[],gift:null,history:[]};
   return s
@@ -435,21 +453,21 @@ const Empire=(()=>{
   a.book.prior=String(BigInt(s.book.prior)+BigInt(s.book.earned));a.priorIncome=yuan(a.book.prior);
   a.adViews=s.adViews||0;markPeak(s);a.book.peak=s.book.peak;a.bestRate=s.bestRate;
   a.history=[{seconds:s.time,earned:s.earned,exact:s.book.earned,stars:n},...s.history].slice(0,20);
-  for(const k of ['totalGrades','album','lifetime','sound','quiet','seen','seals','music','musicLevel','fxLevel','season','dry','myth'])if(s[k]!==undefined)a[k]=JSON.parse(JSON.stringify(s[k]));
-  H.carry(s,a);a.book.honor=H.bonus(a)[0];a.kept=retain(a,skills);a.book.carry=String(a.kept.reduce((n,h)=>n+carry(a,h.t),0n));
+  for(const k of ['garage','totalGrades','album','lifetime','sound','quiet','seen','seals','music','musicLevel','fxLevel','season','dry','myth'])if(s[k]!==undefined)a[k]=JSON.parse(JSON.stringify(s[k]));
+  H.carry(s,a);G.credit(a);a.book.honor=H.bonus(a)[0];a.kept=retain(a,skills);a.book.carry=String(a.kept.reduce((n,h)=>n+carry(a,h.t),0n));
   a.auto=a.auto.map((_,i)=>!!autoLabels[i]&&!!s.auto[i]&&i<skills[3]);return a
  }
  function restore(s){
-  if(modern(s)){if(!valid(s))throw Error('invalid ledger');return s}
+  if(modern(s)){if(!valid(s))throw Error('invalid ledger');G.credit(s);return s}
   const adapter=typeof RentLedgerImport!=='undefined'?RentLedgerImport:require('./ledger-import.js');
-  return adapter.upgrade(s)
+  const a=adapter.upgrade(s);G.credit(a);return a
  }
  const migrate=restore;
  function valid(s){
   const int=n=>Number.isSafeInteger(n)&&n>=0,decimal=n=>typeof n==='string'&&/^\d{1,300}$/.test(n);
   const card=k=>k&&int(k.q)&&k.q<5&&int(k.t)&&k.t<10&&int(k.c)&&k.c<6&&decimal(k.weight)&&Array.isArray(k.traits);
   try{
-   if(s.version!==17||!modern(s)||!s.company||!H.valid(s.honors)||s.business||!s.seed||!int(s.seed)||!int(s.city)||!int(s.runs)||(s.priorFrontier!==undefined&&(!int(s.priorFrontier)||s.priorFrontier>5))||s.frontier!==Math.max(s.priorFrontier||0,Math.min(5,s.runs))||s.offices.length!==s.frontier+1||!s.offices[s.city])return false;
+   if(!G.valid(s)||s.version!==17||!modern(s)||!s.company||!H.valid(s.honors)||s.business||!s.seed||!int(s.seed)||!int(s.city)||!int(s.runs)||(s.priorFrontier!==undefined&&(!int(s.priorFrontier)||s.priorFrontier>5))||s.frontier!==Math.max(s.priorFrontier||0,Math.min(5,s.runs))||s.offices.length!==s.frontier+1||!s.offices[s.city])return false;
    if(![s.elapsed,s.lifetime,s.points,s.stamp,s.dry,s.myth,s.reserve,s.automatic,s.adViews||0].every(int)||s.points>20||s.skills.length!==5||s.skills.some(n=>!int(n)||n>4)||sum(s.skills)>s.points||s.auto.length!==4||s.auto.some((v,i)=>typeof v!=='boolean'||(v&&(!autoLabels[i]||i>=s.skills[3]))))return false;
    if(s.starter!==undefined&&(s.starter!==true||!s.runs||s.gift||owned(s)||cash(s)!==0n||s.book.principal!=='0'||s.book.earned!=='0'||hired(s)))return false;
    if(!int(s.book.honor)||s.book.honor>H.bonus(s)[0])return false;

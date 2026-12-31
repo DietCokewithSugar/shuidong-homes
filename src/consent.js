@@ -1,6 +1,7 @@
 // Keep consent out of the save. A restore, rebirth or legacy opt-in cannot grant it.
 const RentConsent=(()=>{
- const version=2,features=['cloud','rank','honors','avatar'];
+ const cars=typeof RentChannel!=='undefined'&&Array.isArray(RentChannel.board)&&RentChannel.board.length===4;
+ const version=cars?3:2,features=['cloud','rank','honors','avatar'];
  const record=(values={})=>{
   const agreed=values.agreed===true;
   return {version,agreed,...Object.fromEntries(features.map(k=>[k,agreed&&values[k]===true]))}
@@ -8,9 +9,9 @@ const RentConsent=(()=>{
  function parse(raw){
   try{
    const x=JSON.parse(raw);
-   if([1,version].includes(x?.version)&&['agreed',...features].every(k=>typeof x[k]==='boolean')){
-    // The new disclosure includes the platform avatar on the list.
-    return record(x.version===1?{...x,rank:false}:x)
+   if([1,2,3].includes(x?.version)&&['agreed',...features].every(k=>typeof x[k]==='boolean')){
+    // v2 added public avatars, v3 adds collection points. No silent opt-in.
+    return record(x.version<version?{...x,rank:false}:x)
    }
   }catch{}
   return null

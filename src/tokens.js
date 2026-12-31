@@ -17,6 +17,9 @@ const tokenArt = (() => {
   const tick='M7 20L16 29L33 11';
   const mark=(d,c)=>line(d,ink,10)+line(d,c,5.25);
   return Object.freeze({
+    car:p('M5 17 11 8Q12 6 16 6H25Q27 6 28 8L34 17Z',blue)+shade('M11 15 16 8H20L15 15',white)
+      +box(5,23,7,12,2,ink)+box(28,23,7,12,2,ink)+p('M4 20Q5 16 10 16H30Q35 16 36 20L37 26Q37 30 32 30H8Q3 30 3 26Z',red)
+      +dot(10,22,3,cream,ink,1.6)+dot(30,22,3,cream,ink,1.6)+line('M16 26H24',ink,3),
     coin:dot(20,20,17,yellow)+shade('M5 25A16 16 0 0 0 35 14Q33 32 16 33Q9 32 5 25',amber)
       +dot(20,20,12.2,'#ffc445','#bc7325',1.7)+line('M8 15A13 13 0 0 1 18 7',cream,2.6)
       +line('M15 14L20 20L25 14M15 20H25M15 24H25M20 20V28',ink,2.7),

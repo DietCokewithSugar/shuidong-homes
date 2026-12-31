@@ -28,7 +28,7 @@ test('第六次视频结算经真实本机写锁保存，重开只记一次，�
 test('科技单独精装后刷新房产列表，原房型数量、翻新等级与团队不变',()=>{
  const s=E.start(41,0);s.runs=1;s.points=4;s.frontier=1;s.skills[3]=4;s.auto[3]=true;E.post(s,10n**6n*E.S);s.offices.push(E.office());
  E.buy(s,0,0,5);E.improve(s,0,0);E.honors.refresh(s,E);s.honors.decorations=1;E.honors.refresh(s,E);
- const ctx={s,E,mode:1,held:false,tab:'houses',nextCity:()=>1,city:()=>0};
+ const ctx={s,E,Garage:require('../src/garage.js'),mode:1,held:false,tab:'houses',nextCity:()=>1,city:()=>0};
  vm.runInNewContext(js.slice(js.indexOf('function signature()'),js.indexOf('function refresh(){')),ctx);
  const from=ctx.signature(),rate=E.rate(s);E.advance(s,5);a.equal(s.offices[0].h[0].finish,1);a.equal(s.offices[0].h[0].lv,1);a.equal(s.offices[0].h[0].n,5);
  a.ok(E.rate(s)>rate);a.notEqual(ctx.signature(),from)

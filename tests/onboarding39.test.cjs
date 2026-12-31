@@ -9,7 +9,7 @@ function options(s){
 test('引导按实际套数、翻新与累计租金解锁；不修改报价、租金或随机数',()=>{
  const s=E.start(41,100);
  assert.deepEqual(options(s),['first']);E.buy(s,0,0);
- assert.deepEqual(options(s),['photo']);E.buy(s,0,0,2);
+ assert.deepEqual(options(s),['garage','photo']);E.buy(s,0,0,2);
  assert.ok(options(s).includes('album'));E.post(s,3000n*E.S);E.buy(s,0,0,2);
  assert.ok(options(s).includes('batch')&&options(s).includes('fix'));
  E.improve(s,0,0);assert.ok(options(s).includes('deco')&&!options(s).includes('fix'));

@@ -1,11 +1,11 @@
 {
   "name": "rental-atlas-h5",
-  "version": "0.39.1",
+  "version": "0.44.0",
   "private": true,
   "scripts": {
     "build": "python3 build.py",
     "build:tap": "python3 build.py --taptap",
-    "build:tap:street": "python3 build.py --taptap --boards l6kfheqdqtbxmedx3f hhgd216wisg66k2ktf ww3xrlp9oznj5cudss",
+    "build:tap:street": "python3 build.py --taptap --boards l6kfheqdqtbxmedx3f hhgd216wisg66k2ktf ww3xrlp9oznj5cudss 4yyez7teln3un76jgj",
     "test": "bash tests/verify39.sh",
     "pace": "bash tests/runs39.sh work/curve 8",
     "check": "npm test && npm run pace && npm run build && npm run build:tap:street",

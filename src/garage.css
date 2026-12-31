@@ -1,0 +1,396 @@
+/* Lacquer, enamel plates and the pine-green compact garage. */
+#location .switchCity{font-size:12px;color:#ffebaa;white-space:nowrap;padding-left:6px;margin-left:3px;border-left:1px solid #fff6}
+#location svg:last-child{width:12px;height:12px}
+.citySummary{font-size:14px;text-align:center;padding:3px 0 10px;color:var(--pine)}
+#dialog .cityRow .grow small{display:block;line-height:1.25}
+#dialog .pinTabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+#dialog .pinTabs button{font-size:13px;white-space:nowrap;min-width:0}
+.carThumb{display:block;min-width:0}
+.carThumb svg,#carTurn svg{width:100%;height:100%;pointer-events:none}
+.carLinks,.carBar,.carDraw,.carPity,.carPity span,.carSpecs,.carMilestone,.carLine,.carSpot,.profileCars,.carLink{display:flex;align-items:center}
+.carLinks,.carDraw,.carBar{gap:6px}
+.carLink{padding:0 6px;gap:3px;color:#62482e;font-size:13px}
+.carLinks .carLink{position:relative;isolation:isolate;min-width:52px;padding:0 10px;color:#4a3c29}
+.carLinks .carLink:before{content:"";position:absolute;z-index:-1;inset:6px 0;background:#fff1c3;border:1px solid #dcb779;border-radius:11px;box-shadow:0 1px #b98c4c}
+.carStage,.carHero{--lit:#93d6ba;position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 30% 115%,var(--lit),transparent 59%),linear-gradient(150deg,#245053,#10312f);color:#fffce3;border-radius:16px;border:1.6px solid #25342a}
+.carStage:before,.carHero:before{content:"";pointer-events:none;position:absolute;inset:0;z-index:-2;background:linear-gradient(105deg,transparent 9%,#fff1 9.2% 10%,transparent 10.2% 12%,#fff2 12.2% 16%,transparent 16.2% 17%,#fff1 17.2% 27%,transparent 27.2%),repeating-linear-gradient(0deg,transparent 0 7px,#0e29232a 7px 8px)}
+.carStage:after,.carHero:after{content:"";position:absolute;pointer-events:none;bottom:10%;left:1%;width:48%;height:42%;border-radius:50%;background:radial-gradient(ellipse,#ecf8dd 0%,#cfebd8 61%,#89ae94 64%,#ecfff3 65% 68%,#4d8072 70%);box-shadow:0 4px 0 #255952,0 6px 0 #1c3939,0 7px 9px #14232763;z-index:-1}
+.carStage{display:grid;grid-template-columns:48% 1fr 18px;gap:6px;text-align:left;width:100%;padding:0 8px 0 0;height:clamp(82px,12dvh,122px);box-shadow:inset 0 1px #fff5}
+.carStage .carThumb{height:clamp(82px,12dvh,122px);transform:translate(3%,-2%)}
+.carCopy{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+.carCopy small,.carSpot small{color:#cbeedb;font-size:12px}
+.carCopy b{font-size:18px;letter-spacing:.02em;line-height:1.15}
+.carCopy>span{display:flex;align-items:center;font-size:12px;white-space:nowrap;gap:5px;color:#ffe289}
+.carGrade{display:inline-block;font-size:11px;padding:2px 6px;line-height:1.25;font-weight:700;background:var(--wash);color:var(--dark);border-radius:6px;white-space:nowrap}
+.g0{--wash:#e5e9e5;--dark:#445a61;--lit:#cbdbdf}
+.g1{--wash:#d9f4cf;--dark:#206132;--lit:#8aeaab}
+.g2{--wash:#d7ecff;--dark:#174d96;--lit:#8ed3ff}
+.g3{--wash:#f1e3ff;--dark:#702885;--lit:#d198ff}
+.g4{--wash:#ffe09b;--dark:#7f3e05;--lit:#ffca5c}
+.g5{--wash:#ffdad2;--dark:#a22229;--lit:#ff8e83}
+.carPity,.carMilestone,.carLine,.carBar{justify-content:space-between}
+.carPity{padding:4px 1px;min-height:32px;gap:3px;font-size:12px;white-space:nowrap;color:#725235}
+.carPity b{color:#96450d}
+.carPity span:first-child{color:var(--pine);font-size:14px;gap:3px}
+.carDraw button{flex:1;min-height:45px;padding:5px;white-space:nowrap;font-size:15px}
+.carDraw button.gold{flex:1.55}
+.carDraw button:disabled,#dialog.garageModal .foot button:disabled{box-shadow:inset 0 -2px #c4b99d;background:#e8e1ce;border:1px solid #b2a585;color:#766b55}
+.carBar{margin-top:3px}
+.profileCars{margin:9px 0 6px;border:1px solid #ddc799;border-radius:15px;overflow:hidden;background:linear-gradient(120deg,#e2edca,#fff0c1);padding:4px 7px;gap:4px}
+.profileCars .passGarage{flex:1;justify-content:flex-start;text-align:left;gap:5px}
+.passGarage .carThumb{width:31%;max-width:88px;height:52px}
+.profileCars b,.profileCars small{display:block;white-space:nowrap}
+.profileCars b{font-size:14px}
+.profileCars small{font-size:12px;margin-top:3px}
+.profileCars .passRank{gap:3px;padding:0 4px;font-size:13px;color:#7e4812}
+#dialog.garageModal .content{padding-inline:1px}
+.carMilestone{font-size:13px;gap:4px;color:#7e5837;padding:9px 3px 4px}
+.carMilestone b{color:#27593c}
+.carHero{--lit:#8cdcbc;position:relative;background:radial-gradient(ellipse at 50% 95%,var(--lit),transparent 62%),linear-gradient(165deg,#315e59,#112f32)}
+.carHero.g4{--lit:#ffcc54;background:radial-gradient(ellipse at 50% 70%,#ffc75c,transparent 72%),linear-gradient(162deg,#70421a,#392631)}
+.carHero.g5{--lit:#ff9989;background:radial-gradient(ellipse at 50% 70%,#ff997a,transparent 68%),linear-gradient(162deg,#802647,#261b3b)}
+.carHero:after{width:82%;left:9%;bottom:16%;height:27%;box-shadow:0 4px 0 #255952,0 5px 0 #1c3939,0 0 23px var(--lit)}
+.carSpot,.carSpecs{justify-content:center;gap:9px;font-size:14px;position:relative}
+.carSpot{padding:11px 6px 0}
+.carSpot strong{font-size:21px;letter-spacing:.045em;line-height:1.22}
+.carSpot small{color:#fff7d4}
+.carSpecs{background:#142722af;padding:7px;color:#fff7e0}
+.carSpecs b{color:#ffdf73}
+#carTurn{width:100%;height:clamp(122px,25dvh,210px);touch-action:none;cursor:grab;outline-offset:-4px}
+#carTurn:active{cursor:grabbing}
+.carEstimate{padding:7px 1px;color:#196045;text-align:center;font-size:15px;line-height:1.25}
+.drawTiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:2px}
+.drawTile,.carTile{flex-direction:column;gap:0;position:relative;background:linear-gradient(#fffdf2,var(--wash));border:1px solid color-mix(in srgb,var(--dark) 35%,transparent);border-radius:9px;padding:3px 1px;min-width:0}
+.drawTile .carThumb{width:100%;height:clamp(29px,8vw,46px)}
+.drawTile b,.drawTile small{font-size:clamp(10px,2.85vw,12px);white-space:nowrap;letter-spacing:-.02em;line-height:1.35}
+.drawTile small{color:var(--dark);font-weight:700}
+.drawTile.selected,.carTile.onRoad{box-shadow:0 0 0 2px var(--dark)}
+.drawTiles.appear button{animation:drivePop .22s ease-out both;animation-delay:calc(var(--step)*.048s)}
+@keyframes drivePop{from{opacity:0;transform:translateY(10px) scale(.92)}to{opacity:1;transform:none}}
+.carTiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:6px 2px}
+.carTile{padding:22px 1px 7px;font-size:14px;border-radius:14px}
+.carTile .carGrade{position:absolute;top:5px;left:6px}
+.carTile .carThumb{width:100%;height:clamp(48px,13vw,74px)}
+.carTile.locked .carThumb{filter:grayscale(.65);opacity:.63}
+.carTile small{color:var(--dark);font-size:12px}
+.carFilters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 6px}
+.carFilters button{font-size:13px;background:#f5eacc;color:#725538;min-height:40px;border-radius:11px}
+.carFilters .chosen{color:#fffbe5;background:var(--pine)}
+
+.carLine{min-height:42px;gap:6px;font-size:13px;border-bottom:1px solid #dfd4b8;padding:4px}
+.carLine b{white-space:nowrap;color:#37644b}
+.carLine span{text-align:right;font-weight:400}
+.driveNote{padding:12px 10px;border-radius:14px;background:#e0efd6;color:#164f3b;text-align:center;font-size:15px;margin:5px 0}
+.driveNote small{display:block;font-size:13px;margin-top:3px}
+.carOdds{width:100%;border-spacing:0;font-size:14px;text-align:center}
+.carOdds td,.carOdds th{padding:5px 0;border-bottom:1px solid #e8dabc}
+.carOdds th{background:#f6ebce;color:#77512d}
+@media(max-width:359px),(orientation:landscape) and (max-height:450px){
+ .carPity,.carCopy>span,.carCopy small{font-size:11px}
+ .carCopy b{font-size:16px}
+ .carPity span:first-child{font-size:12px}
+ .carMilestone{font-size:12px}
+ .carGrade{font-size:10px;padding:1px 4px}
+ .carStage,.carStage .carThumb{height:72px}
+ .carStage{grid-template-columns:45% 1fr 14px;gap:4px}
+ .carDraw button{font-size:14px}
+ .profileCars b,.profileCars .passRank{font-size:12px}
+ .profileCars small{font-size:11px}
+ .passGarage .carThumb{width:28%}
+}
+@media(orientation:portrait) and (max-height:690px){
+ .carStage,.carStage .carThumb{height:66px}
+ .carStage{grid-template-columns:42% 1fr 14px}
+ .carStage:after{width:42%}
+ .carPity{padding-block:2px;min-height:26px}
+ .carCopy{gap:2px}
+ .carCopy b{font-size:16px}
+ .carDraw button{min-height:44px}
+ .carBar{margin:1px 0 0}
+ #carTurn{height:clamp(105px,21dvh,142px)}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #dialog.garageModal{width:min(100%,640px)}
+ #dialog.garageModal .content:has(.drawTiles){display:grid;grid-template-columns:44% 1fr;grid-template-rows:max-content max-content;column-gap:9px;align-items:center}
+ .garageModal .drawTiles{grid-column:2;grid-row:1}
+ .garageModal .carMilestone{padding-top:4px}
+ .garageModal .carEstimate{font-size:13px}
+ #carTurn{height:clamp(82px,29dvh,134px)}
+ .carSpot{padding:6px 4px 0}
+ .carSpot strong{font-size:16px}
+ .carSpecs{font-size:12px;padding:4px;gap:5px}
+ .drawTile .carThumb{height:30px}
+ .drawTile b,.drawTile small{font-size:10px}
+ #world #corner #location{gap:2px;padding-inline:4px}
+ #corner .switchCity{font-size:11px;padding-left:3px;margin-left:1px}
+}
+@media(prefers-reduced-motion:reduce){.drawTiles.appear button{animation:none}}
+/* Make room for the reward row within short drawers; no control overlaps the rail. */
+#play:not(:has(.folded))~#toast{top:calc(var(--top) + var(--top-clearance,0px) + 102px);font-size:13px;max-width:95%;padding:7px 10px}
+#veil:not([hidden])~#toast.on{top:calc(var(--top) + var(--top-clearance,0px) + 3px)}
+@media(orientation:portrait) and (max-height:705px){
+ #dialog.garageModal:has(.drawTiles) #carTurn{height:clamp(90px,18dvh,132px)}
+ .carHero:after{bottom:21%}
+ .drawTiles{gap:4px}
+ .carSpot{padding-top:6px}
+ .carSpot strong{font-size:18px}
+ .carSpecs{padding:5px 0;font-size:13px}
+ .carMilestone{padding-block:6px 1px}
+}
+@media(orientation:landscape) and (max-height:440px){
+ #veil:has(.garageModal){padding:4px 0}
+ #dialog.garageModal{padding-bottom:5px;max-height:calc(100dvh - 10px)}
+ #dialog.garageModal:not(.win) .title{min-height:44px}
+ #dialog.garageModal .content:has(.drawTiles) .carHero:after{bottom:20%}
+ #play:not(:has(.folded))~#toast{left:calc((100% - var(--rail))/2);max-width:calc(100% - var(--rail) - 14px);white-space:normal;font-size:12px;text-align:center}
+}
+@media(orientation:landscape) and (max-height:350px){
+ #dialog.garageModal .carEstimate,#dialog.garageModal .carMilestone{font-size:12px;padding-block:3px}
+}
+/* On a short display the result sheet uses the full height. Keep the HUD behind it. */
+@media(orientation:landscape) and (max-height:440px){
+ #play[inert]:has(~ #veil .garageModal)+#playerBar{z-index:3}
+}
+/* Global catalogue, workshop and task receipts */
+.carStage.g3,.carHero.g3{--lit:#c795ff;background:radial-gradient(ellipse at 32% 105%,#9355cc,transparent 63%),linear-gradient(158deg,#57377d,#211d3a)}
+.carStage.g4{background:radial-gradient(ellipse at 32% 105%,#f4aa41,transparent 63%),linear-gradient(158deg,#76461e,#332131)}
+.carStage.g5{background:radial-gradient(ellipse at 32% 105%,#ff786d,transparent 63%),linear-gradient(158deg,#862549,#241833)}
+.carStage small,.carHero small{color:#fffde6}
+.carTile>i:last-child{position:absolute;right:4px;top:6px;background:#2e5349;color:white;font-size:11px;font-style:normal;border-radius:12px;padding:0 5px}
+.catalogueOptions,.carPager{display:flex;align-items:center;gap:6px;margin:6px 0}
+.catalogueOptions select{width:50%;height:39px;text-align:center;border:1px solid #bbaf93;background:#fffdf4;border-radius:10px;font:inherit;font-size:14px;color:#654826}
+.carPager{justify-content:space-around;font-size:14px}
+.carPager button{min-height:40px;min-width:70px;color:#196448}
+.carPager button:disabled{opacity:.45}
+.carPager b{color:#79571c}
+.carHero.landed:before{content:"";position:absolute;inset:-50% -30%;pointer-events:none;z-index:1;background:linear-gradient(110deg,transparent 42%,#fff6,transparent 58%);animation:carGlimmer .7s ease-out forwards}
+@keyframes carGlimmer{from{transform:translateX(-70%)}to{transform:translateX(70%)}}
+#rankingList li:has(.carThumb){grid-template-columns:30px 58px minmax(0,1fr) auto}
+#rankingList .carThumb{height:38px;display:block}
+.garageModal .toScrap{display:block;color:#9a460d;padding:2px 3px;font-size:13px;min-height:28px;line-height:20px;text-decoration:underline;text-underline-offset:3px}
+.carMilestone:has(.toScrap){padding-block:2px 0}
+.jobRow{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:9px 6px;border-bottom:1px solid #e9e0ca;text-align:left}
+.jobRow b{font-size:15px;color:#164e3c}
+.jobRow small{font-size:12px;color:#81572e;text-align:right}
+.jobRow b small{margin-left:8px;color:#796e5d}
+.jobRow strong{display:flex;justify-content:flex-end;align-items:center;gap:2px;font-size:14px;color:#93501b}
+.jobTrack{height:7px;border-radius:8px;background:#e5e7d7;overflow:hidden}
+.jobTrack i{display:block;height:100%;background:linear-gradient(90deg,#2b876b,#67b57b);border-radius:8px}
+.scrapBank{background:linear-gradient(135deg,#104a3a,#276958);color:#fffae1;border-radius:14px;display:flex;align-items:center;justify-content:space-evenly;padding:12px 2px}
+#dialog .scrapBank small{font-size:12px;color:#e1f8e6}
+#dialog .scrapBank>span{font-size:13px;color:#fbe7a0}
+.scrapBank>div{display:grid;gap:4px;text-align:center}
+.scrapBank b{font-size:21px;display:flex;align-items:center;justify-content:center}
+.scrapLine{display:grid;grid-template-columns:15% auto 1fr auto 14%;font-size:13px;gap:4px;align-items:center;padding:2px;text-align:left;width:100%;border-bottom:1px solid var(--rule);min-height:45px}
+.scrapLine .carThumb{height:36px}
+.scrapLine small{font-size:12px}
+.scrapLine span{color:#904614;text-align:right}
+.carDraw.exchange{margin:10px 0}
+#dialog.garageModal .carDraw.exchange button{min-height:44px;font-size:14px}
+#dialog.garageModal .foot:has(button:nth-child(3)) button{flex:1;padding-inline:1px;white-space:nowrap}
+@media(max-width:360px),(orientation:landscape) and (max-height:360px){
+ .jobRow b,.scrapLine{font-size:13px}
+ .jobRow b small{margin-left:5px}
+ .carPity span:first-child{font-size:12px}
+ .carPity{gap:2px;font-size:11px}
+ #dialog.garageModal .title h1{font-size:16px}
+ .drawTile b,.drawTile small{font-size:10px}
+}
+@media(max-height:360px) and (orientation:landscape){
+ #dialog.garageModal .carMilestone:has(.toScrap){padding:0}
+ #dialog.garageModal .carMilestone .toScrap{min-height:20px;padding:0}
+ .garageModal .carTiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+
+#dialog.garageModal .carDraw.exchange button:disabled{color:#76654b;background:#eee7d5}
+#dialog.garageModal .jobRow small{letter-spacing:0}
+#dialog.garageModal .jobRow b small{color:#73624c}
+#dialog.garageModal .carFilters .chosen{color:#fffdf1}
+#dialog.garageModal .carMilestone b{color:#216145}
+#dialog.garageModal .carTile.locked small{color:#614b33}
+.garageModal .carOdds td:last-child{color:#93501b}
+/* Daily rounds and permanent, recurring key milestones. */
+#dialog.jobSheet{max-height:100%}
+#dialog.jobSheet .content{padding-block:8px}
+.taskTabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;border-radius:14px;padding:3px;background:#f3e9cd;margin-bottom:9px}
+.taskTabs button{border-radius:11px;min-height:38px;font-size:15px;color:#73583a}
+.taskTabs .chosen{background:linear-gradient(150deg,#296f54,#174f40);color:#fff9dd;box-shadow:0 2px 3px #79673e33}
+.jobBanner{display:grid;grid-template-columns:1.42fr 1fr 1fr;align-items:center;gap:3px;background:radial-gradient(circle at 66% 120%,#4d9270,transparent 64%),linear-gradient(130deg,#164939,#16634f);color:#ffffee;border-radius:15px;padding:12px 14px;position:relative;overflow:hidden}
+.jobBanner>div{display:grid;gap:4px;position:relative;z-index:1}
+.jobBanner>.jobQuota{border-left:1px solid #fdf0c338;text-align:center}
+.jobBanner>.jobQuota.used{opacity:.8}
+.jobBanner>div:first-child b{display:flex;align-items:center;gap:3px}
+.jobBanner>div:first-child svg{filter:drop-shadow(0 1px 1px #37240988);flex-shrink:0}
+.jobBanner>.jobQuota b:last-child{color:#fffcef;font-size:15px}
+.jobBanner b{font-size:17px;line-height:1.2;white-space:nowrap}
+.jobBanner b:last-child{color:#ffe098}
+#dialog .jobBanner small{color:#e8f4df;font-size:12px;line-height:1.2;white-space:nowrap}
+
+.jobBanner:before,.jobBanner:after{content:'';position:absolute;width:22%;height:150%;top:-25%;left:43%;transform:skewX(-26deg);background:#e9fdc40c}
+.jobBanner:after{width:4%;left:68%}
+.jobNote strong{font-weight:700}
+.jobNote strong.renewed{color:#126043}
+@keyframes jobGlint{0%{transform:translateX(-300%) skewX(-26deg);opacity:0}40%{opacity:1}100%{transform:translateX(320%) skewX(-26deg);opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+ .jobBanner.jobShine:before{background:linear-gradient(90deg,transparent,#fff4ac70,transparent);animation:jobGlint .75s ease-out both}
+}
+.jobBonus{display:flex;gap:6px;align-items:center;margin:8px 0 2px;justify-content:space-evenly}
+.jobBonus button{font-size:13px;min-height:42px;flex:1;gap:3px;white-space:nowrap;border-radius:12px;border:1px solid #c8b99d}
+.jobBonus .bonusDay{background:linear-gradient(#ffefae,#ffda76);border-color:#e0b550;color:#75400b}
+.jobBonus .bonusAd{color:#225641;background:#fffefa;border-color:#95b099}
+.jobBonus button:disabled{color:#6c685b;border-color:#e0d5ba;background:#f0ebda}
+#dialog .jobBonus>small{color:#796246;margin-right:5px;font-size:12px}
+.dailyJob{display:grid;grid-template-columns:39px minmax(0,1fr) auto 47px;gap:9px;align-items:center;padding:10px 3px;border-bottom:1px solid #e8dfc8}
+.dailyJob>i{width:37px;height:37px;display:grid;place-items:center;background:#f5e6c4;border-radius:12px}
+.dailyJob>div{display:grid;gap:6px;color:#295342}
+.dailyJob>div b{font-size:14px;white-space:nowrap}
+.dailyJob>strong{display:flex;gap:2px;align-items:center;color:#8d4e17;font-size:14px;white-space:nowrap}
+#dialog .dailyJob small{font-size:12px;white-space:nowrap;line-height:1.12}
+.dailyJob>small{text-align:right}
+.dailyJob .jobTrack{height:6px}
+.dailyJob.cleared>i{background:#ddefca}
+#dialog .dailyJob.cleared>small{color:#21674c;font-weight:700}
+.jobNote{font-size:13px;line-height:1.45;color:#724612;text-align:center;margin:9px 0 0}
+#dialog .jobNote small{font-size:12px;display:block;line-height:1.35;margin-top:2px}
+#dialog.jobSheet .foot button.redoDaily{display:flex;flex:1.6;gap:5px}
+#dialog.jobSheet .foot .redoDaily.byVideo:enabled:before,.jobBonus .bonusAd:before{content:'';border-left:10px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent}
+#dialog.jobSheet .foot button.redoDaily:disabled{background:#eee8d5;box-shadow:inset 0 -2px #d5c9b0;color:#786849;border:1px solid #cebfa3;opacity:1}
+@media(max-width:359px),(max-height:620px) and (orientation:portrait){
+ .dailyJob{gap:5px;padding-block:7px;grid-template-columns:34px minmax(0,1fr) auto 41px}
+ .dailyJob>i{width:32px;height:32px}
+ .dailyJob>div b,.dailyJob>strong{font-size:13px}
+ .jobBanner{padding:9px 11px}
+ .jobBanner b,.jobBanner>.jobQuota b:last-child{font-size:14px}
+ .jobBanner>div:first-child svg{width:17px;height:17px}
+ #dialog .dailyJob>div small{font-size:11px}
+ .jobBonus button,.jobNote{font-size:12px}
+ .jobBonus button{gap:2px}
+ .taskTabs{margin-bottom:6px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #dialog.jobSheet .content{padding:3px 1px}
+ .jobBody{display:grid;grid-template-columns:minmax(0,44%) minmax(0,56%);gap:12px;align-items:center}
+ .dailyJob{grid-template-columns:30px minmax(0,1fr) 40px 39px;padding:4px 0;gap:4px}
+ .dailyJob>div{gap:3px}
+ .dailyJob>div b,.dailyJob>strong{font-size:12px}
+ .dailyJob>i{height:29px;width:29px;border-radius:9px}
+ .dailyJob>i svg{width:21px;height:21px}
+ .jobBanner{padding:9px}
+ .jobBanner b{font-size:14px}
+ .jobBanner>div:first-child svg{display:none}
+ .jobBanner>.jobQuota b:last-child{font-size:13px}
+ #dialog .jobBanner small,.jobBonus button,#dialog .jobBonus>small,#dialog .dailyJob small{font-size:11px}
+ .jobBonus button{gap:1px}
+ .jobBonus button svg{width:16px}
+ .taskTabs{margin:0 0 4px;padding:2px}
+ .taskTabs button{min-height:34px;font-size:14px}
+ #dialog .jobNote,#dialog .jobNote small{font-size:12px;line-height:1.2;margin:4px 0 0}
+ #dialog .jobNote small{display:inline;margin-left:12px}
+}
+@media(orientation:portrait) and (max-height:610px){
+ #dialog.dailySheet .content{padding-block:4px}
+ .dailySheet .taskTabs{margin-bottom:4px}
+ .dailySheet .jobBonus{margin:5px 0 0}
+ .dailySheet .dailyJob{padding-block:5px}
+ .dailySheet .jobNote{margin-top:5px}
+}
+/* Tools stay outside the operating menu, including while it is folded. */
+#playerBar{--tools-space:102px}
+#mapTools{
+ display:grid;grid-template-columns:44px 48px;grid-template-rows:48px;
+ grid-auto-rows:44px;gap:3px 4px;justify-items:center;pointer-events:none
+}
+#mapTools button{grid-column:2;pointer-events:auto}
+#mapTools [data-act=settings]{grid-row:1}
+#mapTools #garageButton{grid-column:1;grid-row:1;overflow:visible}
+#mapTools #garageButton:after{inset:0;background:linear-gradient(#fff9df,#ffd774);border-color:#805a26}
+#mapTools #garageButton svg{height:27px;width:27px}
+#garageButton em{position:absolute;pointer-events:none;right:-2px;top:-4px;background:#be391e;
+ color:#fffce6;font-size:10px;line-height:1.35;padding:0 4px;border-radius:7px;
+ border:1.5px solid #fff6dd;box-shadow:0 1px 2px #53220247}
+#garageButton[data-mark=ten] svg{transform:translateY(3px)}
+#garageButton[data-mark=dot] em{width:11px;height:11px;padding:0;top:0;right:0;border-radius:50%}
+/* The floating desktop drawer starts right below the top row. */
+@media(min-width:900px) and (min-height:671px){
+ #mapTools{display:flex;flex-direction:row-reverse;gap:6px}
+ #deck{max-height:min(84dvh,820px,calc(100dvh - var(--base) - var(--top) - var(--top-clearance,0px) - 56px))}
+}
+/* With the coin hidden the two counters need the same amount of room. */
+@media(max-width:348px),(orientation:landscape) and (min-width:610px) and (max-width:645px){
+ #playerBar #wallet{grid-template-columns:1fr 1fr}
+ #playerBar #wallet button+button{padding-inline:1px}
+}
+@container (max-width:65px){
+ #playerBar #wallet .fund :is(#cash,#rate):has(>span:nth-child(7)){font-size:clamp(10px,17.5cqi,12px)}
+ #playerBar #wallet .fund :is(#cash,#rate):has(>span:nth-child(8)){font-size:clamp(10px,15.9cqi,11px)}
+}
+@media(orientation:landscape) and (min-width:610px) and (max-width:645px){
+ #mapTools{top:calc(var(--top) + var(--top-clearance,0px))}
+}
+@media(orientation:landscape) and (min-width:510px) and (max-width:609px){
+ #playerBar{--tools-space:0px}
+ #mapTools{grid-template-columns:44px;grid-template-rows:44px;gap:5px}
+ #mapTools button,#mapTools #garageButton{grid-column:1}
+ #mapTools button:first-child{width:44px;height:44px}
+ #mapTools #garageButton{grid-row:2}
+ #play:not(:has(.folded))~#toast{left:calc((100% - var(--rail) - 50px)/2);max-width:calc(100% - var(--rail) - 64px)}
+}
+@media(orientation:landscape) and (min-width:510px) and (max-width:555px){
+ #world:has(#season:not([hidden])) #mapTools{top:calc(var(--top) + var(--top-clearance,0px) + 99px);grid-template-columns:44px 44px}
+ #world:has(#season:not([hidden])) #mapTools button:first-child{grid-column:2}
+ #world:has(#season:not([hidden])) #garageButton{grid-row:1}
+}
+.profileCars .passGarage{min-width:0}
+.profileCars .passGarage>svg:last-child{margin-left:auto}
+.profileCars .passRank{border-radius:0;border-left:1px solid #bfab7e88;padding-inline:8px 2px}
+#dialog .title:has(.garageBack){gap:2px}
+#dialog .garageBack{width:44px;height:44px;margin-left:-7px}
+#dialog .garageBack~h1{text-align:center;font-size:clamp(15px,4.65vw,18px);letter-spacing:-.04em}
+#dialog .garageBack~.round{margin-right:-7px}
+#veil:has(.garageHome){align-items:center;padding:calc(var(--top) + var(--top-clearance,0px) + 51px) 10px var(--base)}
+#dialog.garageHome{width:min(100%,420px);max-height:100%;border-radius:23px;padding:0 14px 13px}
+#dialog.garageHome .title{gap:3px;min-height:53px}
+#dialog.garageHome .title .round{margin-right:-6px}
+#dialog.garageHome .title h1{display:flex;align-items:center;gap:5px;white-space:nowrap;color:#1c553f}
+#dialog.garageHome .carLinks{margin-left:auto;gap:5px}
+#dialog.garageHome .content{padding:12px 0 0}
+.garageBay .carStage{height:clamp(92px,14dvh,126px)}
+.garageBay .carStage .carThumb{height:100%;min-height:0;transform:translate(2%,-2%)}
+.garageBay .carStage .carCopy small{color:#fff8e7}
+.garageBay .carPity{min-height:38px;line-height:1.2}
+.garageBay .carDraw{gap:8px}
+.garageBay .carBar{margin-top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.garageTile{position:relative;display:grid;justify-items:center;gap:4px;background:#fffdf7;border:1px solid #e1d4ba;border-radius:12px;padding:9px 0;min-width:0;color:var(--pine)}
+.garageTile b{display:flex;align-items:center;gap:4px;font-size:14px;line-height:1.25;white-space:nowrap}
+#dialog .garageTile small{font-size:12px;line-height:1.25;color:#765934;white-space:nowrap}
+.garageTile.ready{border-color:#b8d4b5;background:linear-gradient(#f1f9de,#e1f2d7)}
+#dialog .garageTile.ready small{color:#a44313;font-weight:700}
+.garageTile.ready:before{content:'';position:absolute;right:4px;top:4px;width:6px;height:6px;background:#d95125;border-radius:50%}
+@media(max-width:360px){
+ #dialog.garageHome{padding-inline:10px}
+ #dialog.garageHome .title h1{font-size:16px}
+ #dialog.garageHome .carLinks .carLink{padding-inline:6px;min-width:44px;font-size:12px}
+ .garageBay .carBar{gap:4px}
+ .garageTile b{font-size:13px;gap:3px}
+ .garageTile b svg{width:17px}
+ #dialog .garageTile small{font-size:11px}
+ .garageBay .carPity{font-size:11px}
+ .garageBay .carPity span:first-child{font-size:12px}
+ .profileCars .passGarage{gap:3px}
+ .profileCars .passGarage>svg:last-child{width:12px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #veil:has(.garageHome){padding:calc(var(--top) + var(--top-clearance,0px)) 9px var(--base)}
+ #dialog.garageHome{width:min(100%,588px);padding-bottom:10px}
+ #dialog.garageHome .title{min-height:45px}
+ #dialog.garageHome .content{padding-top:9px}
+ .garageBay{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);align-items:center;gap:5px 12px}
+ .garageBay .carStage{grid-row:1/3;height:96px;grid-template-columns:45% 1fr 12px;gap:3px}
+ .garageBay .carStage .carThumb{height:100%}
+ .garageBay .carCopy b{font-size:16px}
+ .garageBay .carCopy small,.garageBay .carCopy>span{font-size:11px}
+ .garageBay .carPity{font-size:11px;min-height:32px}
+ .garageBay .carPity span:first-child{font-size:12px}
+ .garageBay .carBar{margin-top:4px;grid-column:1/-1}
+ .garageTile{padding:7px 0}
+}

@@ -3,7 +3,11 @@ const RentTap=(()=>{
  // TapTap limits scores to 2^53-1. Count yuan for income and cents for rent
  // and compress only late-game amounts, preserving 13 significant digits.
  const base=1e13,block=9e12;
+ // Collection points are whole numbers. Never apply currency encoding to them.
+ const G=typeof Garage!=='undefined'?Garage:require('./garage.js');
+ const carPoints=n=>Number.isSafeInteger(n)&&(n===0||n>=10&&n<=G.maxScore)?n:null;
  function encode(i,n){
+  if(i===3)return carPoints(n);
   if(typeof n==='string'&&i!==2){
    if(!/^\d{1,300}(?:\.\d+)?$/.test(n))return null;
    const [whole,part='']=n.split('.');
@@ -23,6 +27,7 @@ const RentTap=(()=>{
   return base+(exp-13)*block+mant-1e12
  }
  function decode(i,n){
+  if(i===3)return carPoints(n);
   if(!Number.isSafeInteger(n)||n<0)return null;
   if(i===2)return n;
   if(n<base)return i===1?n/100:n;
@@ -102,25 +107,35 @@ const RentTap=(()=>{
     try{manager[method]({...options,callback})}catch(err){callback.onFailure(err)}
    })
   }
-  const ids=Array.isArray(boardId)?boardId:[];
-  const world=ids.length===3&&new Set(ids).size===3&&ids.every(x=>/^[a-z0-9]{18}$/.test(x))&&typeof host?.getLeaderboardManager==='function';
+  const ids=Array.isArray(boardId)?[...boardId]:[];
+  const world=[3,4].includes(ids.length)&&new Set(ids).size===ids.length&&ids.every(x=>typeof x==='string'&&/^[a-z0-9]{18}$/.test(x))&&typeof host?.getLeaderboardManager==='function';
+  const carBoard=world&&ids.length===4;
   let sending=null,after=0;
-  const sent=[0,0,0];
+  const sent=ids.map(()=>0);
   // Cumulative best values make retries idempotent even after a missed callback.
   async function publish(values,force=false){
-   if(!world||!Array.isArray(values)||values.length!==3)return false;
+   if(!world||!Array.isArray(values)||values.length!==ids.length)return false;
    if(sending)return sending;
    if(!force&&Date.now()<after)return false;
    const scores=[];
-   for(let i=0;i<3;i++){
+   for(let i=0;i<ids.length;i++){
     const score=encode(i,values[i]);
+    if(score===null)return false;
     if(score>sent[i])scores.push({leaderboardId:ids[i],score})
    }
    if(!scores.length)return true;
    after=Date.now()+60000;
    sending=(async()=>{
     manager??=host.getLeaderboardManager();
-    const res=await call('submitScores',{scores},7000);
+    let res;
+    try{res=await call('submitScores',{scores},7000)}
+    catch(err){
+     // A test-only fourth board can reject the entire batch. Preserve updates
+     // to the other three. All boards use best scores, never a running sum.
+     const established=scores.filter(v=>v.leaderboardId!==ids[3]);
+     if(!carBoard||!established.length||established.length===scores.length)throw err;
+     res=await call('submitScores',{scores:established},7000)
+    }
     let ok=true;
     for(const item of scores){
      const result=res?.results?.find(r=>r.leaderboardId===item.leaderboardId);
@@ -179,7 +194,7 @@ const RentTap=(()=>{
     return Number.isFinite(y)&&y>0?Math.ceil(y):0
    }catch{return 0}
   }
-  return {get hasAd(){return hasAd&&!stale},hasRank:world||hasRank,world,watch,cancelLoad,showBoard,menuBottom,publish,standings}
+  return {get hasAd(){return hasAd&&!stale},hasRank:world||hasRank,world,carBoard,watch,cancelLoad,showBoard,menuBottom,publish,standings}
  }
  // A carried deed counts only when originally bought. Ignore malformed counters.
  function units(s){

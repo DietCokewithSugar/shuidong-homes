@@ -43,6 +43,9 @@ const Honors=(()=>{
  secrets.forEach(([id,title,icon,key,n,desc,hint],i)=>add('x_'+id,'hidden',title,icon,i===5||i===11?4:i%2?3:2,key,n,desc,i%3,hint));
  ['水东街街长','火锅店股东','胡同大管家','外滩包租王','摩天楼之主','海岛大亨'].forEach((title,c)=>
   add('city'+c,'city',title,'city',c===5?4:3,'city'+c,10,'集齐'+city[c]+' 10 种房型',c%3));
+ const G=typeof Garage!=='undefined'?Garage:require('./garage.js');
+ G.titles.forEach((title,i)=>add('cars'+i,'garage',title,'car',i===6?4:3,'cars'+i,G.goals[i],
+  '累计点亮 '+G.goals[i]+' 款不同的车',i%3));
  const byId=new Map(list.map(h=>[h.id,h]));
  const tapIds=['homes1','homes4','earned2','earned4','peak2','plan6','rare1','gem1','redo1','deco1','agent1','runs1','x_seal','x_ceo','city0','city1','city2','city3','city4','city5'];
  const tap=list.filter(h=>tapIds.includes(h.id));
@@ -76,6 +79,7 @@ const Honors=(()=>{
    stack:Math.max(0,...hs.map(x=>x.n)),seals:E.sealCount(s),colors:s.totalGrades.filter(Boolean).length,
    tea:+!!os[1]?.h[3]?.finish,lane:+!!(os[2]?.h[6]&&os[2]?.h[7]),bag:+!!(a[34]&&a[35]&&a[36]),isle:+!!(a[44]&&a[54])};
   city.forEach((_,i)=>m['city'+i]=a.slice(10*i,10*i+10).filter(Boolean).length);
+  G.titles.forEach((_,i)=>m['cars'+i]=G.count(s));
   return m
  }
  // Run after settlement, before saving. Existing receipts never earn a retroactive bonus.

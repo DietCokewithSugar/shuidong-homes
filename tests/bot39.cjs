@@ -59,14 +59,14 @@ function decision(s,style,rand){
  if(style==='normal'&&rand()<.22)return viable[Math.floor(rand()*viable.length)];
  return viable.sort((a,b)=>b.cost-a.cost)[0]
 }
-function journey(style,seed,runs,observe=()=>{},trace=false){
+function journey(style,seed,runs,observe=()=>{},trace=false,carPlay=null){
  let s=E.start(seed,1800000000000),d=seed*13>>>0;
  const rand=()=>((d=(Math.imul(1664525,d)+1013904223)>>>0)/2**32);
  const path=[],inputs=[];
  for(let r=0;r<=runs;r++){
   const c=s.city,start=s.money,seq={},begin=s.lifetime;
   A.equal(c,Math.min(r,5));A.equal(s.runs,r);A(E.valid(s));
-  refresh(s);wait(s,3);
+  if(carPlay)carPlay(s);refresh(s);wait(s,3);
   let last=-1,q=1,maxGap=0,at=s.time,rare=null,first=null;
   if(r){
    A.equal(start,0);A.equal(s.money,0);A.equal(E.cash(s),0n);A.equal(E.rateX(s),0n);
@@ -92,7 +92,7 @@ function journey(style,seed,runs,observe=()=>{},trace=false){
     else if(k==='hire')A(E.hire(s,c));
     else if(k==='budget')A(E.assign(s,c,{target:-1,budget:90,on:true,reserve:0}));
     else if(k==='promote')A(E.promote(s,c,0));
-    refresh(s);
+    if(carPlay)carPlay(s);refresh(s);
     if(trace)inputs.push([r,c,s.time,k,t,n,s.money,E.rate(s)]);
     seq[k]=(seq[k]||0)+1;maxGap=Math.max(maxGap,s.time-at);at=s.time
    }else if(style==='idle'&&E.hired(s))delay=30;

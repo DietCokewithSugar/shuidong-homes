@@ -525,6 +525,12 @@
 #head .segments button:nth-child(4){min-width:39px}
 #head .segments button:last-child{min-width:36px}
 @media(max-width:359px){#head:has(.segments) h2{font-size:14px}#head:has(.segments) h2 small{display:none}}
+/* On compact landscape screens the quantity picker shares the side drawer. */
+@media(orientation:landscape) and (min-width:510px) and (max-width:825px){
+ #head .segments button{min-width:clamp(32px,calc((var(--rail) - 56px) * .133),44px)}
+ #head:has(.segments) h2{font-size:14px;min-width:0}
+ #head:has(.segments) h2 small{overflow:hidden;text-overflow:ellipsis}
+}
 .cityYield{display:inline-block;margin-left:6px;font-size:11px;padding:3px 6px;border-radius:8px;background:#d8e9db;color:#145f45;font-style:normal;white-space:nowrap}
 .returnInfo,.agentPlan{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;margin:5px 0;border-radius:12px;background:#eaf1e3;color:#185840}
 .returnInfo small,.returnInfo b{display:block}

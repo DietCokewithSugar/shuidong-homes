@@ -1,11 +1,11 @@
 // Run after build:tap:street. The SDK, saves and portrait images here are all local fixtures.
-const fs=require('node:fs'),path=require('node:path'),E=require('../src/empire'),C=require('../src/consent');
+const fs=require('node:fs'),path=require('node:path'),E=require('../src/empire'),C=require('../src/consent'),G=require('../src/garage');
 const root=path.resolve(__dirname,'..'),out=path.join(root,'work/qa/ranks');
 fs.mkdirSync(out,{recursive:true});
 const sizes=[[320,568],[360,640],[390,844],[568,320],[640,360],[844,390]];
 const tap=fs.readFileSync(path.join(root,'tap-dist/index.html'),'utf8');
 const channel=JSON.parse(tap.match(/const RentChannel=(\{[^\n]+\})/)[1]);
-if(!Array.isArray(channel.board)||channel.board.length!==3)throw Error('Build the three-board channel first');
+if(!Array.isArray(channel.board)||![3,4].includes(channel.board.length))throw Error('Build the three- or four-board channel first');
 function inject(key,seed,choice,cfg){
  window.testAvatars={};
  window.onerror=msg=>document.body.dataset.status=String(msg);
@@ -24,7 +24,7 @@ function inject(key,seed,choice,cfg){
   loadLeaderboardScores({leaderboardId,callback}){
    reads.push(leaderboardId);
    const n=cfg.board.indexOf(leaderboardId);
-   const scores=rows.map((r,i)=>({...r,score:RentTap.encode(n,Math.floor([2.4e14,8.11e14,122][n]/(1+i)))}));
+   const scores=rows.map((r,i)=>({...r,score:RentTap.encode(n,Math.floor([2.4e14,8.11e14,122,2010][n]/(1+i)))}));
    callback.onSuccess({scores,leaderboard:{score:scores[2]}})
   }
  })};
@@ -38,8 +38,14 @@ function measure(){
   for(let i=0;i<100&&!el('.worldButton');i++)await wait(100);
   el('.worldButton').click();
   await document.fonts.ready;
-  for(const i of [0,1,2,0]){
+  for(const i of [0,1,2,3,0]){
    el('[data-act="board:'+i+'"]').click();
+   if(i===3&&RentChannel.board.length===3){
+    check(el('.localCars')&&all('#rankingList li').length===2,'local car rows');
+    check(el('#title').textContent.includes('本机')&&!el('[data-act="shareRank:3"]'),'private car board');
+    check(el('#myValue').textContent==='30 / 2010 分'&&el('#rankingList li').textContent.includes(Garage.catalog[3].name),'local score');
+    continue
+   }
    for(let n=0;n<100&&!el('#rankingList li:first-child img.loaded');n++)await wait(50);
    await Promise.all(el('#dialog').getAnimations().map(a=>a.finished.catch(()=>{})));
    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
@@ -60,7 +66,8 @@ function measure(){
    check(el('#rankSelf').getBoundingClientRect().top>=el('.boardTabs').getBoundingClientRect().bottom,'tabs');
    check(el('#dialog').getBoundingClientRect().top>=el('#wallet').getBoundingClientRect().bottom,'top bar');
    check(el('#dialog .foot').getBoundingClientRect().bottom<=innerHeight+1,'footer');
-   check(all('.boardTabs button').length===3,'tabs');
+   check(all('.boardTabs button').length===4,'tabs');
+   if(i===3)check(el('#myValue').textContent==='670 分','collection points');
    check(all('.boardTabs button').every(b=>b.getBoundingClientRect().height>=43.9),'tab height');
    check(rows[0].querySelector('bdi').clientWidth>=42,'name');
    check(rows[1].querySelector('bdi').clientWidth<rows[1].querySelector('bdi').scrollWidth,'ellipsis');
@@ -75,14 +82,16 @@ function measure(){
    check(el('#rankingList .rankMe .rankTitle').textContent.trim()===label,'row change '+label);
    check(!el('#rankingList li .rankTitle').textContent,'other row')
   }
-  check(new Set(window.rankReads).size===3&&window.rankReads.every(id=>RentChannel.board.includes(id)),'read ids');
+  check(new Set(window.rankReads).size===RentChannel.board.length&&window.rankReads.every(id=>RentChannel.board.includes(id)),'read ids');
   check(window.rankWrites.length&&window.rankWrites.every(w=>RentChannel.board.includes(w.leaderboardId)&&Object.keys(w).length===2),'score fields');
+  if(RentChannel.board.length===4)check(window.rankWrites.some(w=>w.leaderboardId===RentChannel.board[3]&&w.score===30),'car score');
   result('PASS')
  }
  run().catch(e=>result(e.message))
 }
-const seed=E.start(43);seed.money=1e6;for(let i=0;i<10;i++)E.buy(seed,0,0);E.advance(seed,30);seed.adViews=2;E.honors.refresh(seed,E);
-const choice=C.record({agreed:true,rank:true}),run=Date.now();
+const seed=E.start(43);E.post(seed,1000000n*E.S);for(let i=0;i<10;i++)E.buy(seed,0,0);E.advance(seed,30);seed.adViews=2;E.honors.refresh(seed,E);
+G.credit(seed);G.draw(seed,10,()=>0);
+const choice={...C.record({agreed:true,rank:true}),version:channel.board.length===4?3:2},run=Date.now();
 const frames=sizes.map(([w,h],i)=>{
  const key='rank_qa_'+run+'_'+i,file='rank-'+w+'.html';
  const fixture='('+inject.toString()+')('+[key,seed,choice,channel].map(v=>JSON.stringify(v)).join(',')+');';
