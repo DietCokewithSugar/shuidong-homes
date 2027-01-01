@@ -1,0 +1,75 @@
+/* The objective always names the next unowned type. The thumbnail and
+   milestone share the street's existing models; the meter is real cash. */
+#mission[data-kind=missing] {grid-template-columns:32px minmax(0,1fr) auto;column-gap:7px;padding-left:6px}
+#mission[data-kind=missing] #goalIcon {width:32px;height:32px;align-self:center;background:linear-gradient(#ffe7a6,#ffcf63);border-radius:9px}
+#mission #goalIcon .art {width:31px;height:31px;filter:drop-shadow(0 1px 1px #52340a29)}
+#mission[data-kind=missing] #goalTitle {white-space:nowrap;letter-spacing:0;color:#fffbed}
+#mission[data-kind=missing] #goalValue {font-variant-numeric:tabular-nums;font-weight:700;color:#fff9c2}
+#mission[data-phase=save] .track i {background:linear-gradient(to bottom,#d3fdb3,#6ddd94)}
+#mission[data-phase=near] #goalValue,#mission[data-phase=soon] #goalValue {color:#ffdd62}
+#mission[data-phase=soon]:before,#mission.landmarkGoal:before {box-shadow:inset 0 0 0 1.5px #ffc75b,0 2px #513a24}
+#mission.landmarkGoal:before {background:linear-gradient(120deg,#275464,#153a42)}
+#mission.landmarkGoal .track i {background:linear-gradient(90deg,#ffb135,#fff2a5)}
+#mission[data-phase=ready]:before {background:linear-gradient(155deg,#ffeb97,#ffcc56);box-shadow:inset 0 2px #ffffc3,0 2px #754222}
+#mission[data-kind=missing][data-phase=ready] :is(#goalValue,#goalTitle){color:#57310c}
+#mission[data-phase=ready] .track i{background:#28845c;box-shadow:inset 0 1px #1327}
+#mission[data-phase=ready] #goalIcon{background:#fff1bf}
+#list .homeRow.savesTime .dealTip {top:-2px;bottom:auto;left:1px;border:1px solid #fff6d7;background:#12664c;border-radius:8px;padding:1px 5px;color:#fffada;line-height:1.3;font-size:11px;box-shadow:0 1px 2px #4d332832}
+#list .homeRow.savesTime .dealTip:before {content:"";display:inline-block;background:#ffdc72;clip-path:polygon(40% 0,100% 0,57% 43%,95% 43%,14% 100%,33% 55%,1% 55%);width:8px;height:11px;vertical-align:-1px;margin-right:2px}
+#list .homeRow.savesTime .art{transform:translateY(5px) scale(.88)}
+#list .homeRow.savesTime .parcelArt em{bottom:-3px;top:auto}
+#world #message.timing{
+ display:flex;align-items:stretch;gap:0;max-width:calc(100% - 12px);width:max-content;left:50%;transform:translateX(-50%);
+ padding:0;border-radius:15px;border:1.5px solid #4d381d;box-shadow:0 3px #654624,0 6px 15px #40271c3b;
+ background:#fff5d6;color:#4f3616;overflow:hidden;text-align:left;font-variant-numeric:tabular-nums;
+}
+#message.timing>span{display:grid;align-content:center;gap:2px;padding:7px 13px;line-height:1.3;font-weight:700;white-space:nowrap}
+#message.timing .speedCopy{min-width:0;background:linear-gradient(145deg,#fffcf1,#ffecb3);box-shadow:inset 0 2px #fff8}
+#message.timing .speedCopy>*{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#message.timing strong{font-size:15px;color:#54361a}
+#message.timing small{font-size:12px;color:#186144}
+#message.timing .speedResult{
+ flex:none;border-left:2px dotted #fff2b8;align-items:center;justify-items:center;
+ background:linear-gradient(145deg,#247858,#0d493e);box-shadow:inset 0 2px #ffffff5c;
+}
+#message.timing .speedResult b{color:#ffdc76;font-size:19px}
+#message.timing .speedResult small{color:#fffdea}
+#message.timing s{color:#d1e9dc;font-weight:400}
+#message.timing.level .speedResult{background:linear-gradient(130deg,#5f6254,#47483b)}
+#message.timing.slower .speedResult{background:linear-gradient(135deg,#9c592a,#74391d)}
+#message.timing.slower s{color:#ffdfbe}
+#message.timing.slower .speedResult b,#message.timing.level .speedResult b{color:#fff4cd;font-size:16px}
+#dialog .recordTime {font-size:15px;color:#195c44;font-weight:700;margin:5px auto;line-height:1.4}
+#dialog .recordTime.slower{color:#91471b}
+#dialog .recordTime small{display:block;font-size:13px}
+#forecast {margin:7px 0 6px;padding:8px 11px;border-radius:13px;border:1px solid #abc5a0;background:linear-gradient(145deg,#f1f9e7,#e1eed5);font-size:14px;line-height:1.45;color:#244b39;text-align:left;font-variant-numeric:tabular-nums}
+#forecast>div {display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+#forecast strong{color:#126344;font-size:16px}
+#forecast .slower{color:#924320}
+#forecast .paths {color:#3c5849;font-size:13px;margin:3px 0}
+#forecast .paths b{color:#194233}
+#forecast small {display:block;font-size:12px;color:#526555;margin-top:3px}
+#forecast .shortcut {display:flex;justify-content:space-between;width:100%;min-height:44px;margin:5px 0 2px;border-radius:10px;color:#fffbdd;font-size:14px;font-weight:700;padding:6px 10px;background:linear-gradient(#287456,#15553e)}
+#forecast .shortcut svg{flex:none}
+@media(orientation:landscape) and (min-width:510px) and (max-height:670px){
+ #forecast {margin:0 0 7px 46%;padding:6px 8px}
+}
+@media(min-width:900px) and (min-height:671px){
+ #play:not(:has(.folded)) #world #message.timing{left:calc((100% - var(--panel)) / 2);bottom:95px}
+}
+@media(max-width:360px),(orientation:landscape) and (max-width:744px){
+ #mission[data-kind=missing] {column-gap:4px;padding-right:8px}
+ #mission[data-kind=missing] #goalTitle,#mission[data-kind=missing] #goalValue{font-size:12px}
+ #message.timing>span{padding:5px 8px}
+ #message.timing strong{font-size:14px}
+ #message.timing .speedResult b{font-size:16px}
+ #message.timing small{font-size:11px}
+ #list .homeRow.savesTime .dealTip{font-size:10px}
+}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.quiet) #mission[data-phase=soon] #goalIcon {animation:keyReady .9s ease-in-out infinite alternate}
+ body:not(.quiet) #mission[data-phase=ready] #goalIcon {animation:keyPop .4s ease-out}
+ body:not(.quiet) #mission[data-kind=missing] .track i {transition:width .25s ease-out}
+}
+@keyframes keyReady{to{box-shadow:0 0 8px #ffe383}}
+@keyframes keyPop{0%{transform:scale(.88)}55%{transform:scale(1.14)}100%{transform:scale(1)}}

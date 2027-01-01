@@ -1,0 +1,59 @@
+/* Keep the live city and its camera mounted. The HUD returns in its original state. */
+body.cityShow #deck {display:none!important}
+body.cityShow #playerBar,body.cityShow #world>:not(#avenue),body.cityShow #avenue>div>div,body.cityShow #toast {visibility:hidden}
+#cityFinale {
+ position:fixed;inset:0;z-index:100;overflow:hidden;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;
+ color:#fff9e6;--foil:#ffdc86;--deep:#0a2829;--wash:#17274a70;
+}
+#cityFinale canvas,#cityFinale::before,#cityFinale::after {
+ display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none
+}
+#cityFinale canvas[hidden] {display:none}
+#cityFinale::before,#cityFinale::after {content:""}
+#cityFinale::before {
+ background:radial-gradient(ellipse at 50% 42%,transparent 21%,#100f2939 63%,var(--deep) 111%),var(--wash);
+ opacity:var(--dusk,0)
+}
+#cityFinale::after {
+ background:linear-gradient(to top,var(--deep),var(--deep) 3%,transparent max(46%,178px));
+ opacity:var(--shade,0)
+}
+#cityFinale .finaleTitle {
+ position:absolute;bottom:max(9%,calc(env(safe-area-inset-bottom,0px) + 18px));left:0;right:0;z-index:1;
+ pointer-events:none;text-align:center;white-space:nowrap;text-shadow:0 2px 4px var(--deep),0 2px 18px var(--deep);
+ opacity:0;will-change:transform,opacity
+}
+#cityFinale .finaleTitle strong {
+ display:block;margin:.17em 0 .23em;font-size:clamp(27px,9vw,52px);line-height:1.32;letter-spacing:.036em;
+ padding-left:.036em;font-weight:700;filter:drop-shadow(0 2px 0 #6433176e);
+}
+#cityFinale .finaleTitle strong i {font-style:normal;letter-spacing:-.32em}
+#cityFinale .finaleTitle span {
+ display:flex;align-items:center;justify-content:center;gap:10px;
+ color:var(--foil);font-size:clamp(14px,3.9vw,19px);letter-spacing:.14em
+}
+#cityFinale .finaleTitle svg {height:1.04em;width:clamp(56px,17vw,88px);fill:currentColor;overflow:visible}
+#cityFinale .finaleTitle svg:last-child {transform:scaleX(-1)}
+#cityFinale .finaleTitle p {font-size:clamp(15px,4.1vw,20px);font-weight:400;letter-spacing:.1em;line-height:1.6}
+#cityFinale .finaleTitle p b {margin-left:.55em;color:var(--foil)}
+#cityFinale .finaleTitle p b::after {
+ content:'';display:inline-block;width:.48em;height:.48em;margin:0 .12em .12em .22em;transform:rotate(45deg);
+ border:solid currentColor;border-width:2px 2px 0 0
+}
+#cityFinale button {
+ position:absolute;z-index:2;right:max(var(--side,12px),env(safe-area-inset-right));top:calc(var(--top,12px) + var(--top-clearance,0px));
+ min-height:44px;min-width:78px;isolation:isolate;gap:5px;color:#fffbea;font-size:14px
+}
+#cityFinale button::before {
+ content:"";position:absolute;z-index:-1;inset:4px 0;border:1px solid #fff3c385;border-radius:22px;background:#112231c9
+}
+#cityFinale button::after {
+ content:"";width:12px;height:10px;background:currentColor;clip-path:polygon(0 0,50% 50%,50% 0,100% 50%,50% 100%,50% 50%,0 100%)
+}
+#cityFinale button:focus {outline:none}
+#cityFinale.usingKeys button:focus-visible::before {outline:2px solid #fff6d2;outline-offset:2px}
+@media(max-height:540px){
+ #cityFinale .finaleTitle {bottom:max(3%,env(safe-area-inset-bottom,0px))}
+ #cityFinale .finaleTitle strong {font-size:clamp(21px,7.2dvh,32px);margin:.085em 0 .12em}
+ #cityFinale .finaleTitle span,#cityFinale .finaleTitle p {font-size:clamp(13px,4dvh,16px)}
+}

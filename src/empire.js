@@ -122,9 +122,13 @@ const Empire=(()=>{
  const rate=s=>yuan(rateX(s));
  const peakRate=s=>yuan(high(BigInt(s.book.peak),normalX(s)));
  const totalIncome=s=>yuan(BigInt(s.book.prior)+BigInt(s.book.earned));
- function marginal(s,c,t,n=1){
+ // Pre-season marginal income, in the same ledger units as normalX. Never roll a deed here.
+ function marginalNormalX(s,c,t,n=1){
   const raw=segment(BigInt(s.book.principal),gross(c,t,qty(s,c,t),n),!s.runs);
-  return yuan(tuned(s,t,s.offices[c].h[t],raw*BigInt(yields[c])*BigInt(10000+bands[t]+bonus(s.offices[c].h[t])))*globalX(s)*BigInt(seasonFactor(s)))
+  return tuned(s,t,s.offices[c].h[t],raw*BigInt(yields[c])*BigInt(10000+bands[t]+bonus(s.offices[c].h[t])))*globalX(s)
+ }
+ function marginal(s,c,t,n=1){
+  return yuan(marginalNormalX(s,c,t,n)*BigInt(seasonFactor(s)))
  }
  const boost=(s,c,t)=>marginal(s,c,t);
  function portfolio(s,c){
@@ -498,6 +502,6 @@ const Empire=(()=>{
   if(target<=s.book.honor)return false;
   s.book.honor=target;markPeak(s);return true
  }
- const api={S,restore,claimStarter,advance,progress,applyTitle,unit,globalX,normalX,rateX,localX,dec,cash,yuan,due,maxBuy,post,markPeak,rb,yields,prices,scales,grades,bands,segment,contract,gross,unscaled,office,discount,boost,baseFactor,advice,pick,order,milestone,marginal,modern,seasonSeconds,seasonInterval,seasonReady,seasonFactor,videoReward,honors:H,totalIncome,peakRate,types,complete,canRebirth,frontier,retire,carriedRent,sealCount,sealQuote,redeemSeals,finishOffer,finish,portfolio,business,catalog,label,amenities,albumId,agentNeed,period,names,cities,streets,ranks,pay,qual,mult,tags,trees,autoLabels,sum,owned,count,maxType,migrate,capacity,agentOpen,boost,rate,local,income,price,quote,step,upgrade,improve,odds,buy,hireCost,hire,canHire,hired,slots,viewGoal,offlineLimit,transfer,promote,promotionCost,opening,open,assign,candidate,settle,collect,collectVideo,award,start,initial,retain,rebirth,valid};return api
+ const api={S,restore,claimStarter,advance,progress,applyTitle,unit,globalX,normalX,rateX,localX,dec,cash,yuan,due,maxBuy,post,markPeak,rb,yields,prices,scales,grades,bands,segment,contract,gross,unscaled,office,discount,boost,baseFactor,advice,pick,order,milestone,marginal,marginalNormalX,modern,seasonSeconds,seasonInterval,seasonReady,seasonFactor,videoReward,honors:H,totalIncome,peakRate,types,complete,canRebirth,frontier,retire,carriedRent,sealCount,sealQuote,redeemSeals,finishOffer,finish,portfolio,business,catalog,label,amenities,albumId,agentNeed,period,names,cities,streets,ranks,pay,qual,mult,tags,trees,autoLabels,sum,owned,count,maxType,migrate,capacity,agentOpen,boost,rate,local,income,price,quote,step,upgrade,improve,odds,buy,hireCost,hire,canHire,hired,slots,viewGoal,offlineLimit,transfer,promote,promotionCost,opening,open,assign,candidate,settle,collect,collectVideo,award,start,initial,retain,rebirth,valid};return api
 })();
 if(typeof module!=='undefined')module.exports=Empire;

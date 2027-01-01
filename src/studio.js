@@ -71,6 +71,7 @@ function save(state=s){
  if(!vault?.write(state))return false;
  saveOK=true;$('saveWarning').hidden=true;
  if(added.length&&state===s)profile.changed(added);
+ if(state===s)watchCompletions();
  return true
 }
 const B=E.business;
@@ -104,6 +105,7 @@ function load(last,prev){
  return fresh()
 }
 let mapEvent=null,mapSlot=-1,walk=null;
+const F=RentForecast;
 const host=RentChannel.h5?window.tap:null;
 let cloudStore;
 try{cloudStore=window.localStorage}catch{}
@@ -127,18 +129,70 @@ function engine(){
   }
  }catch{}
 }
+// Completion belongs to the current run, never to the all-time album.
+// A loaded save is a baseline, not another purchase. Keep this queue out
+// of the wallet and out of the cloud save.
+let showCity=null,finalePlayer=null,finishState=null,finishMask=0,queued=[];
+function completedMask(){
+ return s.offices.reduce((m,o,c)=>E.complete(s,c)?m|(1<<c):m,0)
+}
+function watchCompletions(){
+ const now=completedMask();
+ if(finishState!==s){
+  finishMask=now;finishState=s;queued=[];return
+ }
+ if(now===finishMask)return;
+ for(let c=0;c<s.offices.length;c++)if(now&(1<<c)&&!(finishMask&(1<<c)))queued.push(c);
+ finishMask=now;
+ queueMicrotask(playNextCity)
+}
+function leaveFinale(restore=true){
+ if(showCity===null)return;
+ finalePlayer?.stop();finalePlayer=null;showCity=null;
+ Avenue.endFinale();
+ $('play').inert=$('playerBar').inert=!!page||!!walk?.active();
+ if(restore&&playing()){
+  paintMap(true);profile.tickProfile();
+  if(!page&&document.activeElement===document.body)$('mission').focus({preventScroll:true})
+ }
+}
+function playNextCity(){
+ if(!queued.length||showCity!==null||page||walk?.active()||welcome.active||adClaim||hold||
+    !saveOK||document.hidden||hostHidden||finishState!==s||!current())return;
+ const c=queued.shift();
+ if(!E.complete(s,c))return;
+ stop();cancelHold();hideTip();Rewards.clear();
+ showCity=c;mapEvent=null;
+ $('play').inert=$('playerBar').inert=true;
+ profile.tickProfile();
+ try{
+  paintMap(true);
+  finalePlayer=CityFinale.start({
+   city:c,next:c===s.frontier?E.cities[c+1]:null,quiet:quiet(),
+   audio:()=>({context:sfx,volume:fxLevel()/100}),
+   paused:()=>document.hidden||hostHidden||!playing(),
+   done:()=>leaveFinale()
+  });
+  Avenue.beginFinale(c,quiet()?0:3200)
+ }catch(error){
+  leaveFinale();console.warn('城市演出未启动',error)
+ }
+}
+const showCityActive=()=>showCity!==null;
 function paintMap(force=false){
- const c=city(),h=office().h,paused=!playing()||!!page||document.hidden||hostHidden||!!walk?.active();
+ const c=showCity??city(),h=s.offices[c].h,paused=!playing()||!!page||document.hidden||hostHidden||!!walk?.active();
+ const build=E.types(s,c)===9&&!h[9]?.n?F.target(E,s,c):null;
+ const plan=build?.landmark?build.progress/1000:null;
  const levels=E.names.map((_,i)=>h[i]?.lv||0);
  const street=B.street(s,c);
- const key=[c,s.mapSeed,s.garage?.active,E.count(s,c),paused,quiet(),E.rate(s),...levels,JSON.stringify(street)].join(':');
+ const key=[c,plan,s.mapSeed,s.garage?.active,E.count(s,c),paused,quiet(),E.rate(s),...levels,JSON.stringify(street)].join(':');
  const event=paused?null:mapEvent;
  if(!force&&!event&&key===mapKey)return;
  if(event)mapEvent=null;
  mapKey=key;
  $('panorama').hidden=c>4;
  Avenue.setCar(s.garage?.active??-1);
- Avenue.update({season:E.seasonFactor(s)===2,city:c,mapSeed:s.mapSeed,street,counts:E.names.map((_,i)=>(h[i]?.n||0)+(carried(c,i)?1:0)),rates:E.names.map((_,i)=>E.income(s,c,i)),levels,quiet:quiet(),paused,event})
+ Avenue.update({plan,season:E.seasonFactor(s)===2,city:c,mapSeed:s.mapSeed,street,counts:E.names.map((_,i)=>(h[i]?.n||0)+(carried(c,i)?1:0)),rates:E.names.map((_,i)=>E.income(s,c,i)),levels,quiet:quiet(),paused,event})
 }
 const film='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="5"/><path fill="currentColor" stroke="none" d="M10 8v8l6-4z"/></svg>';
 const clockLabel=v=>[Math.floor(Math.ceil(v)/60),Math.ceil(v)%60].map(x=>String(x).padStart(2,'0')).join(':');
@@ -181,11 +235,19 @@ function header(){
 }
 function affordable(){
  if(!folded&&tab==='houses'&&E.modern(s)){
-  const c=city(),rec=E.advice(s,c,E.owned(s)>=5?mode:1);
+  const c=city(),goal=F.target(E,s),qty=E.owned(s)>=5?mode:1;
+  // Use the quantity the player actually sees, even during a long press.
+  const choices=qty||((i)=>Number($('list').querySelector('[data-listing="'+i+'"] .purchase')?.dataset.act.split(':')[2]));
+  const faster=F.best(E,s,goal,choices);
+  const rec=goal?null:E.advice(s,c,qty);
   for(const row of $$('#list [data-listing]')){
    const tip=row.querySelector('.dealTip'),i=+row.dataset.listing;
-   const best=s.starter?c===s.frontier&&i===0:rec?.t===i;
-   const label=best&&s.starter?'免费领房':best&&rec.work?'推荐'+rec.work:tip.dataset.next||(best?(c&&!E.count(s,c)?'新城首选':'推荐'):'');
+   const quick=faster?.i===i,ready=goal?.t===i&&goal.ms===0;
+   const best=s.starter?c===s.frontier&&i===0:quick||ready||rec?.t===i;
+   const label=best&&s.starter?'免费领房':quick?'快'+F.duration(faster.seconds):ready?'可买1套':best&&rec?.work?'推荐'+rec.work:tip.dataset.next||(best?'推荐':'');
+   row.classList.toggle('savesTime',quick);
+   if(quick)tip.title='先买'+faster.n+'套，预计提前'+F.duration(faster.seconds)+'买到'+nameOf(goal.t);
+   else if(tip.title)tip.removeAttribute('title');
    if(tip.textContent!==label)tip.textContent=label;
    row.classList.toggle('isPick',best)
   }
@@ -209,7 +271,7 @@ function holdings(c){
 const needsReceipt=()=>!!s.gift&&s.offices.length===E.frontier(s)+1&&E.complete(s);
 function goal(){
  if(s.starter)return ['starter','免费领'+E.cities[s.frontier]+E.label(s.frontier,0),'领房收租',1,1,'starter','key'];
- const n=E.owned(s),c=nextCity(),t=E.maxType(s,city())+1,o=office();
+ const n=E.owned(s),c=nextCity(),o=office();
 
  const guide=RentalGoals.next(E,s);
  if(!n&&guide)return ['start',s.kept.length?'本轮第一套':guide.title,price(guide.cost)+' 开始收租',0,1,'start','key'];
@@ -220,20 +282,11 @@ function goal(){
  if(E.canRebirth(s)&&c<6)return ['prestige','重生解锁'+E.cities[c],E.award(s)?'天赋 +'+E.award(s)+' 点':'已集齐 10 种',10,10,'tab:talents','talents'];
  if(c===6&&E.complete(s))return ['full','六城圆满 · 可重生',fmt(n)+' 套',1,1,'tab:talents','crown'];
  if(here!==c-1&&E.complete(s,here))return ['back','回到'+E.cities[c-1],E.types(s)+' / 10 种',E.types(s),10,'visit:'+(c-1),'city'];
- const empty=E.catalog[here].map((_,i)=>i).filter(i=>i<t&&!o.h[i]?.n);
- const available=empty.filter(i=>E.price(s,here,i)<=s.money);
- const firstType=available.at(-1)??empty[0]??-1;
- if(firstType>=0&&!guide){
-  if(E.modern(s)&&units&&available.length===0){
-   const recommended=E.advice(s,here);
-   const wait=(E.price(s,here,firstType)-s.money)/Math.max(1,E.rate(s));
-   if(wait>12&&recommended&&recommended.gain>=.012*E.rate(s)){
-    const i=recommended.t;
-    return ['best',(recommended.work||'推荐买')+nameOf(i),gain(recommended.gain)+'起',1,1,'house:'+i,'key']
-   }
-  }
-  const cost=E.price(s,here,firstType);
-  return ['missing','买下'+nameOf(firstType),s.money>=cost?price(cost):funded(cost),s.money,cost,'house:'+firstType,'key']
+ const aim=F.target(E,s);
+ if(aim&&(!guide||guide.kind==='buy'&&guide.t===aim.t)){
+  const i=aim.t,finish=E.types(s,here)===9;
+  const title=(finish?'9/10 · ':'买下')+nameOf(i);
+  return ['missing',title,F.time(aim.ms),aim.progress,1000,'house:'+i,'home',aim]
  }
  if(guide){
   const fix=guide.kind==='renovate',cost=guide.cost,missing=cost-s.money;
@@ -254,11 +307,17 @@ function goal(){
 }
 // The active goal belongs to the street, independent of the selected tab.
 function goalBar(){
- const [id,title,value,amount,total,cmd,icon]=goal(),el=$('mission');
+ const [id,title,value,amount,total,cmd,icon,aim]=goal(),el=$('mission');
+ const phase=!aim?'':!aim.ms?'ready':aim.ms<=10000?'soon':aim.ms<=30000?'near':'save';
+ const ready=phase==='ready'&&el.dataset.phase==='soon'&&cmd===el.dataset.act&&el.dataset.city===String(city());
+ el.dataset.phase=phase;el.dataset.city=city();el.classList.toggle('landmarkGoal',!!aim?.landmark);
+ if(ready&&!page&&!showCityActive()&&!quiet()&&!hostHidden&&playing())tone(0);
  if(el.dataset.kind!==id||$('goalTitle').textContent!==title){
   el.dataset.kind=id;
   $('goalTitle').textContent=title;
-  $('goalIcon').innerHTML=ico(icon,27)
+  const slot=$('goalIcon');
+  slot.innerHTML=aim?art(aim.t):ico(icon,27);
+  if(aim)models(slot)
  }
  if(cmd!==el.dataset.act&&cmd.startsWith('house:')&&tab==='houses'&&!folded&&!page&&!quiet()){
   const row=$('list').querySelector('[data-act="'+cmd+'"]')?.closest('.homeRow');
@@ -359,7 +418,7 @@ function updateTip(){
  if(tipOwner!==s){hideTip();tipOwner=s;tipAfter=performance.now()+800}
  const now=performance.now();
  if(tipActive&&now>=tipUntil){hideTip();tipAfter=now+1250;return}
- if(s.starter||page||walk?.active()||welcome.active||s.gift||folded||held||hold||document.hidden||
+ if(showCityActive()||s.starter||page||walk?.active()||welcome.active||s.gift||folded||held||hold||document.hidden||
     !$('honorNews').hidden||$('toast').classList.contains('on')||$('message').classList.contains('on')){
   tipBox.hidden=true;return
  }
@@ -605,6 +664,8 @@ function refresh(){
    Numbers.text(el.querySelector('b'),moneyPrecise(E.local(s,i))+'/秒')
   }
  }
+ if(E.types(s,c)===9&&!o.h[9]?.n)paintMap();
+ if(page==='house')previewOffer(arg);
  if(page==='cities')for(const el of $$('[data-city-total]')){
   const i=+el.dataset.cityTotal;
   Numbers.text(el,amountLabel(E.portfolio(s,i).total)+' · '+moneyPrecise(E.local(s,i))+'/秒')
@@ -630,6 +691,7 @@ function cancelOffer(){
 }
 function close(){
  if(page==='garageResult')garage.stop();
+ if(queued.length)queueMicrotask(playNextCity);
  if(page==='away'||page==='season'||page==='garageKeys')cancelOffer();
  if(page)Rewards.clear();
  page='';$('veil').hidden=true;$('dialog').replaceChildren();$('play').inert=!!walk?.active();$('playerBar').inert=!!walk?.active();$('riverwalk').inert=false;paintMap();
@@ -666,6 +728,43 @@ function detailSignature(t){
  const c=city(),h=office().h[t];
  return [c,t,h?.n,h?.lv,h?.finish,E.boost(s,c,t),E.income(s,c,t)].join(':')
 }
+// Refresh the comparison without replacing either purchase button.
+function previewOffer(i){
+ const el=$('forecast');
+ if(!el||el.querySelector('button:active'))return;
+ let goal=F.target(E,s);
+ if(goal?.t===i&&goal.ms===0){
+  const next=F.forOrder(E,s,i),via=F.offer(E,s,next,i);
+  if(via&&(via.from||via.to))goal=next
+ }
+ let html='';
+ if(goal&&Number.isFinite(goal.ms)){
+  const title=nameOf(goal.t),eta=F.time(goal.ms);
+  if(i===goal.t){
+   const fast=F.best(E,s,goal);
+   const end=city()===s.frontier?(city()===5?'六城圆满':'可重生前往'+E.cities[city()+1]):'集齐本城房型';
+   const sub=E.types(s,city())===9?'买下后'+end:'';
+   html='<div><b>'+title+'</b><strong>'+eta+'</strong></div>'+
+    (sub?'<small>'+sub+'</small>':'')+
+    (fast?act('house:'+fast.i,'先买一套'+nameOf(fast.i)+'，预计快'+F.duration(fast.seconds)+ico('next',15),'shortcut'):'')+
+    (goal.ms?'<small>按当前租金估算，未扣除后续支出。</small>':'')
+  }else{
+   const q=F.offer(E,s,goal,i,1);
+   if(q&&(q.from||q.to)){
+    const fast=q.seconds>0,slow=q.seconds<0;
+    const heading=fast?'预计提前':slow?'预计多等':'用时相近';
+    const when=v=>v?F.duration(v):'现在可买';
+    html='<div><b>买到'+title+'</b><strong class="'+(slow?'slower':'')+'">'+heading+(q.seconds?F.duration(Math.abs(q.seconds)):'')+'</strong></div>'+
+     '<div class="paths"><span>直接等 <b>'+when(q.from)+'</b></span><span>先买一套 <b>'+when(q.to)+'</b></span></div>'+
+     '<small>按普通房契估算'+(goal.seasonMs?'，已计旺季剩余时间':'')+'，不含后续支出。</small>'
+   }else if(!q&&goal.ms>0&&i<goal.t){
+    html='<div><b>买到'+title+'</b><strong>'+eta+'</strong></div><small>现金够买这套时，可对比两种买法。</small>'
+   }
+  }
+ }
+ el.hidden=!html;
+ if(el._content!==html){el._content=html;el.innerHTML=html}
+}
 function houseDetail(t,slot=-1){
  const same=page==='house'&&arg===t;
  const scroll=same?$('dialog').querySelector('.content').scrollTop:0;
@@ -691,7 +790,8 @@ function houseDetail(t,slot=-1){
  const reward='<div class="returnInfo"><div><small>城市收益</small><b>×'+(E.yields[c]/100)+'</b></div><div><small>下套预计回本</small><b>约 '+span(Math.ceil(seconds))+'</b></div></div>'+
  (E.seasonFactor(s)>1?'<small>按当前旺季租金估算</small>':'')+
  (mark?'<div class="bulkLine">再买 '+(mark[0]-n)+' 套可翻新</div>':'');
- panel('house',E.cities[c]+' · '+nameOf(t),inside+info+origin+reward+progress+best,choices+find+workQuote(t,u,offer),'property');
+ panel('house',E.cities[c]+' · '+nameOf(t),inside+'<section id="forecast" hidden></section>'+info+origin+reward+progress+best,choices+find+workQuote(t,u,offer),'property');
+ previewOffer(t);
  Interiors.mount($('dialog'));
  $('dialog').querySelector('.content').scrollTop=scroll
 }
@@ -782,9 +882,9 @@ const autoCloud=cloud&&RentCloud.automatic(cloud,cloudStore,{onChange:status=>{
 const cloudBlocked=()=>rights.can('cloud')&&autoCloud?.blocked;
 async function syncBackground(){
  if(!rights.agreed||welcome.active)return;
- if(document.hidden||!current()||!saveOK||adClaim)return;
+ if(hostHidden||document.hidden||!current()||!saveOK||adClaim)return;
  const owner=s;
- const live=()=>s===owner&&current()&&!document.hidden&&saveOK&&page!=='cloud'&&!welcome.active&&!adClaim;
+ const live=()=>s===owner&&current()&&!hostHidden&&!document.hidden&&saveOK&&page!=='cloud'&&!welcome.active&&!adClaim;
  const cloudLive=()=>rights.can('cloud')&&live();
  if(autoCloud&&cloudLive())await autoCloud.tick(localProgress,cloudLive);
  if(live()&&!cloudBlocked())profile.send();
@@ -1137,7 +1237,7 @@ function finishReward({kind,c,owner,result,ticket,demo}){
  else if(kind==='keys')toast('钥匙 +3'+(seat?' · 中介席位 +1':''),2200);else toast(label,2300)
 }
 function action(cmd,shown,source){
- if(!current())return;
+ if(!current()||showCityActive())return;
  const [k,x,y]=cmd.split(':'),i=+x,j=+y,c=city(),o=office();
  if(adClaim?.kind&&k!=='close'){
   if(adClaim.kind==='seat'&&k!=='seat'&&bridge.cancelLoad()){adClaim=null;score();redraw()}
@@ -1268,8 +1368,31 @@ function jobReceipt(source,amount,progressed){
   toast('本轮完成 · 钥匙 +'+amount+next,2500)
  }else toast(source+' · 钥匙 +'+amount,1900)
 }
+function timeResult(q){
+ const when=v=>v?F.duration(v):'现在';
+ const label=!q.seconds?'用时相近':(q.seconds>0?'提前 ':'多等 ')+F.duration(Math.abs(q.seconds));
+ return '<b>'+label+'</b><small><s>'+when(q.from)+'</s> → '+when(q.to)+'</small>'
+}
+function timeReceipt(q,a,n){
+ const el=$('message'),title='目标 · '+nameOf(q.t);
+ // Both figures describe this one order, including all units in a batch.
+ const detail=(n>1?fmt(n)+'套':nameOf(a.t))+' '+gain(a.gain);
+ const same=!q.seconds;
+ el.innerHTML='<span class="speedCopy"><strong>'+title+'</strong><small>'+detail+'</small></span>'+
+  '<span class="speedResult">'+timeResult(q)+'</span>';
+ el.className='on timing '+(same?'level':q.seconds>0?'faster':'slower');
+ clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el.className='',2350);
+ if(!quiet()){
+  const spark=el.querySelector('b');
+  el.getAnimations?.().filter(a=>a.id==='ticket').forEach(a=>a.cancel());
+  el.animate?.([{opacity:0,scale:'.93',translate:'0 7px'},{offset:.62,scale:'1.03'},{opacity:1,scale:'1',translate:'0 0'}],{id:'ticket',duration:265,easing:'ease-out'});
+  if(q.seconds>0)spark.animate?.([{color:'#fff6c1',scale:'1.21'},{color:'#ffdc76',scale:'1'}],{duration:310,delay:90,easing:'ease-out'})
+ }
+ profile.tickProfile()
+}
 function purchase(t,n,repeat){
- if(!current()||hostHidden||adClaim)return false;
+ if(!current()||hostHidden||adClaim||showCityActive())return false;
+ const aim=F.forOrder(E,s,t);
  const result=E.buy(s,city(),t,n);if(!result)return false;
  const a=result.best;
  if(s.lifetime===1)toast('首套送十连 · 点设置旁的小汽车',2300);
@@ -1287,8 +1410,15 @@ function purchase(t,n,repeat){
  if(page)close();
  if(tipActive==='first'||tipActive==='photo'&&E.sealCount(s))hideTip();
  if(!repeat||a.q>=2)tone(a.q);
+ const timing=F.receipt(E,s,aim);
+ const showTime=timing&&(timing.from||timing.to)&&(timing.seconds||timing.from>1)&&
+   (timing.seconds>0||!RentalGoals.next(E,s));
  save();redraw();
- if(a.q>=3&&!quiet()&&!repeat&&(a.record||s.totalGrades[a.q]===1)){reveal({...a,gain:result.gain})}
+ if(a.q>=3&&!quiet()&&!repeat&&!queued.length&&(a.record||s.totalGrades[a.q]===1)){
+  reveal({...a,gain:result.gain});
+  if(showTime)$('dialog').querySelector('.rentPrize').insertAdjacentHTML('afterend','<p class="recordTime '+(timing.seconds<0?'slower':'')+'">目标 · '+nameOf(timing.t)+'　'+timeResult(timing)+'</p>')
+ }
+ else if(showTime)timeReceipt(timing,a,n);
  else if(quiet()||streak>1||a.q>0||E.owned(s)===1){
   const m=$('message');
   if(streak>1){
@@ -1312,7 +1442,7 @@ $('list').addEventListener('pointerdown',e=>{
  const [k,t,n]=b.dataset.act.split(':');stop();ignore=0;
  const h=held={id:e.pointerId,x:e.clientX,y:e.clientY,quote:+b.dataset.cost};
  function next(){
-  if(held!==h)return;
+  if(held!==h||showCityActive())return;
   if(document.hidden||page||folded||tab!=='houses')return stop();
   if(!h.bought){try{$('list').setPointerCapture(e.pointerId)}catch{return stop()}}
   if(h.quote!==E.quote(s,city(),+t,+n))return stop();
@@ -1332,7 +1462,7 @@ function cancelHold(){
 }
 function beginHold(e,id){
  const button=e.target.closest('#restart');
- if(!button||hold||page||!current())return;
+ if(!button||hold||page||showCityActive()||!current())return;
  hold={button,id,at:performance.now(),preview:allocation().join(),x:e.clientX,y:e.clientY};
  button.classList.add('holding')
 }
@@ -1388,19 +1518,22 @@ function sync(foreground=true,releasing=false){
  // release path rechecks the preview, active tab and save ownership.
  if((hold||releasing)&&tab==='talents'&&E.canRebirth(s))refresh();
  else if(signature()!==prevKey)redraw();else refresh();
- if(g){save();away();return true}
+ if(n!==s.automatic)save();
+ if(g){leaveFinale();save();away();return true}
+ if(queued.length&&!page&&!releasing)playNextCity();
+ if(showCityActive())return true;
  if(page==='cities'&&gateChanged()){
   const box=$('dialog').querySelector('.content'),y=box.scrollTop;
   cities();$('dialog').querySelector('.content').scrollTop=y
  }
  if(page==='house'&&detailKey!==detailSignature(arg))houseDetail(arg,mapSlot);
  if(n!==s.automatic&&prev!==null&&prev<E.rate(s)){
-  if(Date.now()-lastPing>3000){lastPing=Date.now();$('message').textContent='中介买房　'+gain(E.rate(s)-prev)+(s.garage.keys>oldKeys?' · 钥匙 +'+(s.garage.keys-oldKeys):'');$('message').className='on';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('message').className='',1400)}
+  if(Date.now()-lastPing>3000&&!$('message').matches('.on.timing')){lastPing=Date.now();$('message').textContent='中介买房　'+gain(E.rate(s)-prev)+(s.garage.keys>oldKeys?' · 钥匙 +'+(s.garage.keys-oldKeys):'');$('message').className='on';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('message').className='',1400)}
  }
 }
 let lastPing=0;
 function inspectLot(t,slot){
- if(page||sync())return;
+ if(page||showCityActive()||sync())return;
  houseDetail(t,slot)
 }
 // Reserve space only if a hosting control actually covers the top row.
@@ -1432,7 +1565,7 @@ function launch(){
    host.onHide(()=>{
     if(hostHidden)return;
     if(s&&current()&&!document.hidden){sync();save()}
-    hostHidden=true;stop();Rewards.clear();if(s)paintMap(true)
+    hostHidden=true;finalePlayer?.pause();stop();Rewards.clear();if(s)paintMap(true)
    });
    host.onShow(()=>{
     if(!hostHidden)return;
@@ -1491,7 +1624,7 @@ function boot(){
   },
   paused:()=>{
    $('score').pause();stop();
-   if(s){if(walk?.active())walk.leave();if(page)close();paintMap(true)}
+   if(s){leaveFinale(false);if(walk?.active())walk.leave();if(page)close();paintMap(true)}
    shield(true)
   },
   ready:(last,prev,changed)=>{
@@ -1499,6 +1632,7 @@ function boot(){
    if(blocked)shield(false);
    if(!s){s=load(last,prev);launch();return}
    if(changed){
+    leaveFinale(false);
     if(walk?.active())walk.leave(true);
     if(page)close();
     s=load(last,prev);tab='houses';mode=1;streak=0;lastBuy=-Infinity;

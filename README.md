@@ -2,7 +2,36 @@
 
 <a href="art/shouzujie-logo.png"><img src="art/shouzujie-logo.webp" alt="收租街" width="280"></a>
 
-[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.44.0
+[进入收租街](https://shuidong-homes.littlezhou.chatgpt.site/)　·　[主分支](https://github.com/DietCokewithSugar/shuidong-homes/tree/main)　·　v0.45.0
+
+## 下一栋楼还要多久
+
+完成开局引导后，目标条显示本城本轮还没买到的第一种房型。点目标看预计时间，点已持有的房型看单套投资和继续等的差别。列表会按当前数量标记预计能省至少 3 秒的最佳加购项。目标只剩 10 秒以内时，停止推荐。玩家可随时买别的房型。
+
+买下目标本身时，比较的是后续同一个未购房型，最后一栋不报虚构的节省时间。租金按在线状态估算，旺季到期后恢复普通租金，不预扣未来中介或其他消费。购前按普通房契估算，购后按成交的整笔实际增租和余额重算。差异不足 1 秒按用时相近处理。
+
+买齐前九种后，街上的最终地标随可用现金占首套报价的比例逐层点亮。另花钱会让进度回落，100% 表示现在买得起。点标牌查看房型，实际集齐十种才触发本城通关。先买地标再补齐其他房型也可通关。默认演出时长约 3.2 秒，支持跳过和减少动态效果。
+
+### 复现本次验收
+
+运行 `python3 tools/preview45.py`。打开 work 下的独立试玩版，在「设置 → 新玩法试玩」选择两种投资场景或六城地标。示例不写入存档，返回原进度或重新打开即可退出，正式构建不包含快捷入口。网页与 TapTap 正式渠道各自沿用原存档标识。
+
+```sh
+npm test
+npm run build
+npm run build:tap:street
+python3 tools/preview45.py
+node tests/pace45.cjs 8
+node tests/forecast-ui45.cjs
+node tests/landmark-ui45.cjs
+node tests/broker45.cjs
+node tests/finale45.cjs
+node tests/finale45.cjs tap-dist/index.html
+node tests/tap-flow45.cjs
+node tests/preview45.cjs
+```
+
+浏览器用例依赖 Playwright 和 Chromium，可用 CHROMIUM_PATH 指定本机浏览器。执行 `npm run pace` 后，可用 `node tests/compare-versions45.cjs /path/to/v0.44.0 work/curve` 逐轮核对前版。
 
 ## 快捷车库
 
@@ -22,11 +51,11 @@
 
 每项发 5 把，完成两项经营任务就够一次十连。只有本轮新买的房子计入不同房型数，一种房型只计一次。每日免费领 10 把、直接看视频领 3 把和长期奖励都独立计算。运行 `node tests/pace43.cjs` 可重跑 49 组进度模拟。
 
-运行 `python3 tools/preview44.py` 生成带模拟广告的独立试玩 HTML。运行 `npm run build:tap:street` 构建接入宿主激励视频的自测包。两个构建完成后运行 `node tools/entry44.cjs` 复测两个入口、菜单位置和关闭返回。运行 `node tools/daily44.cjs`，可用模拟回调复测刷新流程，不向平台发送请求。
+复测 0.44 版车库时，先用 `python3 tools/preview44.py` 生成旧入口脚本所需的试玩 HTML。运行 `npm run build:tap:street` 构建接入宿主激励视频的自测包。两个构建完成后运行 `node tools/entry44.cjs` 复测两个入口、菜单位置和关闭返回。运行 `node tools/daily44.cjs`，可用模拟回调复测刷新流程，不向平台发送请求。
 
 ## 全局车库
 
-运行 `python3 tools/preview44.py` 生成独立存档的离线试玩版。买房后点设置旁的小汽车，可单抽或十连。点击结果页的「立即出车」可驾驶选中的车辆。从左上角头像也可以查看座驾和汽车榜。
+运行 `python3 tools/preview45.py` 生成独立存档的离线试玩版。买房后点设置旁的小汽车，可单抽或十连。点击结果页的「立即出车」可驾驶选中的车辆。从左上角头像也可以查看座驾和汽车榜。
 
 车库覆盖全部城市。120 款车采用 20 个基础车身造型，可按车型、稀有度或是否重复筛选。抽到新车会永久点亮图鉴。回收仅减少可用车辆数，永久积分和已解锁称号保留。不同城市和不同轮次沿用同一辆座驾及保底。已有存档保留原车 ID 和专长，部分原车型改为不带地名的名称。
 

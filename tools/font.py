@@ -11,6 +11,7 @@ charset = set(string.printable+'¥−，。！？…“”‘’（）人民币�
 for src in sources:
     charset.update(src.read_text('utf8'))
 charset.update("模拟广告刷新仅供试玩不播放真实广告提前退出")
+charset.update((root/"tools/samples45.js").read_text("utf8"))
 points = {ord(ch) for ch in charset if ch.isprintable() or ch in '\u3000\xa0'}
 css = ['/*\n'+(root/'docs/NotoSans-OFL.txt').read_text('utf8')+'*/']
 for style, weight in (('Regular',400),('Bold',700)):

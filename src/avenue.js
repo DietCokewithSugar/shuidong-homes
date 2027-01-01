@@ -9,7 +9,7 @@ const Avenue=(()=>{
  let sites=Regions.sites(0),levels=Array(10).fill(0);
  function samples(counts,prior){
   const cap=min(total(counts),sites.length);
-  const types=prior.slice(0,cap),shown=Array(10).fill(0);
+  const types=prior.slice(0,cap),shown=Array(counts.length).fill(0);
   for(const t of types)shown[t]++;
   if(shown.some((v,t)=>v>counts[t]))return samples(counts,[]);
   // Every unlocked type gets a visible example on the inner ring.
@@ -39,6 +39,18 @@ const Avenue=(()=>{
    shown[t]++;types.push(t)
   }
   return types
+ }
+ // Reserve a representative lot, not a house. Sampling a separate type for
+ // the unbought landmark also keeps an inherited tier-10 home on the map.
+ let plan=null,blueprint=null,ghost=null,badge=null,finale=null,flyout=null;
+ function cityLots(next,prior,wasPlan){
+  const preview=plan!==null;
+  const a=preview?samples([...next,1],wasPlan&&prior.length?[10,...prior.slice(1)]:prior):samples(next,prior);
+  if(preview||next.every(x=>x>0)){
+   const slot=a.indexOf(preview?10:9);
+   if(slot>=0){a[slot]=a[0];a[0]=9}
+  }
+  return a
  }
  // Each visible type has a shared local mesh, used for rendering and picking.
  const parcels=new Map(),parks=new Map();
@@ -196,10 +208,11 @@ const Avenue=(()=>{
    }
    m.locate(x,y,0,1,a);
    m.box(.26,-.24,.05,10.26,10.21,0,['93ac6d','789e54','c9ad7b','8cb19a','909853','26afaa'][city]);
-   const {h,mesh,top}=parcel(t,city,types.length>5&&!focus.includes(i),levels[t],a,tags[i],i);
+   const preview=i===0&&plan!==null;
+   const {h,mesh,top}=parcel(t,city,types.length>5&&!focus.includes(i),levels[t],a,preview?null:tags[i],i);
    if(top<0)skylineTop=project(x,y)[1]+top;
-   pins.push({t,x,y,h,a,slot:i,mesh});
-   if(!covered)continue;
+   pins.push({t,x,y,h,a,slot:i,mesh,preview});
+   if(!covered||preview)continue;
    if(i===arriving){
     fresh=new Float32Array(mesh.length);offset(fresh,0,mesh,x,y)
    }else{parts.push({mesh,x,y});size+=mesh.length}
@@ -245,7 +258,7 @@ const Avenue=(()=>{
   if(!paused&&dirty)refresh()
  }
  function adjust(step){
-  if(paused)return;
+  if(paused||finale)return;
   if(step==='city'&&city>4)return;
   if(step==='city'||bird){
    settle();
@@ -268,7 +281,7 @@ const Avenue=(()=>{
  }
  function camera(){
   root.addEventListener('wheel',e=>{
-   if(paused||bird||!e.deltaY||e.ctrlKey)return;
+   if(paused||finale||bird||!e.deltaY||e.ctrlKey)return;
    e.preventDefault();
    const [x,y]=point(e.clientX,e.clientY);
    const k=clamp(lens*Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-160,160)*.0017),...limits);
@@ -277,7 +290,7 @@ const Avenue=(()=>{
    wheelEnd=setTimeout(()=>{if(!touches.size)commitCamera()},125)
   },{passive:false});
   root.addEventListener('pointerdown',e=>{
-   if(paused||e.button!==0||touches.size>=2)return;
+   if(paused||finale||e.button!==0||touches.size>=2)return;
    if(!touches.size)blocked=false;
    touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
    try{root.setPointerCapture(e.pointerId)}catch{}
@@ -304,9 +317,24 @@ const Avenue=(()=>{
 
  function view(width,height,n){
   // The angle is constant; only the orthographic field of view changes.
+  if(finale){
+   // Leave the skyline above the title in landscape, and balance the
+   // landmark with each city's most recognisable neighbourhood.
+   const scale=min(width/[194,186,208,218,193,178][city],height/[140,130,179,252,222,124][city]);
+   const y=width>height?[.026,.026,.12,.12,.12,-.03][city]:.026;
+   return {yaw,pitch,mid:1.65,scale,dx:[18,0,-12,-59,53,0][city]*scale,dy:height*y}
+  }
   if(bird&&city<5){
    const w=width*(1-sidebarRatio),scale=min(w/[341,366,378,302,342][city],height/[262,298,287,310,297][city]);
    return {yaw,pitch,mid:1.65,scale,dx:[42,0,-39,-32,45][city]*scale-width*sidebarRatio/2,dy:-[19,8,-4,-28,-65][city]*Q*scale+height*(liftY+.04)}
+  }
+  if(plan!==null){
+   // Keep the roof, progress tab and footprint between the wallet and
+   // the goal strip, including on short phones and split-screen layouts.
+   const h=parcel(9,city,true,0,sites[0].a||0,null,0).h;
+   const w=width*(1-sidebarRatio),k=min(w/48,height*max(.18,planFoot-planHead)/(h*P+6));
+   return {yaw,pitch,mid:1.65,scale:k*lens,dx:w*shiftX-width*sidebarRatio/2,
+    dy:height*(shiftY+(planHead+planFoot-1)*.5)+k*((h*.5-1.65)*P-1)}
   }
   if(n<=5){
    // Frame the first homes together, accounting for the wallet and the
@@ -388,7 +416,16 @@ const Avenue=(()=>{
  let width=0,height=0,city=-1,n=0,types=[],counts=[],rates=[],quiet=false,paused=false;
  let base,ring,scene,raster,dirty=false,zoom,start=0,clock=0,stamp=0,timer=0,frame=0;
  const mask={};
- let safeW=1,safeH=1,framingY=0;
+ let safeW=1,safeH=1,framingY=0,planHead=0,planFoot=1;
+ function measurePlan(){
+  // Measure the permanent controls once per layout, never on each rent tick.
+  // The badge needs 19 CSS pixels plus breathing room above the tallest roof.
+  const box=id=>root?.ownerDocument?.getElementById?.(id)?.getBoundingClientRect?.();
+  const top=root?.getBoundingClientRect?.().top||0;
+  const a=box('corner')?.bottom,b=box('lens')?.top;
+  planHead=(a>top?a-top+26:24)/max(1,height);
+  planFoot=b>top&&height?(b-top-3)/height:1
+ }
  let festival=false,nextCoin=0,pulse=0,sequence=0,landed=-1,waiting=null,job=null;
  const active=()=>width&&height&&city>=0&&!document.hidden&&!paused&&!quiet&&!media?.matches;
  function layer(kind){
@@ -403,7 +440,7 @@ const Avenue=(()=>{
   if(onReward)celebrate=onReward;
   camera();
   if(select)root.addEventListener('click',event=>{
-   if(paused||!scene||event.defaultPrevented||touches.size||blocked&&event.detail)return;
+   if(paused||finale||!scene||event.defaultPrevented||touches.size||blocked&&event.detail)return;
    const r=stage.getBoundingClientRect();
    if(bird){
     const old=view(width,height,n);
@@ -419,6 +456,12 @@ const Avenue=(()=>{
     applyLens(aim,(-u*fresh.scale*aim-fresh.dx-width*sidebarRatio/2)/fullWidth(),(-v*fresh.scale*aim-fresh.dy)/height);
     if(dirty)refresh();
     return
+   }
+   if(badge&&!badge.hidden){
+    const b=badge.getBoundingClientRect();
+    if(event.clientX>=b.left&&event.clientX<=b.right&&event.clientY>=b.top&&event.clientY<=b.bottom){
+     select(9,0);return
+    }
    }
    const pin=pick((event.clientX-r.left)*width/r.width,(event.clientY-r.top)*height/r.height);
    if(pin){select(pin.t,pin.slot)}
@@ -457,6 +500,7 @@ const Avenue=(()=>{
   safeH=max(.36,1-(top+bottom)/max(1,h));
   safeW=panel&&w<600?.92:1;
   framingY=(top-bottom)/max(2,2*h);
+  if(plan!==null)measurePlan();
   for(const canvas of [still,motion]){
    const k=min(window.devicePixelRatio||1,2,sqrt(540000/max(w*h,1)));
    canvas.width=max(1,round(w*k));canvas.height=max(1,round(h*k))
@@ -466,6 +510,124 @@ const Avenue=(()=>{
  function position(pin){
   const {mid,scale,dx,dy}=view(width,height,n),[u,v]=project(pin.x,pin.y,pin.h-mid);
   return [width*.5+dx+scale*u,height*.5+dy+scale*v]
+ }
+ // Screen-space effects share the actual viewport, including the temporary
+ // orthographic zoom and any embedding offset. Public points are CSS pixels.
+ function screen(x,y,z=0){
+  if(!stage||!width||!height||!scene)return null;
+  const [u,v]=position({x,y,h:z});
+  const r=stage.getBoundingClientRect?.()||{left:0,top:0,width,height};
+  return [r.left+u*r.width/width,r.top+v*r.height/height]
+ }
+ function landmarkPoint(){
+  const pin=scene?.pins.find(p=>p.t===9);
+  if(!pin||!width||!height)return null;
+  const [x,y]=screen(pin.x,pin.y,pin.h);
+  return {x,y,baseY:screen(pin.x,pin.y)[1],city}
+ }
+ // Only the viewport changes. Bake the widest frame once, then ease the
+ // whole orthographic projection (including live traffic) back to 1:1.
+ // This keeps the compositor smooth on software-only WebViews.
+ function beginFinale(c,duration=3200){
+  if(c!==city||!scene||paused||document.hidden)return false;
+  if(waiting){settle();update(waiting)}
+  if(plan!==null||!counts.every(x=>x>0)||!scene.pins.some(p=>p.t===9))return false;
+  touches.clear();drag=null;
+  settle();flyout?.cancel();finale={city:c};dirty=true;
+  resize();
+  if(dirty)refresh();
+  if(active()&&duration>0){
+   const {dx,dy}=view(width,height,n);
+   const from='translate('+(-160*dx/width)+'%,'+(-160*dy/height)+'%) scale(1.96)';
+   flyout=stage.animate?.([{transform:from},{transform:'translate(0%,0%) scale(1)'}],
+    {duration:duration*.82,easing:'cubic-bezier(.22,.65,.15,1)'})
+  }
+  return true
+ }
+ function endFinale(){
+  if(!finale)return;
+  flyout?.cancel();flyout=null;finale=null;dirty=true;
+  resize();
+  if(!paused&&dirty)refresh()
+ }
+ function syncFlyout(){
+  if(!flyout)return;
+  if(quiet||media?.matches){flyout.cancel();flyout=null;return}
+  if(document.hidden||paused){
+   if(flyout.playState==='running')flyout.pause()
+  }else if(flyout.playState==='paused')flyout.play()
+ }
+ // The planned building uses the same triangles as its completed version.
+ // Rasterize a tight crop on camera changes, once per viewing direction.
+ // Unproject each visible pixel's depth into actual world height so the
+ // moving gold course stays horizontal in 3D, even on sloping roofs.
+ function preparePlan(v){
+  blueprint=null;
+  if(ghost){ghost.hidden=true;badge.hidden=true}
+  const pin=scene.pins[0];
+  if(!pin?.preview)return;
+  const {width:W,height:H}=motion,{scale:k,dx,dy,mid}=v;
+  const [u,b]=project(pin.x,pin.y,-mid),x=W*.5+dx+k*u,y=H*.5+dy+k*b;
+  const l=max(0,floor(x-8*k)-2),t=max(0,floor(y-(pin.h*P+6)*k)-2);
+  const w=min(W,Math.ceil(x+8*k)+2)-l,h=min(H,Math.ceil(y+6*k)+2)-t;
+  if(w<=0||h<=0)return;
+  if(!ghost){
+   ghost=layer('canvas');
+   ghost.style.cssText='position:absolute;pointer-events:none;filter:drop-shadow(0 1px 1px #174844) drop-shadow(0 0 4px #ffe089aa)';
+   badge=document.createElement('div');
+   badge.style.cssText='position:absolute;pointer-events:none;transform:translate(-50%,-100%);font-weight:800;font-size:12px;line-height:17px;white-space:nowrap;padding:0 7px;border-radius:12px;color:#ffec9e;background:#184b44;border:1.5px solid #fff0ac;box-shadow:0 2px 3px #183c366b';
+   stage.append(badge)
+  }
+  ghost.hidden=badge.hidden=true;
+  ghost.width=w;ghost.height=h;
+  Object.assign(ghost.style,{left:l/W*100+'%',top:t/H*100+'%',width:w/W*100+'%',height:h/H*100+'%'});
+  const ctx=ghost.getContext('2d'),layerData={};
+  const local={...v,dx:dx+(W-w)*.5-l,dy:dy+(H-h)*.5-t};
+  const mesh=new Float32Array(pin.mesh.length);
+  offset(mesh,0,pin.mesh,pin.x,pin.y);
+  Mini.dynamicLayer(ctx,mesh,local,layerData);
+  const {base:d,frame}=layerData,edge=new Uint8Array(w*h);
+  const z=layerData.depth,src=frame.data.slice();
+  const left=new Int32Array(h).fill(w),right=new Int32Array(h).fill(-1);
+  let first=h;
+  for(let r=0,j=0;r<h;r++){
+   const v=(r+t+.5-H*.5-dy)/k;
+   for(let c=0;c<w;c++,j++){
+    if(!Number.isFinite(d[j])||d[j]<mask.base[(r+t)*W+l+c]-.005){z[j]=-Infinity;frame.data[4*j+3]=0;continue}
+    z[j]=d[j]*Q-v*P+mid;
+    left[r]=min(left[r],c);right[r]=c;
+    first=min(first,r);
+    if(d[j]-d[j-1]>.76||d[j]-d[j+1]>.76||d[j]-d[j-w]>.76||d[j]-d[j+w]>.76)edge[j]=1
+   }
+  }
+  if(first===h)return;
+  const px=x/W*width,py=(t+first)/H*height-4;
+  badge.hidden=bird||px<29||px>fullWidth()-29||py<height*planHead-7||py>height*planFoot;
+  badge.style.left=px+'px';badge.style.top=py+'px';
+  ghost.hidden=false;
+  blueprint={ctx,frame,src,edge,z,h:pin.h,k,l,t,left,right};paintPlan()
+ }
+ // A deposit or purchase updates only this small transparent layer. The
+ // city's real-estate totals, rents, scenery buffers and RNG are untouched.
+ function paintPlan(){
+  if(!blueprint||plan===null)return;
+  const {ctx,frame,src,edge,z,h,k}=blueprint;
+  const dst=frame.data,level=plan*(h+.08),band=clamp(1.65/k,.09,.47);
+  for(let j=0,i=0;j<z.length;j++,i+=4){
+   if(z[j]===-Infinity)continue;
+   const warm=z[j]<=level,r=src[i],g=src[i+1],b=src[i+2],tone=(r+g*2+b)/4;
+   if(Math.abs(z[j]-level)<band||edge[j]){
+    dst[i]=warm?255:193;dst[i+1]=warm?229:255;dst[i+2]=warm?120:244;dst[i+3]=247
+   }else if(warm){
+    dst[i]=r*.9+52;dst[i+1]=g*.88+29;dst[i+2]=b*.74+9;dst[i+3]=243
+   }else{
+    dst[i]=tone*.46;dst[i+1]=tone*.57+76;dst[i+2]=tone*.49+90;dst[i+3]=148
+   }
+  }
+  ctx.putImageData(frame,0,0);
+  badge.textContent=plan>=1?'可买':floor(plan*100+1e-9)+'%';
+  badge.style.background=plan>=1?'#ffdc6e':'#184b44';
+  badge.style.color=plan>=1?'#4e3516':'#ffec9e'
  }
  function marker(){
   key.getAnimations?.().forEach(a=>a.cancel());
@@ -505,7 +667,7 @@ const Avenue=(()=>{
   const pins=scene.pins;
   for(let i=0;i<pins.length;i++){
    const pin=pins[sequence++%pins.length];
-   if(rise(pin,rates[pin.t]/counts[pin.t],false)){
+   if(!pin.preview&&rise(pin,rates[pin.t]/counts[pin.t],false)){
     if(clock>=nextCoin){celebrate(festival?'fountain':'rent',position(pin));nextCoin=clock+(festival?1.4:4)}
     break
    }
@@ -516,6 +678,13 @@ const Avenue=(()=>{
  // chooses the visible facade where a tall roof overlaps another parcel.
  function pick(px,py){
   if(!scene||!width||!height)return null;
+  // A tap through the tiny arch in the model should still open its quote.
+  // Only the visible span of each depth-tested row belongs to the preview.
+  if(blueprint&&plan!==null){
+   const {l,t,left,right}=blueprint;
+   const x=floor(px*motion.width/width)-l,y=floor(py*motion.height/height)-t;
+   if(x>=left[y]&&x<=right[y])return scene.pins[0]
+  }
   const {mid,scale:k,dx,dy}=view(width,height,n);
   const u=(px-width/2-dx)/k,v=(py-height/2-dy)/k;
   let best=null,front=-Infinity,nearest=null,dist=Infinity;
@@ -608,7 +777,7 @@ const Avenue=(()=>{
    fx=Sunlight.expose(still,ctx,scene.solid,v,mask,light);
    raster=fx.raster
   }
-  dirty=false
+  preparePlan(v);dirty=false
  }
  function settle(){
   if(!job)return;
@@ -624,6 +793,7 @@ const Avenue=(()=>{
   const w=fullWidth(),time=active()?clock:0;
   const span=clamp(view(width,height,n).scale*2.3,24,46),placed=[];
   for(let i=0;i<scene.pins.length&&placed.length<8;i++){
+   if(scene.pins[i].preview)continue;
    const [x,y]=position(scene.pins[i]);
    if(x<4||x>w-4||y<82||y>height-12||placed.some(([a,b])=>Math.abs(x-a)<span*1.8&&Math.abs(y-b)<31))continue;
    placed.push([x,y]);
@@ -700,11 +870,11 @@ const Avenue=(()=>{
   if(waiting&&(!job||clock-start>=.61)){
    const order=waiting;waiting=null;update(order);
   }else draw();
-  if(n&&!bird&&!job&&clock>pulse)collect();
+  if(n&&!bird&&!job&&!finale&&clock>pulse)collect();
   schedule()
  }
  function refresh(){
-  stop();zoom?.cancel();labels.replaceChildren();
+  syncFlyout();stop();zoom?.cancel();labels.replaceChildren();
   if(!width||!height||document.hidden||!scene)return;
   if(quiet||media?.matches)settle();
   refocus();marker();draw();schedule()
@@ -716,9 +886,15 @@ const Avenue=(()=>{
   festival=!!state.season;
   if(festivalChanged){nextCoin=clock;pulse=clock+.65}
   quiet=!!state.quiet;paused=!!state.paused;
+  syncFlyout();
   if(paused||changed){touches.clear();drag=null}
   if(paused&&scene){
    stop();key.getAnimations?.().forEach(a=>a.cancel());return
+  }
+  const nextPlan=Number.isFinite(state.plan)&&next.slice(0,9).every(v=>v>0)?clamp(state.plan,0,1):null;
+  const wasPlan=plan!==null,toggle=wasPlan!==(nextPlan!==null),progress=plan!==nextPlan;
+  if(finale&&(changed||nextPlan!==null||k<n)){
+   flyout?.cancel();flyout=null;finale=null;dirty=true
   }
   const keyStreet=JSON.stringify(state.street||null),decorated=appearance!==keyStreet;
   const incoming=state.levels||Array(10).fill(0);
@@ -727,33 +903,36 @@ const Avenue=(()=>{
   const building=!changed&&k>n&&added>=0;
   const repair=!changed&&upgraded>=0;
   const newWork=building||repair||!!ev;
-  if(active()&&!changed&&newWork&&job&&clock-start<.61&&!ev?.priority){
+  if(active()&&!changed&&!toggle&&newWork&&job&&clock-start<.61&&!ev?.priority){
    waiting={...state,counts:next.slice(),rates:state.rates.slice()};
    if(!enabled)refresh();
    return
   }
   waiting=null;
-  rates=state.rates;
-  if(!changed&&!decorated&&!newWork&&n===k&&next.every((x,i)=>counts[i]===x)){
+  rates=state.rates;plan=nextPlan;
+  if(plan!==null&&(changed||toggle))measurePlan();
+  if(!changed&&!toggle&&!decorated&&!newWork&&n===k&&next.every((x,i)=>counts[i]===x)){
+   if(progress)paintPlan();
    if(festivalChanged||enabled!==active())refresh();
    return
   }
   const old=n,previous=types,previousScene=scene;
-  if(changed||bird&&newWork||k<old||(newWork&&(Math.abs(shiftX)>.42||Math.abs(shiftY)>.42)&&ev?.priority)){
+  if(changed||toggle||bird&&newWork||k<old||(newWork&&(Math.abs(shiftX)>.42||Math.abs(shiftY)>.42)&&ev?.priority)){
    dirty=true;bird=false;lens=1;shiftX=shiftY=0;report(100,false,false)
   }
   n=k;city=state.city;counts=next.slice();levels=incoming.slice();
   sites=Regions.sites(city);
   if(changed)arrivalTime=clock;
-  types=samples(counts,changed||n<old?[]:previous);
+  types=cityLots(counts,changed||n<old?[]:previous,wasPlan);
   const scale=view(width,height,n).scale,before=view(width,height,old).scale;
   const fresh=types.findIndex((t,i)=>t!==previous[i]);
-  const show=active()&&newWork&&!!n;
+  const show=active()&&!finale&&newWork&&!!n;
   // A full city has a fixed sample. Show an addition on a visible matching
   // building even if its representative slot didn't change this purchase.
   appearance=keyStreet;tags=state.street?Frontage.tags(state.street,types):[];
   let stable=!dirty&&!changed&&!decorated&&scale===before&&fresh<0&&!repair&&types.length===previous.length;
   if(!show&&stable){
+   if(progress)paintPlan();
    if(festivalChanged||enabled!==active())refresh();
    return
   }
@@ -764,18 +943,18 @@ const Avenue=(()=>{
   surroundings();
   stop();zoom?.cancel();labels.replaceChildren();
   const t=ev?.t??(repair?upgraded:added),renovate=ev?ev.kind==='renovate':repair;
-  const possible=types.map((type,i)=>i).filter(i=>types[i]===t);
+  const possible=types.map((type,i)=>i).filter(i=>types[i]===t&&(i!==0||plan===null));
   const visible=i=>{
    const pin={...sites[i],h:2.8},[x,y]=position(pin);
    return x>18&&x<width*(1-sidebarRatio)-18&&y>57&&y<height-62
   };
   const candidate=possible.find(i=>renovate?ev?.slot===i:visible(i)&&previous[i]!==t)
      ??possible.find(visible)??possible[0];
-  landed=show?(candidate??fresh):-1;
-  const same=previous[landed]===t&&!changed;
+  landed=show?(candidate??(plan!==null&&fresh===0?-1:fresh)):-1;
+  const same=previous[landed]===t&&!changed&&!(wasPlan&&landed===0);
   // A new plot can lie on the opposite bank. For a deliberate purchase
   // keep construction in the visible area, without tracking automated deals.
-  if(city<5&&ev?.priority&&landed>=0&&!visible(landed)&&width&&height){
+  if(city<5&&plan===null&&ev?.priority&&landed>=0&&!visible(landed)&&width&&height){
    const [x,y]=position({...sites[landed],h:2.8});
    shiftX+=.5-x/fullWidth();shiftY+=.52-y/height;
    stable=false;surroundings()
@@ -784,6 +963,7 @@ const Avenue=(()=>{
   // At the cap, unchanged facades stay in the static buffer. Draw just the
   // scaffold above the existing parcel without uploading the whole city again.
   if(show&&stable&&same){
+   if(progress)paintPlan();
    settle();
    const pin=scene.pins.find(p=>p.slot===landed);
    job={pin,after:new Float32Array(0),existing:true,duration:1.12,...reward};
@@ -809,5 +989,5 @@ const Avenue=(()=>{
   if(show&&!changed&&lens===1&&scale<before)zoom=stage.animate?.([{transform:'scale('+min(1.33,before/scale)+')'},{transform:'scale(1)'}],{duration:360,easing:'cubic-bezier(.18,.77,.31,1)'});
   schedule()
  }
- return {init,update,pick,adjust,setCar}
+ return {init,update,pick,adjust,setCar,beginFinale,endFinale,screen,landmarkPoint}
 })();

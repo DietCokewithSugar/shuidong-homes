@@ -87,6 +87,12 @@ const Honors=(()=>{
   const h=s.honors??={v:1,got:[],wear:'',face:0,renovations:0,decorations:0,orders:0,nights:0};
   const m=stats(s,E),found=new Set(h.got),added=[];
   for(const a of list)if(!found.has(a.id)&&m[a.metric]>=a.goal){
+   // Display values can round up to the goal. Break ties on the ledger
+   // before permanently unlocking an income or regular (non-seasonal) peak.
+   if(m[a.metric]===a.goal&&a.metric==='earned'&&
+    BigInt(s.book.earned)+BigInt(s.book.prior)<BigInt(a.goal)*E.S)continue;
+   if(m[a.metric]===a.goal&&a.metric==='peak'&&
+    BigInt(s.book.peak)<BigInt(a.goal)*E.S&&E.normalX(s)<BigInt(a.goal)*E.S)continue;
    h.got.push(a.id);added.push(a)
   }
   if(added.length&&h.got.length===added.length)h.wear=added[0].id;

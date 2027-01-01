@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const sharp=require('sharp');
 const out=path.resolve(__dirname,'../work/qa/tap-achievements');
 async function build(){
- const source=['tokens','honors','medals'].map(name=>fs.readFileSync(path.resolve(__dirname,'../src/'+name+'.js'),'utf8')).join(';\n');
+ const source=['tokens','garage','honors','medals'].map(name=>fs.readFileSync(path.resolve(__dirname,'../src/'+name+'.js'),'utf8')).join(';\n');
  const entries=vm.runInNewContext(source+';Honors.tap.map(h=>({...h,svg:honorPin(h,256)}))');
  const rows=[];
  fs.mkdirSync(path.join(out,'icons'),{recursive:true});

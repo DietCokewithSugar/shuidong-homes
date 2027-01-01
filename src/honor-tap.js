@@ -17,8 +17,10 @@ const HonorTap=(()=>{
     const native=host.createAchievementManager({toastEnable:false});
     native.registerListener({
      onAchievementSuccess(code,info){
-      const id=String(info?.achievementId);
-      if(pending.has(id)){pending.delete(id);retry.delete(id);sent.add(id)}
+      // A WebView can return a real success after our request timed out.
+      // Only acknowledge IDs we have actually attempted in this session.
+      const id=info?.achievementId;
+      if(pending.has(id)||retry.has(id)){pending.delete(id);retry.delete(id);sent.add(id)}
      },
      onAchievementFailure(id){fail(String(id))}
     });
@@ -26,16 +28,22 @@ const HonorTap=(()=>{
    }catch{readyAt=clock.Date.now()+60000;return false}
   }
   function sync(got){
-   if(!got.length||!setup())return;
+   if(!got.length)return;
    const now=clock.Date.now();
    for(const [id,at] of pending)if(now-at>=20000)fail(id);
-   let count=0;
-   for(const key of got){
+   // Rebuild from the current save, including after a restore or rebirth.
+   // New unlocks precede retries, then oldest failure first. Repeated
+   // outages must not let the first three IDs starve a new city medal.
+   const due=[];
+   for(const key of new Set(got)){
     const id=ids.get(key);
-    if(!id||sent.has(id)||pending.has(id)||retry.get(id)>now)continue;
-    pending.set(id,now);
+    if(id&&!sent.has(id)&&!pending.has(id)&&(retry.get(id)??0)<=now)due.push(id)
+   }
+   if(!due.length||!setup())return;
+   due.sort((a,b)=>(retry.get(a)||0)-(retry.get(b)||0));
+   for(const id of due.slice(0,3)){
+    retry.delete(id);pending.set(id,now);
     try{api.unlockAchievement({achievementId:id})}catch{fail(id)}
-    if(++count===3)break
    }
   }
   function open(){
